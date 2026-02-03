@@ -28,6 +28,10 @@ struct alignas(16) Vec4
 {
     __m128 data;
 
+    static Vec4 Zero();
+
+    static Vec4 Repeat(float k);
+
     Vec4() = default;
     Vec4(__m128 _data) : data{_data} {}
     Vec4(float x, float y, float z, float w) : data{_mm_set_ps(w, z, y, x)} {}
@@ -65,6 +69,22 @@ struct alignas(16) Vec4
 struct alignas(16) Mat4
 {
     __m128 rows[4];
+
+    static Mat4 Identity();
+
+    static Mat4 Scale(float x, float y, float z);
+
+    static Mat4 Translate(float x, float y, float z);
+
+    static Mat4 RotateX(float theta);
+
+    static Mat4 RotateY(float theta);
+
+    static Mat4 RotateZ(float theta);
+
+    static Mat4 VECTORCALL RotateAxis(const Vec4 axis, float theta);
+
+    static Mat4 Projection(float vfov, float near, float far, float aspect);
 
     Mat4() = default;
     Mat4(float a00, float a01, float a02, float a03, float a10, float a11,
@@ -179,24 +199,6 @@ struct Matrix
     }
 };
 
-Mat4 Mat4Identity();
-
-Mat4 Mat4Scale(float x, float y, float z);
-
-Mat4 Mat4Translate(float x, float y, float z);
-
-Mat4 Mat4RotateX(float theta);
-
-Mat4 Mat4RotateY(float theta);
-
-Mat4 Mat4RotateZ(float theta);
-
-Mat4 VECTORCALL Mat4RotateAxis(const Vec4 axis, float theta);
-
-Vec4 Vec4Zero();
-
-Vec4 Vec4Repeat(float k);
-
 Mat4 VECTORCALL Mat4Transpose(const Mat4 m);
 
 Mat4 VECTORCALL Mat4Transpose3x3(const Mat4 m);
@@ -225,7 +227,7 @@ Vec4 VECTORCALL Dir3Transform(const Vec4 v, const Mat4 m);
 
 // -----  definitions ------
 
-inline Mat4 Mat4Identity()
+inline Mat4 Mat4::Identity()
 {
     // clang-format off
     return Mat4{1.0f, 0.0f, 0.0f, 0.0f, 
@@ -235,7 +237,7 @@ inline Mat4 Mat4Identity()
     // clang-format on
 }
 
-inline Mat4 Mat4Scale(float x, float y, float z)
+inline Mat4 Mat4::Scale(float x, float y, float z)
 {
     // clang-format off
     return Mat4{x,    0.0f, 0.0f, 0.0f, 
@@ -245,7 +247,7 @@ inline Mat4 Mat4Scale(float x, float y, float z)
     // clang-format on
 }
 
-inline Mat4 Mat4Translate(float x, float y, float z)
+inline Mat4 Mat4::Translate(float x, float y, float z)
 {
     // clang-format off
     return Mat4{1.0f, 0.0f, 0.0f, 0.0f, 
@@ -255,7 +257,7 @@ inline Mat4 Mat4Translate(float x, float y, float z)
     // clang-format on
 }
 
-inline Mat4 Mat4RotateX(float theta)
+inline Mat4 Mat4::RotateX(float theta)
 {
     const float c = std::cosf(theta);
     const float s = std::sinf(theta);
@@ -267,7 +269,7 @@ inline Mat4 Mat4RotateX(float theta)
     // clang-format on
 }
 
-inline Mat4 Mat4RotateY(float theta)
+inline Mat4 Mat4::RotateY(float theta)
 {
     const float c = std::cosf(theta);
     const float s = std::sinf(theta);
@@ -279,7 +281,7 @@ inline Mat4 Mat4RotateY(float theta)
     // clang-format on
 }
 
-inline Mat4 Mat4RotateZ(float theta)
+inline Mat4 Mat4::RotateZ(float theta)
 {
     const float c = std::cosf(theta);
     const float s = std::sinf(theta);
@@ -291,7 +293,7 @@ inline Mat4 Mat4RotateZ(float theta)
     // clang-format on
 }
 
-inline Mat4 VECTORCALL Mat4RotateAxis(const Vec4 axis, float theta)
+inline Mat4 VECTORCALL Mat4::RotateAxis(const Vec4 axis, float theta)
 {
     const Vec4 normalized = Vec3Normalized(axis);
 
@@ -312,12 +314,24 @@ inline Mat4 VECTORCALL Mat4RotateAxis(const Vec4 axis, float theta)
     // clang-format on
 }
 
-inline Vec4 Vec4Zero()
+inline Mat4 Mat4::Projection(float vfov, float near, float far, float aspect)
+{
+    const float t1 = 1.0f / std::tanf(vfov * 0.5f);
+    const float t2 = far / (far - near);
+    // clang-format off
+    return Mat4 {t1 / aspect, 0.0f, 0.0f      , 0.0f,
+                 0.0f       , t1  , 0.0f      , 0.0f,
+                 0.0f       , 0.0f, t2        , 1.0f,
+                 0.0f       , 0.0f, -t2 * near, 0.0f};
+    // clang-format on
+}
+
+inline Vec4 Vec4::Zero()
 {
     return _mm_setzero_ps();
 }
 
-inline Vec4 Vec4Repeat(float k)
+inline Vec4 Vec4::Repeat(float k)
 {
     return _mm_set1_ps(k);
 }

@@ -14,6 +14,13 @@ file(GLOB_RECURSE SRC_FILES
 
 add_executable(App ${SRC_FILES})
 
+if (WIN32)
+    set_target_properties(App PROPERTIES WIN32_EXECUTABLE TRUE)
+    target_link_libraries(App PRIVATE d3d12 dxgi)
+else()
+    message(FATAL_ERROR "Only Windows is supported!")
+endif()
+
 if (MSVC)
     set_target_properties(App PROPERTIES LINK_FLAGS "/PROFILE")
     add_compile_options(/W4)
