@@ -1,20 +1,22 @@
 #pragma once
-#include <memory>
-#include <functional>
-#include <string_view>
 
 struct PlatformWindow;
 
-class Window;
-using ActivateCallback = std::function<void(bool)>;
-using ResizeCallback = std::function<void(int, int)>;
+enum class CursorMode
+{
+    Visible,
+    Hidden
+};
 
 class Window
 {
   public:
-    Window(std::string_view title, int width, int height);
+    Window();
+    Window(const char* title, int width, int height);
 
-    ~Window();
+    void Init(const char* title, int width, int height);
+
+    void Shutdown();
 
     void* GetNativeHandle() const;
 
@@ -24,12 +26,12 @@ class Window
 
     bool ShouldClose() const;
 
-    void SetCaption(std::string_view str);
+    void SetCaption(const char* str);
 
-    void SetActivateCallback(ActivateCallback fun);
-
-    void SetResizeCallback(ResizeCallback callback);
+    void SetCursorMode(CursorMode mode);
 
   private:
-    std::unique_ptr<PlatformWindow> m_impl{};
+    PlatformWindow* mImpl;
 };
+
+inline Window gMainWindow;

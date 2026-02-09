@@ -1,7 +1,6 @@
 #pragma once
 
-#include <cstdint>
-#include <memory>
+#include "Common.h"
 
 struct PlatformTimer;
 
@@ -9,20 +8,24 @@ class Timer
 {
   public:
     Timer();
-    ~Timer();
 
     void Tick();
 
-    float GetDeltaTime() const;
+    float GetDeltaTime() const { return mDeltaTime; }
 
     float GetTotalTime() const;
 
-    void Pause();
+    void Pause() { mPaused = true; }
 
-    void Resume();
+    void Resume() { mPaused = false; }
 
     void Reset();
 
   private:
-    std::unique_ptr<PlatformTimer> m_impl{};
+    u64 mStartCounter;
+    u64 mCurCounter;
+    u64 mPrevCounter;
+    u64 mTotalCounter;
+    float mDeltaTime;
+    bool32 mPaused;
 };

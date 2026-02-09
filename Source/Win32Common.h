@@ -2,12 +2,27 @@
 
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
+// Why Windows
 #ifdef min
 #undef min
 #endif
 #ifdef max
 #undef max
 #endif
+#ifdef near
+#undef near
+#endif
+#ifdef far
+#undef far
+#endif
+
+struct Win32State
+{
+    HINSTANCE hInstance;
+    HWND mainHwnd;
+};
+
+inline Win32State gWin32;
 
 [[noreturn]] void FatalHR(HRESULT hr, const char* expr, const char* file,
                           int line);

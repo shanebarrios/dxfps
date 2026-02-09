@@ -1,80 +1,42 @@
+#include "Platform.h"
 #include "Timer.h"
-#include "Win32Common.h"
-
-struct PlatformTimer
-{
-    uint64_t startCounter;
-    uint64_t curCounter;
-    uint64_t prevCounter;
-    uint64_t totalCounter;
-    float counterPeriod;
-    float deltaTime;
-    bool paused;
-};
+#include "Common.h"
 
 Timer::Timer()
 {
-    m_impl = std::make_unique<PlatformTimer>();
-    LARGE_INTEGER frequency;
-    QueryPerformanceFrequency(&frequency);
-    m_impl->counterPeriod = 1.0f / frequency.QuadPart;
-    LARGE_INTEGER counter;
-    QueryPerformanceCounter(&counter);
-    m_impl->startCounter = m_impl->curCounter = m_impl->prevCounter =
-        counter.QuadPart;
+    Reset();
 }
-
-Timer::~Timer() {}
 
 void Timer::Tick()
 {
-    LARGE_INTEGER counter;
-    QueryPerformanceCounter(&counter);
-    m_impl->prevCounter = m_impl->curCounter;
-    m_impl->curCounter = counter.QuadPart;
-    if (m_impl->paused)
+    mPrevCounter = mCurCounter;
+    mCurCounter = Platform::ReadHighResTimer();
+    if (mPaused)
     {
-        m_impl->deltaTime = 0.0f;
+        mDeltaTime = 0.0f;
         return;
     }
-    if (m_impl->curCounter >= m_impl->prevCounter)
+    if (mCurCounter >= mPrevCounter)
     {
-        const uint64_t diff = m_impl->curCounter - m_impl->prevCounter;
-        m_impl->totalCounter += diff;
-        m_impl->deltaTime = diff * m_impl->counterPeriod;
+        const uint64_t diff = mCurCounter - mPrevCounter;
+        mTotalCounter += diff;
+        mDeltaTime = diff * Platform::g_info.highResTimerPeriod;
     }
     else
     {
-        m_impl->deltaTime = 0.0f;
+        mDeltaTime = 0.0f;
     }
-}
-
-float Timer::GetDeltaTime() const
-{
-    return m_impl->deltaTime;
 }
 
 float Timer::GetTotalTime() const
 {
-    return m_impl->totalCounter * m_impl->counterPeriod;
-}
-
-void Timer::Pause()
-{
-    m_impl->paused = true;
-}
-
-void Timer::Resume()
-{
-    m_impl->paused = false;
+    return mTotalCounter * Platform::g_info.highResTimerPeriod;
 }
 
 void Timer::Reset()
 {
-    LARGE_INTEGER counter;
-    QueryPerformanceCounter(&counter);
-    m_impl->startCounter = m_impl->curCounter = m_impl->prevCounter =
-        counter.QuadPart;
-    m_impl->deltaTime = 0.0f;
-    m_impl->paused = false;
+    mStartCounter = mCurCounter = mPrevCounter = Platform::ReadHighResTimer();
+    mTotalCounter = 0;
+    mDeltaTime = 0.0f;
+    mPaused = false;
 }

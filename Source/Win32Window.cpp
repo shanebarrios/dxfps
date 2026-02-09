@@ -1,21 +1,27 @@
 #include "Window.h"
+#include "Input.h"
 
 #include "Win32Common.h"
-
-extern HINSTANCE g_hInstance;
+#include "Events.h"
+#include "Platform.h"
+#include <Windowsx.h>
+#include "Memory.h"
 
 struct PlatformWindow
 {
     HWND hwnd;
     int clientWidth;
     int clientHeight;
-    struct
-    {
-        ActivateCallback activate;
-        ResizeCallback resize;
-    } callbacks;
     bool shouldClose;
+    CursorMode cursorMode;
+    Window* base;
 };
+
+static constexpr KeyCode ConvertVK(WPARAM code)
+{
+    // TODO: make sure this converts properly when I add more keys
+    return static_cast<KeyCode>(code);
+}
 
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -25,30 +31,28 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     switch (uMsg)
     {
     case WM_CREATE: {
-        if (LOWORD(lParam) == WA_INACTIVE)
-        {
-            if (window->callbacks.activate)
-                window->callbacks.activate(false);
-        }
-        else
-        {
-            LPCREATESTRUCT createStruct =
-                reinterpret_cast<LPCREATESTRUCT>(lParam);
-            window =
-                reinterpret_cast<PlatformWindow*>(createStruct->lpCreateParams);
-            SetWindowLongPtrA(hwnd, GWLP_USERDATA,
-                              reinterpret_cast<LONG_PTR>(window));
-            if (window->callbacks.activate)
-                window->callbacks.activate(true);
-        }
+        LPCREATESTRUCT createStruct = reinterpret_cast<LPCREATESTRUCT>(lParam);
+        window =
+            reinterpret_cast<PlatformWindow*>(createStruct->lpCreateParams);
+        SetWindowLongPtrA(hwnd, GWLP_USERDATA,
+                          reinterpret_cast<LONG_PTR>(window));
+        QueueFocusEvent(true);
+    }
+    break;
+    case WM_SETFOCUS: {
+        if (window->cursorMode == CursorMode::Hidden)
+            Platform::GrabCursor(true);
+    }
+    break;
+    case WM_KILLFOCUS: {
+        Platform::GrabCursor(false);
     }
     break;
     case WM_CLOSE: {
-        window->shouldClose = true;
+        QueueQuitEvent();
     }
     break;
     case WM_DESTROY: {
-        window->shouldClose = true;
         PostQuitMessage(0);
     }
     break;
@@ -57,75 +61,159 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
         const UINT height = HIWORD(lParam);
         window->clientWidth = width;
         window->clientHeight = height;
-        if (window->callbacks.resize)
-            window->callbacks.resize(width, height);
+
+        QueueResizeEvent(width, height);
     }
     break;
+    case WM_INPUT: {
+        UINT size;
+        if (GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT,
+                            nullptr, &size,
+                            sizeof(RAWINPUTHEADER)) == static_cast<UINT>(-1))
+        {
+            Platform::DebugPrintf("Failed to get raw input data\n");
+            break;
+        }
+        ArenaScope scope{gSingleFrameAllocator};
+        void* buf = scope.Allocate(size);
+        if (GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, buf,
+                            &size, sizeof(RAWINPUTHEADER)) != size)
+        {
+            Platform::DebugPrintf("Raw input read error\n");
+            break;
+        }
+        const RAWINPUT& input = *reinterpret_cast<const RAWINPUT*>(buf);
+        if (input.header.dwType == RIM_TYPEMOUSE)
+        {
+            const RAWMOUSE& mouse = input.data.mouse;
+            const LONG dx = mouse.lLastX;
+            const LONG dy = mouse.lLastY;
+            if (dx != 0 || dy != 0)
+                QueueMouseMoveEvent(dx, dy);
+            if (mouse.usButtonFlags & RI_MOUSE_BUTTON_1_DOWN)
+                QueueKeyEvent(KeyCode::LMouse, KeyState::Pressed);
+            if (mouse.usButtonFlags & RI_MOUSE_BUTTON_1_UP)
+                QueueKeyEvent(KeyCode::LMouse, KeyState::Released);
+            if (mouse.usButtonFlags & RI_MOUSE_BUTTON_2_DOWN)
+                QueueKeyEvent(KeyCode::RMouse, KeyState::Pressed);
+            if (mouse.usButtonFlags & RI_MOUSE_BUTTON_2_UP)
+                QueueKeyEvent(KeyCode::RMouse, KeyState::Released);
+        }
+    }
+    break;
+    case WM_KEYDOWN: {
+        QueueKeyEvent(ConvertVK(wParam), KeyState::Pressed);
+    }
+    break;
+    case WM_KEYUP: {
+        QueueKeyEvent(ConvertVK(wParam), KeyState::Released);
+    }
+    break;
+    // break;
+    // case WM_LBUTTONDOWN: {
+    //     QueueKeyEvent(KeyCode::LMouse, KeyState::Pressed, window->base);
+    // }
+    // break;
+    // case WM_LBUTTONUP: {
+    //     QueueKeyEvent(KeyCode::LMouse, KeyState::Released, window->base);
+    // }
+    // break;
+    // case WM_RBUTTONDOWN: {
+    //     QueueKeyEvent(KeyCode::RMouse, KeyState::Pressed, window->base);
+    // }
+    // break;
+    // case WM_RBUTTONUP: {
+    //     QueueKeyEvent(KeyCode::RMouse, KeyState::Released, window->base);
+    // }
+    // break;
+    // case WM_MOUSEMOVE: {
+    //     const int x = GET_X_LPARAM(lParam);
+    //     const int y = GET_Y_LPARAM(lParam);
+    //     QueueMouseMoveEvent(x, y, window->base);
+    // }
+    // break;
     default: result = DefWindowProc(hwnd, uMsg, wParam, lParam);
     }
     return result;
 }
 
-Window::Window(std::string_view title, int width, int height)
-    : m_impl{std::make_unique<PlatformWindow>()}
+Window::Window() : mImpl{nullptr} {}
+
+Window::Window(const char* title, int width, int height)
 {
+    Init(title, width, height);
+}
+
+void Window::Init(const char* title, int width, int height)
+{
+    mImpl = new (AllocTag::Permanent) PlatformWindow;
+    mImpl->cursorMode = CursorMode::Visible;
     WNDCLASSA wndClass{};
     wndClass.lpszClassName = "Basic Window Class";
-    wndClass.hInstance = g_hInstance;
+    wndClass.hInstance = gWin32.hInstance;
     wndClass.lpfnWndProc = WindowProc;
     wndClass.style = CS_HREDRAW | CS_VREDRAW;
 
     RegisterClassA(&wndClass);
 
-    m_impl->hwnd = CreateWindowExA(0, "Basic Window Class", title.data(),
-                                   WS_OVERLAPPEDWINDOW | WS_VISIBLE,
-                                   CW_USEDEFAULT, CW_USEDEFAULT, width, height,
-                                   nullptr, nullptr, g_hInstance, m_impl.get());
+    mImpl->hwnd = CreateWindowExA(
+        0, "Basic Window Class", title, WS_OVERLAPPEDWINDOW | WS_VISIBLE, 0, 0,
+        width, height, nullptr, nullptr, gWin32.hInstance, mImpl);
+
+    // Just mouse for now
+    const RAWINPUTDEVICE devices[] = {
+        {.usUsagePage = 0x01,
+         .usUsage = 0x02,
+         .dwFlags = 0,
+         .hwndTarget = mImpl->hwnd}
+    };
+
+    if (!RegisterRawInputDevices(devices, 1, sizeof(devices[0])))
+    {
+        Platform::DebugPrintf("Failed to register raw input");
+    }
 
     RECT rect;
-    GetClientRect(m_impl->hwnd, &rect);
+    GetClientRect(mImpl->hwnd, &rect);
 
-    m_impl->clientWidth = rect.right - rect.left;
-    m_impl->clientHeight = rect.bottom - rect.top;
+    mImpl->clientWidth = rect.right - rect.left;
+    mImpl->clientHeight = rect.bottom - rect.top;
+    gWin32.mainHwnd = mImpl->hwnd;
 }
 
-Window::~Window()
+void Window::Shutdown()
 {
-    if (m_impl->hwnd)
-        DestroyWindow(m_impl->hwnd);
+    DestroyWindow(mImpl->hwnd);
 }
 
 int Window::GetClientWidth() const
 {
-    return m_impl->clientWidth;
+    return mImpl->clientWidth;
 }
 
 int Window::GetClientHeight() const
 {
-    return m_impl->clientHeight;
+    return mImpl->clientHeight;
 }
 
 bool Window::ShouldClose() const
 {
-    return m_impl->shouldClose;
+    return mImpl->shouldClose;
 }
 
 void* Window::GetNativeHandle() const
 {
-    return m_impl->hwnd;
+    return mImpl->hwnd;
 }
 
-void Window::SetCaption(std::string_view str)
+void Window::SetCaption(const char* str)
 {
-    SetWindowTextA(m_impl->hwnd, str.data());
+    SetWindowTextA(mImpl->hwnd, str);
 }
 
-void Window::SetActivateCallback(ActivateCallback fun)
+void Window::SetCursorMode(CursorMode mode)
 {
-    m_impl->callbacks.activate = std::move(fun);
-}
+    mImpl->cursorMode = mode;
 
-void Window::SetResizeCallback(ResizeCallback fun)
-{
-    m_impl->callbacks.resize = std::move(fun);
+    Platform::GrabCursor(mode == CursorMode::Hidden ? true : false);
 }

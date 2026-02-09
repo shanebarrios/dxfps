@@ -2,8 +2,37 @@
 
 #include <d3d12.h>
 #include <dxgi1_6.h>
+#include "UploadBuffer.h"
+#include "DescriptorHeap.h"
+#include "Math.h"
 
 class Window;
+class Scene;
+
+struct FrameResource
+{
+    ID3D12CommandAllocator* cmdListAlloc;
+    UINT fenceValue;
+    UINT constantBufOffset;
+
+    void Init(ID3D12Device* device, UINT constantBufOffset);
+    void Free();
+};
+
+struct Mesh
+{
+    UINT vertexBegin;
+    UINT indexBegin;
+    UINT indexCount;
+};
+
+struct RenderItem
+{
+    Mat4f transform;
+    int dirtyFrameCount;
+    UINT objectCBIndex;
+    Mesh* mesh;
+};
 
 class DX12Renderer
 {
@@ -14,18 +43,17 @@ class DX12Renderer
         DXGI_FORMAT_D24_UNORM_S8_UINT;
     static constexpr UINT SAMPLE_COUNT = 4;
     static constexpr UINT SWAPCHAIN_LENGTH = 2;
+    static constexpr UINT FRAMES_IN_FLIGHT = 3;
 
-    explicit DX12Renderer(const Window& window);
-    DX12Renderer(const DX12Renderer&) = delete;
-    DX12Renderer(DX12Renderer&&) = delete;
-    ~DX12Renderer();
+    DX12Renderer();
 
-    DX12Renderer& operator=(const DX12Renderer&) = delete;
-    DX12Renderer& operator=(DX12Renderer&&) = delete;
+    void Init();
 
-    void InitSwapchain(const Window& window);
+    void Shutdown();
 
-    void Render();
+    void ResizeDrawWindow(int width, int height);
+
+    void Render(const Scene& scene);
 
   private:
     D3D12_CPU_DESCRIPTOR_HANDLE GetBackBufferView() const;
@@ -34,27 +62,59 @@ class DX12Renderer
 
     void FlushCommandQueue();
 
+    void InitContext();
+
+    void InitQueues();
+
+    void InitSwapchain();
+
+    void InitDescriptorHeaps();
+
+    void InitDataBuffers();
+
+    void InitBackbuffers();
+
+    void InitDepthStencilBuffer();
+
+    void InitFrameResources();
+
+    void InitViews();
+
+    void InitPipeline();
+
+    void UploadInitial();
+
   private:
-    ID3D12Debug1* m_debugController = nullptr;
-    IDXGIFactory7* m_dxgiFactory = nullptr;
-    ID3D12Device* m_device = nullptr;
-    ID3D12Fence* m_fence = nullptr;
-    ID3D12CommandQueue* m_commandQueue = nullptr;
-    ID3D12CommandAllocator* m_directCommandAlloc = nullptr;
-    ID3D12GraphicsCommandList* m_commandList = nullptr;
-    IDXGISwapChain4* m_swapChain = nullptr;
-    ID3D12DescriptorHeap* m_rtvHeap = nullptr;
-    ID3D12DescriptorHeap* m_dsvHeap = nullptr;
-    ID3D12Resource* m_swapchainBuffers[SWAPCHAIN_LENGTH]{};
-    ID3D12Resource* m_depthStencilBuffer = nullptr;
+#ifdef _DEBUG
+    ID3D12Debug1* mDebugController = nullptr;
+#endif
+    IDXGIFactory7* mDxgiFactory = nullptr;
+    ID3D12Device* mDevice = nullptr;
+    ID3D12Fence* mFence = nullptr;
+    ID3D12CommandQueue* mCmdQueue = nullptr;
+    ID3D12CommandAllocator* mDirectCmdAlloc = nullptr;
+    ID3D12GraphicsCommandList* mCmdList = nullptr;
+    IDXGISwapChain4* mSwapChain = nullptr;
+    ID3D12Resource* mSwapchainBuffers[SWAPCHAIN_LENGTH]{};
+    ID3D12Resource* mDepthStencilBuffer = nullptr;
+    ID3D12Resource* mVertexBuffer = nullptr;
+    ID3D12Resource* mIndexBuffer = nullptr;
+    ID3D12RootSignature* mRootSignature = nullptr;
+    ID3D12PipelineState* mPipelineState = nullptr;
 
-    UINT m_rtvDescriptorSize = 0;
-    UINT m_dsvDescriptorSize = 0;
-    UINT m_cbvSrvDescriptorSize = 0;
-    UINT m_msaaQuality = 0;
-    UINT m_clientWidth = 0;
-    UINT m_clientHeight = 0;
+    UploadBuffer mConstantBuffer;
+    FrameResource mFrameResources[FRAMES_IN_FLIGHT];
+    DescriptorHeap mRtvHeap;
+    DescriptorHeap mDsvHeap;
+    DescriptorHeap mCbvHeap;
 
-    UINT m_swapchainIndex = 0;
-    UINT m_currentFence = 0;
+    HANDLE mFenceCompleteHandle;
+
+    UINT mMsaaQuality = 0;
+    UINT mRenderWidth = 0;
+    UINT mRenderHeight = 0;
+
+    UINT mSwapchainIndex = 0;
+    UINT mFrameResourceIndex = 0;
+    UINT mCurrentFence = 0;
 };

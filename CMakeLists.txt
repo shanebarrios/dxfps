@@ -12,16 +12,20 @@ file(GLOB_RECURSE SRC_FILES
     "${CMAKE_SOURCE_DIR}/Source/*.h"
     "${CMAKE_SOURCE_DIR}/Source/*.inl")
 
-add_executable(App ${SRC_FILES})
+add_executable(App)
 
 if (WIN32)
     set_target_properties(App PROPERTIES WIN32_EXECUTABLE TRUE)
-    target_link_libraries(App PRIVATE d3d12 dxgi)
+    target_link_libraries(App PRIVATE d3d12 dxgi D3DCompiler)
 else()
     message(FATAL_ERROR "Only Windows is supported!")
 endif()
 
 if (MSVC)
-    set_target_properties(App PROPERTIES LINK_FLAGS "/PROFILE")
-    add_compile_options(/W4)
+    # set_target_properties(App PROPERTIES LINK_FLAGS "/PROFILE")
+    target_link_options(App PRIVATE /PROFILE)
+    target_compile_options(App PRIVATE /W4 /GR- /EHsc-)
 endif()
+
+target_sources(App PRIVATE ${SRC_FILES})
+
