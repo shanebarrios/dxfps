@@ -45,8 +45,6 @@ class DX12Renderer
     static constexpr UINT SWAPCHAIN_LENGTH = 2;
     static constexpr UINT FRAMES_IN_FLIGHT = 3;
 
-    DX12Renderer();
-
     void Init();
 
     void Shutdown();
@@ -86,21 +84,21 @@ class DX12Renderer
 
   private:
 #ifdef _DEBUG
-    ID3D12Debug1* mDebugController = nullptr;
+    ID3D12Debug1* mDebugController;
 #endif
-    IDXGIFactory7* mDxgiFactory = nullptr;
-    ID3D12Device* mDevice = nullptr;
-    ID3D12Fence* mFence = nullptr;
-    ID3D12CommandQueue* mCmdQueue = nullptr;
-    ID3D12CommandAllocator* mDirectCmdAlloc = nullptr;
-    ID3D12GraphicsCommandList* mCmdList = nullptr;
-    IDXGISwapChain4* mSwapChain = nullptr;
-    ID3D12Resource* mSwapchainBuffers[SWAPCHAIN_LENGTH]{};
-    ID3D12Resource* mDepthStencilBuffer = nullptr;
-    ID3D12Resource* mVertexBuffer = nullptr;
-    ID3D12Resource* mIndexBuffer = nullptr;
-    ID3D12RootSignature* mRootSignature = nullptr;
-    ID3D12PipelineState* mPipelineState = nullptr;
+    IDXGIFactory7* mDxgiFactory;
+    ID3D12Device* mDevice;
+    ID3D12Fence* mFence;
+    ID3D12CommandQueue* mCmdQueue;
+    ID3D12CommandAllocator* mDirectCmdAlloc;
+    ID3D12GraphicsCommandList* mCmdList;
+    IDXGISwapChain4* mSwapChain;
+    ID3D12Resource* mSwapchainBuffers[SWAPCHAIN_LENGTH];
+    ID3D12Resource* mDepthStencilBuffer;
+    ID3D12Resource* mVertexBuffer;
+    ID3D12Resource* mIndexBuffer;
+    ID3D12RootSignature* mRootSignature;
+    ID3D12PipelineState* mPipelineState;
 
     UploadBuffer mConstantBuffer;
     FrameResource mFrameResources[FRAMES_IN_FLIGHT];
@@ -110,11 +108,11 @@ class DX12Renderer
 
     HANDLE mFenceCompleteHandle;
 
-    UINT mMsaaQuality = 0;
-    UINT mRenderWidth = 0;
-    UINT mRenderHeight = 0;
+    UINT mMsaaQuality;
+    UINT mRenderWidth;
+    UINT mRenderHeight;
 
-    UINT mSwapchainIndex = 0;
-    UINT mFrameResourceIndex = 0;
-    UINT mCurrentFence = 0;
+    UINT mSwapchainIndex;
+    UINT mFrameResourceIndex;
+    UINT mCurrentFence;
 };

@@ -34,11 +34,9 @@
     char buf[1024];
     snprintf(buf, sizeof(buf), "ASSERTION FAILURE: %s\n%s:%d\n", expr, file,
              line);
-    // ShowCursor(TRUE);
-    // ClipCursor(nullptr);
     MessageBoxA(nullptr, buf, "ASSERTION FAILURE", MB_OK);
-    // #ifdef _DEBUG
-    //     __debugbreak();
-    // #endif
+#ifdef _DEBUG
+    __debugbreak();
+#endif
     ExitProcess(1);
 }

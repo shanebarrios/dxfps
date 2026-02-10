@@ -10,8 +10,6 @@ class Scene;
 class RenderSystem
 {
   public:
-    RenderSystem() = default;
-
     void Init();
 
     void Shutdown();

@@ -29,14 +29,14 @@ ArenaAllocator::ArenaAllocator(size_t committed, size_t reserved)
 }
 
 ArenaAllocator::ArenaAllocator(ArenaAllocator&& other)
-    : m_Base{other.m_Base}, m_Offset{other.m_Offset},
-      m_Committed{other.m_Committed}, m_Reserved{other.m_Reserved}
+    : mBase{other.mBase}, mOffset{other.mOffset}, mCommitted{other.mCommitted},
+      mReserved{other.mReserved}
 
 {
-    other.m_Base = nullptr;
-    other.m_Offset = 0;
-    other.m_Committed = 0;
-    other.m_Reserved = 0;
+    other.mBase = nullptr;
+    other.mOffset = 0;
+    other.mCommitted = 0;
+    other.mReserved = 0;
 }
 
 ArenaAllocator& ArenaAllocator::operator=(ArenaAllocator&& other)
@@ -45,56 +45,56 @@ ArenaAllocator& ArenaAllocator::operator=(ArenaAllocator&& other)
         return *this;
 
     Free();
-    m_Base = other.m_Base;
-    m_Reserved = other.m_Reserved;
-    m_Committed = other.m_Committed;
-    m_Offset = other.m_Offset;
+    mBase = other.mBase;
+    mReserved = other.mReserved;
+    mCommitted = other.mCommitted;
+    mOffset = other.mOffset;
 
-    other.m_Base = nullptr;
-    other.m_Reserved = 0;
-    other.m_Committed = 0;
-    other.m_Offset = 0;
+    other.mBase = nullptr;
+    other.mReserved = 0;
+    other.mCommitted = 0;
+    other.mOffset = 0;
 
     return *this;
 }
 
 void* ArenaAllocator::Allocate(size_t numBytes, size_t align)
 {
-    const size_t alignedOff = AlignAddress(m_Offset, align);
+    const size_t alignedOff = AlignAddress(mOffset, align);
     const size_t offsetNew = alignedOff + numBytes;
 
-    ASSERT(offsetNew <= m_Reserved);
+    ASSERT(offsetNew <= mReserved);
 
-    if (offsetNew >= m_Committed)
+    if (offsetNew >= mCommitted)
     {
         const uintptr_t commitBegin =
-            reinterpret_cast<uintptr_t>(m_Base) + m_Committed;
+            reinterpret_cast<uintptr_t>(mBase) + mCommitted;
         const size_t commitSize = RoundPageUp(offsetNew - commitBegin);
         Platform::CommitReservedPages(reinterpret_cast<void*>(commitBegin),
                                       commitSize);
-        m_Committed += commitSize;
+        mCommitted += commitSize;
     }
     void* const ptr = reinterpret_cast<void*>(
-        reinterpret_cast<uintptr_t>(m_Base) + alignedOff);
-    m_Offset = offsetNew;
+        reinterpret_cast<uintptr_t>(mBase) + alignedOff);
+    mOffset = offsetNew;
     return ptr;
 }
 
 void ArenaAllocator::RestoreMarker(ArenaMarker marker)
 {
-    ASSERT(marker <= m_Offset);
-    m_Offset = marker;
+    ASSERT(marker <= mOffset);
+    mOffset = marker;
 }
 
 void ArenaAllocator::Reset()
 {
-    m_Offset = 0;
+    mOffset = 0;
 }
 
 void ArenaAllocator::Free()
 {
-    if (m_Base != nullptr)
-        Platform::FreePages(m_Base, m_Reserved);
+    if (mBase != nullptr)
+        Platform::FreePages(mBase, mReserved);
 }
 
 void ArenaAllocator::Init(size_t committed, size_t reserved)
@@ -103,14 +103,14 @@ void ArenaAllocator::Init(size_t committed, size_t reserved)
         reserved = committed;
     ASSERT(committed <= reserved);
     ASSERT(reserved > 0);
-    m_Committed = committed;
-    m_Reserved = reserved;
+    mCommitted = committed;
+    mReserved = reserved;
 
-    m_Base = Platform::ReservePages(nullptr, reserved);
-    if (m_Committed > 0)
+    mBase = Platform::ReservePages(nullptr, reserved);
+    if (mCommitted > 0)
     {
-        Platform::CommitReservedPages(m_Base, m_Committed);
+        Platform::CommitReservedPages(mBase, mCommitted);
     }
 
-    m_Offset = 0;
+    mOffset = 0;
 }

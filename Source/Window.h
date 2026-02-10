@@ -11,9 +11,6 @@ enum class CursorMode
 class Window
 {
   public:
-    Window();
-    Window(const char* title, int width, int height);
-
     void Init(const char* title, int width, int height);
 
     void Shutdown();

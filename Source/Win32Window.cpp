@@ -137,13 +137,6 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     return result;
 }
 
-Window::Window() : mImpl{nullptr} {}
-
-Window::Window(const char* title, int width, int height)
-{
-    Init(title, width, height);
-}
-
 void Window::Init(const char* title, int width, int height)
 {
     mImpl = new (AllocTag::Permanent) PlatformWindow;

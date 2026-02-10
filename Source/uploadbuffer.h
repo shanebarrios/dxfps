@@ -8,8 +8,6 @@ struct ID3D12Resource;
 class UploadBuffer
 {
   public:
-    UploadBuffer() = default;
-
     void Init(ID3D12Device* device, usize size);
 
     void Free();

@@ -7,6 +7,15 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+if (MSVC)
+    # Note: RTTI and exceptions are turned off
+    set(CMAKE_CXX_FLAGS "/nologo /TP /GR- /EHsc- /EHa- /W4 /Oi")
+    set(CMAKE_CXX_FLAGS_DEBUG "/MDd /Od /Zi /RTC1 /FS /Ob0")
+    set(CMAKE_CXX_FLAGS_RELEASE "/MD /O2 /GL")
+else()
+    message(FATAL_ERROR "Only MSVC is supported!")
+endif()
+
 file(GLOB_RECURSE SRC_FILES
     "${CMAKE_SOURCE_DIR}/Source/*.cpp"
     "${CMAKE_SOURCE_DIR}/Source/*.h"
@@ -22,10 +31,9 @@ else()
 endif()
 
 if (MSVC)
-    # set_target_properties(App PROPERTIES LINK_FLAGS "/PROFILE")
     target_link_options(App PRIVATE /PROFILE)
-    target_compile_options(App PRIVATE /W4 /GR- /EHsc-)
 endif()
 
 target_sources(App PRIVATE ${SRC_FILES})
 
+# TODO: When more platforms are supported, conditionally compile in platform specific code

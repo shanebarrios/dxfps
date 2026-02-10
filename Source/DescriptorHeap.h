@@ -6,8 +6,6 @@
 class DescriptorHeap
 {
   public:
-    DescriptorHeap() = default;
-
     void Init(ID3D12Device* device, D3D12_DESCRIPTOR_HEAP_TYPE type,
               UINT numDescriptors, bool32 shaderVisible);
 

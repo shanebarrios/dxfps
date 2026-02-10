@@ -398,8 +398,6 @@ void DX12Renderer::InitPipeline()
     psBlob->Release();
 }
 
-DX12Renderer::DX12Renderer() {}
-
 void DX12Renderer::Init()
 {
     mRenderWidth = gMainWindow.GetClientWidth();

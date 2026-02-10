@@ -17,6 +17,11 @@ constexpr usize operator""_GB(usize bytes)
     return bytes << 30;
 }
 
+constexpr usize operator""_TB(usize bytes)
+{
+    return bytes << 40;
+}
+
 using ArenaMarker = size_t;
 
 class ArenaAllocator
@@ -35,7 +40,7 @@ class ArenaAllocator
 
     void* Allocate(size_t numBytes, size_t align);
 
-    ArenaMarker GetMarker() const { return m_Offset; }
+    ArenaMarker GetMarker() const { return mOffset; }
 
     void RestoreMarker(ArenaMarker marker);
 
@@ -46,10 +51,10 @@ class ArenaAllocator
     void Init(size_t committed, size_t reserved);
 
   private:
-    void* m_Base;
-    size_t m_Offset;
-    size_t m_Committed;
-    size_t m_Reserved;
+    void* mBase;
+    size_t mOffset;
+    size_t mCommitted;
+    size_t mReserved;
 };
 
 class ArenaScope
@@ -83,22 +88,24 @@ enum class AllocTag
     Permanent
 };
 
-inline void* operator new(usize size, AllocTag tag, usize align)
+inline void* operator new(usize size, AllocTag tag, usize align) noexcept
 {
     switch (tag)
     {
     case AllocTag::SingleFrame:
         return gSingleFrameAllocator.Allocate(size, align);
     case AllocTag::Permanent: return gPermanentAllocator.Allocate(size, align);
+    default: return nullptr;
     }
 }
 
-inline void* operator new(usize size, AllocTag tag)
+inline void* operator new(usize size, AllocTag tag) noexcept
 {
     switch (tag)
     {
     case AllocTag::SingleFrame: return gSingleFrameAllocator.Allocate(size);
     case AllocTag::Permanent: return gPermanentAllocator.Allocate(size);
+    default: return nullptr;
     }
 }
 
