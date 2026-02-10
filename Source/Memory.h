@@ -88,6 +88,8 @@ enum class AllocTag
     Permanent
 };
 
+// TODO: Implement custom general purpose new and delete
+
 inline void* operator new(usize size, AllocTag tag, usize align) noexcept
 {
     switch (tag)

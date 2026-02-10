@@ -1,33 +1,64 @@
 #include "Events.h"
 #include "Platform.h"
+#include "RenderSystem.h"
 
-static constexpr usize MAX_EVENTS = 512;
-static constexpr usize EVENT_INDEX_MASK = MAX_EVENTS - 1;
+void EventSystem::Init() {}
 
-static Event sEvents[MAX_EVENTS];
-static usize sHead = 0;
-static usize sTail = 0;
+void EventSystem::Shutdown() {}
 
-Event PollEvent()
+void EventSystem::HandleEvents()
 {
-    if (sHead == sTail)
+    Platform::PumpEvents();
+
+    Event event;
+    extern bool32 gShouldQuit;
+    while ((event = GetEvent()).type != EventType::Empty)
+    {
+        switch (event.type)
+        {
+        case EventType::Key: {
+            Input::UpdateKeyState(event.key.code, event.key.state);
+            if (event.key.code == KeyCode::Esc)
+                gShouldQuit = true;
+        }
+        break;
+        case EventType::Quit: {
+            gShouldQuit = true;
+        }
+        break;
+        case EventType::MouseMove: {
+            Input::UpdateMouseDelta(event.mouseMove.dx, event.mouseMove.dy);
+        }
+        break;
+        case EventType::Resize: {
+            gRenderSystem.ResizeDrawWindow(event.resize.x, event.resize.y);
+        }
+        break;
+        default: break;
+        }
+    }
+}
+
+Event EventSystem::GetEvent()
+{
+    if (mHead == mTail)
     {
         return Event{};
     }
-    const Event event = sEvents[sHead];
-    sHead = (sHead + 1) & EVENT_INDEX_MASK;
+    const Event event = mEventQueue[mHead];
+    mHead = (mHead + 1) & EVENT_INDEX_MASK;
     return event;
 }
 
-bool32 QueueEvent(Event event)
+bool32 EventSystem::QueueEvent(Event event)
 {
-    const usize nextTail = (sTail + 1) & EVENT_INDEX_MASK;
-    if (nextTail == sHead)
+    const u32 nextTail = (mTail + 1) & EVENT_INDEX_MASK;
+    if (nextTail == mHead)
     {
         Platform::DebugPrintf("Event queue full!\n");
         return false;
     }
-    sEvents[sTail] = event;
-    sTail = nextTail;
+    mEventQueue[mTail] = event;
+    mTail = nextTail;
     return true;
 }

@@ -20,7 +20,7 @@ static constexpr T* AlignPtr(T* ptr, size_t align)
 
 static uintptr_t RoundPageUp(uintptr_t addr)
 {
-    return AlignAddress(addr, Platform::g_info.pageSize);
+    return AlignAddress(addr, Platform::gInfo.pageSize);
 }
 
 ArenaAllocator::ArenaAllocator(size_t committed, size_t reserved)

@@ -36,7 +36,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
             reinterpret_cast<PlatformWindow*>(createStruct->lpCreateParams);
         SetWindowLongPtrA(hwnd, GWLP_USERDATA,
                           reinterpret_cast<LONG_PTR>(window));
-        QueueFocusEvent(true);
+        gEventSystem.QueueFocusEvent(true);
     }
     break;
     case WM_SETFOCUS: {
@@ -49,7 +49,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
     break;
     case WM_CLOSE: {
-        QueueQuitEvent();
+        gEventSystem.QueueQuitEvent();
     }
     break;
     case WM_DESTROY: {
@@ -62,7 +62,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
         window->clientWidth = width;
         window->clientHeight = height;
 
-        QueueResizeEvent(width, height);
+        gEventSystem.QueueResizeEvent(width, height);
     }
     break;
     case WM_INPUT: {
@@ -89,49 +89,26 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
             const LONG dx = mouse.lLastX;
             const LONG dy = mouse.lLastY;
             if (dx != 0 || dy != 0)
-                QueueMouseMoveEvent(dx, dy);
+                gEventSystem.QueueMouseMoveEvent(dx, dy);
             if (mouse.usButtonFlags & RI_MOUSE_BUTTON_1_DOWN)
-                QueueKeyEvent(KeyCode::LMouse, KeyState::Pressed);
+                gEventSystem.QueueKeyEvent(KeyCode::LMouse, KeyState::Pressed);
             if (mouse.usButtonFlags & RI_MOUSE_BUTTON_1_UP)
-                QueueKeyEvent(KeyCode::LMouse, KeyState::Released);
+                gEventSystem.QueueKeyEvent(KeyCode::LMouse, KeyState::Released);
             if (mouse.usButtonFlags & RI_MOUSE_BUTTON_2_DOWN)
-                QueueKeyEvent(KeyCode::RMouse, KeyState::Pressed);
+                gEventSystem.QueueKeyEvent(KeyCode::RMouse, KeyState::Pressed);
             if (mouse.usButtonFlags & RI_MOUSE_BUTTON_2_UP)
-                QueueKeyEvent(KeyCode::RMouse, KeyState::Released);
+                gEventSystem.QueueKeyEvent(KeyCode::RMouse, KeyState::Released);
         }
     }
     break;
     case WM_KEYDOWN: {
-        QueueKeyEvent(ConvertVK(wParam), KeyState::Pressed);
+        gEventSystem.QueueKeyEvent(ConvertVK(wParam), KeyState::Pressed);
     }
     break;
     case WM_KEYUP: {
-        QueueKeyEvent(ConvertVK(wParam), KeyState::Released);
+        gEventSystem.QueueKeyEvent(ConvertVK(wParam), KeyState::Released);
     }
     break;
-    // break;
-    // case WM_LBUTTONDOWN: {
-    //     QueueKeyEvent(KeyCode::LMouse, KeyState::Pressed, window->base);
-    // }
-    // break;
-    // case WM_LBUTTONUP: {
-    //     QueueKeyEvent(KeyCode::LMouse, KeyState::Released, window->base);
-    // }
-    // break;
-    // case WM_RBUTTONDOWN: {
-    //     QueueKeyEvent(KeyCode::RMouse, KeyState::Pressed, window->base);
-    // }
-    // break;
-    // case WM_RBUTTONUP: {
-    //     QueueKeyEvent(KeyCode::RMouse, KeyState::Released, window->base);
-    // }
-    // break;
-    // case WM_MOUSEMOVE: {
-    //     const int x = GET_X_LPARAM(lParam);
-    //     const int y = GET_Y_LPARAM(lParam);
-    //     QueueMouseMoveEvent(x, y, window->base);
-    // }
-    // break;
     default: result = DefWindowProc(hwnd, uMsg, wParam, lParam);
     }
     return result;

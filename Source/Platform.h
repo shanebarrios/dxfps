@@ -11,13 +11,13 @@ struct Info
     float highResTimerPeriod;
 };
 
-inline Info g_info;
+inline Info gInfo;
 
 void Init();
 
 void Shutdown();
 
-void PollEvents();
+void PumpEvents();
 
 [[noreturn]] void FatalExpr(const char* expr, const char* file,
                             const char* line);

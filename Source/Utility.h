@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Common.h"
+// TODO:
+#include <cstring>
 
 struct TrueType
 {
@@ -43,6 +45,33 @@ struct IsEmpty
     static constexpr bool Value = __is_empty(T);
 };
 
+template <typename T, T t>
+struct IntegralConstant
+{
+    static constexpr T Value = t;
+    using Type = T;
+
+    constexpr operator Type() const { return Value; }
+};
+
+template <bool B>
+using BoolConstant = IntegralConstant<bool, B>;
+
+template <typename T>
+struct IsTriviallyConstructible : BoolConstant<__is_trivially_constructible(T)>
+{
+};
+
+template <typename T>
+struct IsTriviallyCopyable : BoolConstant<__is_trivially_copyable(T)>
+{
+};
+
+template <typename T>
+struct IsTriviallyDestructible : BoolConstant<__is_trivially_destructible(T)>
+{
+};
+
 template <typename T>
 constexpr RemoveReference<T>::Type Move(T&& t)
 {
@@ -61,3 +90,36 @@ struct Pair
     T first;
     T second;
 };
+
+template <typename T>
+void CopyRange(T* dst, const T* src, usize count)
+{
+    if constexpr (IsTriviallyCopyable<T>::Value)
+    {
+        memcpy(dst, src, count * sizeof(T));
+    }
+    else
+    {
+        for (usize i = 0; i < count; i++)
+        {
+            ::new (dst + i) T(src[i]);
+        }
+    }
+}
+
+template <typename T>
+void MoveRange(T* dst, T* src, usize count)
+{
+    if constexpr (IsTriviallyCopyable<T>::Value)
+    {
+        memcpy(dst, src, count * sizeof(T));
+    }
+    else
+    {
+        for (usize i = 0; i < count; i++)
+        {
+            ::new (dst + i) T(Move(src[i]));
+            src[i].~T();
+        }
+    }
+}

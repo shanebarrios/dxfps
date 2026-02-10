@@ -20,7 +20,7 @@ void Timer::Tick()
     {
         const uint64_t diff = mCurCounter - mPrevCounter;
         mTotalCounter += diff;
-        mDeltaTime = diff * Platform::g_info.highResTimerPeriod;
+        mDeltaTime = diff * Platform::gInfo.highResTimerPeriod;
     }
     else
     {
@@ -30,7 +30,7 @@ void Timer::Tick()
 
 float Timer::GetTotalTime() const
 {
-    return mTotalCounter * Platform::g_info.highResTimerPeriod;
+    return mTotalCounter * Platform::gInfo.highResTimerPeriod;
 }
 
 void Timer::Reset()

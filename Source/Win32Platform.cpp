@@ -14,10 +14,10 @@ void Init()
 
     SYSTEM_INFO si;
     GetSystemInfo(&si);
-    g_info.pageSize = si.dwPageSize;
+    gInfo.pageSize = si.dwPageSize;
     LARGE_INTEGER frequency;
     QueryPerformanceFrequency(&frequency);
-    g_info.highResTimerPeriod = 1.0f / static_cast<float>(frequency.QuadPart);
+    gInfo.highResTimerPeriod = 1.0f / static_cast<float>(frequency.QuadPart);
 }
 
 void Shutdown()
@@ -25,14 +25,14 @@ void Shutdown()
     CoUninitialize();
 }
 
-void PollEvents()
+void PumpEvents()
 {
     MSG msg;
     while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE) > 0)
     {
         if (msg.message == WM_QUIT)
         {
-            QueueQuitEvent();
+            gEventSystem.QueueQuitEvent();
             break;
         }
         TranslateMessage(&msg);

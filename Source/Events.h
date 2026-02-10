@@ -1,48 +1,7 @@
 #pragma once
 
 #include "Common.h"
-
-enum class KeyCode
-{
-    LMouse = 0x01,
-    RMouse,
-    Ctrl = 0x11,
-    Esc = 0x1B,
-    Space = 0x20,
-    A = 'A',
-    B,
-    C,
-    D,
-    E,
-    F,
-    G,
-    H,
-    I,
-    J,
-    K,
-    L,
-    M,
-    N,
-    O,
-    P,
-    Q,
-    R,
-    S,
-    T,
-    U,
-    V,
-    W,
-    X,
-    Y,
-    Z,
-    Max = 0xFF
-};
-
-enum class KeyState
-{
-    Released,
-    Pressed
-};
+#include "Input.h"
 
 enum class EventType
 {
@@ -84,38 +43,58 @@ struct Event
     };
 };
 
-Event PollEvent();
-
-bool32 QueueEvent(Event event);
-
-inline bool32 QueueKeyEvent(KeyCode code, KeyState state)
+class EventSystem
 {
-    return QueueEvent({
-        .type = EventType::Key, .key = {.code = code, .state = state}
-    });
-}
+  public:
+    void Init();
 
-inline bool32 QueueMouseMoveEvent(int dx, int dy)
-{
-    return QueueEvent({
-        .type = EventType::MouseMove, .mouseMove = {.dx = dx, .dy = dy}
-    });
-}
+    void Shutdown();
 
-inline bool32 QueueFocusEvent(bool32 isFocused)
-{
-    return QueueEvent(
-        {.type = EventType::Focus, .focus = {.isFocused = isFocused}});
-}
+    void HandleEvents();
 
-inline bool32 QueueResizeEvent(int x, int y)
-{
-    return QueueEvent({
-        .type = EventType::Resize, .resize = {.x = x, .y = y}
-    });
-}
+    Event GetEvent();
+    // Returns false if event queue is full
+    bool32 QueueEvent(Event event);
 
-inline bool32 QueueQuitEvent()
-{
-    return QueueEvent({.type = EventType::Quit, .quit = {}});
-}
+    bool32 QueueKeyEvent(KeyCode code, KeyState state)
+    {
+        return QueueEvent({
+            .type = EventType::Key, .key = {.code = code, .state = state}
+        });
+    }
+
+    bool32 QueueMouseMoveEvent(int dx, int dy)
+    {
+        return QueueEvent({
+            .type = EventType::MouseMove, .mouseMove = {.dx = dx, .dy = dy}
+        });
+    }
+
+    bool32 QueueFocusEvent(bool32 isFocused)
+    {
+        return QueueEvent(
+            {.type = EventType::Focus, .focus = {.isFocused = isFocused}});
+    }
+
+    bool32 QueueResizeEvent(int x, int y)
+    {
+        return QueueEvent({
+            .type = EventType::Resize, .resize = {.x = x, .y = y}
+        });
+    }
+
+    bool32 QueueQuitEvent()
+    {
+        return QueueEvent({.type = EventType::Quit, .quit = {}});
+    }
+
+  private:
+    static constexpr usize MAX_EVENTS = 512;
+    static constexpr usize EVENT_INDEX_MASK = MAX_EVENTS - 1;
+
+    Event mEventQueue[MAX_EVENTS];
+    u32 mHead;
+    u32 mTail;
+};
+
+inline EventSystem gEventSystem;

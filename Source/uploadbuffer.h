@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Common.h"
+#include <d3d12.h>
 
 struct ID3D12Device;
 struct ID3D12Resource;
@@ -12,12 +13,23 @@ class UploadBuffer
 
     void Free();
 
-    void Copy(usize offset, usize size, const void* data);
+    u8* SubAllocate(usize size, usize align);
 
-    u64 GetGPUAddress() const;
+    u8* GetBase() { return mDataBegin; }
+
+    void Flush();
 
   private:
-    ID3D12Resource* mResource;
-    void* mMapped;
-    usize mSize;
+    ID3D12Device* mDevice;
+    ID3D12Resource* mUploadHeap;
+    ID3D12GraphicsCommandList* mCmdList;
+    ID3D12CommandQueue* mCmdQueue;
+    ID3D12CommandAllocator* mCmdAllocator;
+    ID3D12Fence* mFence;
+
+    u8* mDataCur;
+    u8* mDataEnd;
+    u8* mDataBegin;
+    u64 mFenceValue;
+    HANDLE mEventHandle;
 };
