@@ -1,8 +1,10 @@
 #pragma once
 
-#include <d3d12.h>
+#include "DX12Common.h"
 
-namespace DX12Utils
+namespace DX12
+{
+namespace Utils
 {
 constexpr D3D12_RESOURCE_DESC BufferResourceDesc(size_t size)
 {
@@ -45,4 +47,5 @@ constexpr D3D12_RESOURCE_BARRIER ResourceBarrier(ID3D12Resource* resource,
                        .StateAfter = after}
     };
 }
-} // namespace DX12Utils
+} // namespace Utils
+} // namespace DX12

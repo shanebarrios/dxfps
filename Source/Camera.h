@@ -4,23 +4,23 @@
 
 struct RenderView
 {
-    Vec3f pos;
-    Mat4f worldToView;
-    Mat4f viewToProj;
-    Mat4f worldToProj;
-    Rect rect;
+    Math::Point3 pos;
+    Math::Mat4 worldToView;
+    Math::Mat4 viewToProj;
+    Math::Mat4 worldToProj;
+    Math::Rect rect;
     float aspect;
 };
 
 struct CameraSpec
 {
-    Vec3f pos = {0.0f, 0.0f, -3.0f};
-    Vec3f focus = {0.0f, 0.0f, 1.0f};
-    Rect rect = {0.0f, 0.0f, 1.0f, 1.0f};
+    Math::Point3 pos = {0.0f, 0.0f, -3.0f};
+    Math::Point3 focus = {0.0f, 0.0f, 1.0f};
+    Math::Rect rect = {0.0f, 0.0f, 1.0f, 1.0f};
     float verticalFov = 45.0f;
     float aspect = 16.0f / 9.0f;
-    float near = 0.1f;
-    float far = 100.0f;
+    float nearPlane = 0.1f;
+    float farPlane = 100.0f;
 };
 
 // TODO: eventually this would be attached to some entity
@@ -34,14 +34,17 @@ class Camera
     // TODO: remove this once I change to attach to entity
     void Rotate(float dYaw, float dPitch);
 
-    void Move(Vec3f offset);
+    void Move(Math::Dir3 offset);
 
   private:
-    Vec3f mPos;
-    Vec3f mRight;
-    Vec3f mUp;
-    Vec3f mForward;
-    Rect mRect;
+    Math::Mat4 mWorldToView;
+    Math::Mat4 mViewToProj;
+    Math::Mat4 mWorldToProj;
+    Math::Point3 mPos;
+    Math::Dir3 mRight;
+    Math::Dir3 mUp;
+    Math::Dir3 mForward;
+    Math::Rect mRect;
 
     float mYaw;
     float mPitch;

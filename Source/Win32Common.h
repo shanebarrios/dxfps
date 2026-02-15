@@ -1,8 +1,10 @@
 #pragma once
 
 #define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 #include <Windows.h>
-// Why Windows
+// Somehow these still get defined in some places
+// WTF Windows. What were we thinking
 #ifdef min
 #undef min
 #endif

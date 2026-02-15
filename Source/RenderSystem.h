@@ -19,7 +19,7 @@ class RenderSystem
     void ResizeDrawWindow(int width, int height);
 
   private:
-    DX12Renderer mBackend;
+    DX12::Renderer mBackend;
 };
 
 inline RenderSystem gRenderSystem;

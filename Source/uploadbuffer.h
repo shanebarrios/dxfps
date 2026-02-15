@@ -1,35 +1,69 @@
 #pragma once
 
 #include "Common.h"
-#include <d3d12.h>
+#include "DX12Common.h"
 
-struct ID3D12Device;
-struct ID3D12Resource;
+namespace DX12
+{
+struct UploadContext
+{
+    ID3D12GraphicsCommandList* cmdList = nullptr;
+    u8* mapped = nullptr;
+    ID3D12Resource* buffer = nullptr;
+    usize bufferOffset = 0;
+    void* submission = nullptr;
+};
 
 class UploadBuffer
 {
   public:
-    void Init(ID3D12Device* device, usize size);
+    void Init(usize size);
 
-    void Free();
+    void Shutdown();
 
-    u8* SubAllocate(usize size, usize align);
+    UploadContext ResourceUploadBegin(usize size, usize align);
 
-    u8* GetBase() { return mDataBegin; }
+    void ResourceUploadSubmit(const UploadContext& ctx);
+
+    void ClearPending(u64 waitCount = 0);
 
     void Flush();
 
   private:
-    ID3D12Device* mDevice;
-    ID3D12Resource* mUploadHeap;
-    ID3D12GraphicsCommandList* mCmdList;
-    ID3D12CommandQueue* mCmdQueue;
-    ID3D12CommandAllocator* mCmdAllocator;
-    ID3D12Fence* mFence;
+    struct UploadSubmission
+    {
+        ID3D12GraphicsCommandList* cmdList = nullptr;
+        ID3D12CommandAllocator* cmdAllocator = nullptr;
+        usize bufFootprint = 0;
+        usize bufOffset = 0;
+        u64 fenceValue = 0;
 
-    u8* mDataCur;
-    u8* mDataEnd;
-    u8* mDataBegin;
-    u64 mFenceValue;
-    HANDLE mEventHandle;
+        void Reset()
+        {
+            bufOffset = 0;
+            bufFootprint = 0;
+            fenceValue = 0;
+        }
+    };
+
+    UploadSubmission* AllocSubmission(usize size, usize align);
+
+  private:
+    static constexpr usize MAX_SUBMISSIONS = 16;
+
+    UploadSubmission mUploadSubmissions[MAX_SUBMISSIONS]{};
+    usize mUploadSubmissionStart = 0;
+    usize mUploadSubmissionCount = 0;
+
+    ID3D12Resource* mBuffer = nullptr;
+    u8* mMapped = nullptr;
+    usize mBufSize = 0;
+    usize mBufStart = 0;
+    usize mBufInUseBytes = 0;
+
+    ID3D12CommandQueue* mQueue = nullptr;
+    ID3D12Fence* mFence = nullptr;
+    HANDLE mEventHandle = nullptr;
+    u64 mFenceValue = 0;
 };
+} // namespace DX12

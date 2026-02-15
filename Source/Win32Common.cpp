@@ -6,13 +6,10 @@
 [[noreturn]] void FatalHR(HRESULT hr, const char* expr, const char* file,
                           int line)
 {
-    char* msg = nullptr;
-
-    FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
-                       FORMAT_MESSAGE_IGNORE_INSERTS,
-                   nullptr, hr, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-                   (LPSTR)&msg, 0, nullptr);
-    // don't free `msg` because we're about to terminate anyways
+    char msg[256];
+    FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM, nullptr, hr,
+                   MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), msg, 255,
+                   nullptr);
     char buf[1024];
     snprintf(buf, sizeof(buf),
              "HRESULT FAILURE\n"

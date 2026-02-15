@@ -11,7 +11,8 @@ static constexpr usize KEY_COUNT = static_cast<usize>(KeyCode::Max);
 struct InputState
 {
     KeyState keys[KEY_COUNT];
-    Vec2i mouseDelta;
+    int mouseDeltaX;
+    int mouseDeltaY;
 };
 
 static InputState sCurState;
@@ -27,15 +28,15 @@ void UpdateKeyState(KeyCode code, KeyState state)
 
 void UpdateMouseDelta(int dx, int dy)
 {
-    sCurState.mouseDelta.x += dx;
-    sCurState.mouseDelta.y += dy;
+    sCurState.mouseDeltaX += dx;
+    sCurState.mouseDeltaY += dy;
 }
 
 void Frame()
 {
     memcpy(&sPrevState, &sCurState, sizeof(InputState));
-    sCurState.mouseDelta.x = 0;
-    sCurState.mouseDelta.y = 0;
+    sCurState.mouseDeltaX = 0;
+    sCurState.mouseDeltaY = 0;
 }
 
 bool32 IsPressed(KeyCode code)
@@ -60,11 +61,11 @@ void Reset()
 
 int GetDeltaMouseX()
 {
-    return sCurState.mouseDelta.x;
+    return sCurState.mouseDeltaX;
 }
 
 int GetDeltaMouseY()
 {
-    return sCurState.mouseDelta.y;
+    return sCurState.mouseDeltaY;
 }
 } // namespace Input

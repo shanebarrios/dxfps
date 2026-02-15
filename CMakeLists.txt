@@ -9,7 +9,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 if (MSVC)
     # Note: RTTI and exceptions are turned off
-    set(CMAKE_CXX_FLAGS "/nologo /TP /GR- /EHsc- /EHa- /W4 /Oi")
+    set(CMAKE_CXX_FLAGS "/nologo /GR- /EHsc- /EHa- /W4 /Oi")
     set(CMAKE_CXX_FLAGS_DEBUG "/MDd /Od /Zi /RTC1 /FS /Ob0")
     set(CMAKE_CXX_FLAGS_RELEASE "/MD /O2 /GL")
 else()

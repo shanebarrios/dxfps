@@ -79,7 +79,7 @@ constexpr RemoveReference<T>::Type Move(T&& t)
 }
 
 template <typename T>
-constexpr T&& Forward(typename RemoveReference<T>::Type&& t)
+constexpr T&& Forward(typename RemoveReference<T>::Type& t)
 {
     return static_cast<T&&>(t);
 }
@@ -92,7 +92,7 @@ struct Pair
 };
 
 template <typename T>
-void CopyRange(T* dst, const T* src, usize count)
+inline void CopyRange(T* dst, const T* src, usize count)
 {
     if constexpr (IsTriviallyCopyable<T>::Value)
     {
@@ -108,7 +108,7 @@ void CopyRange(T* dst, const T* src, usize count)
 }
 
 template <typename T>
-void MoveRange(T* dst, T* src, usize count)
+inline void MoveRange(T* dst, T* src, usize count)
 {
     if constexpr (IsTriviallyCopyable<T>::Value)
     {
@@ -122,4 +122,11 @@ void MoveRange(T* dst, T* src, usize count)
             src[i].~T();
         }
     }
+}
+
+template <typename T>
+constexpr T AlignUp(T val, T align)
+{
+    ASSERT((align & (align - 1)) == 0);
+    return (val + align - 1) & ~(align - 1);
 }

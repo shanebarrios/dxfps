@@ -1,49 +1,27 @@
 #pragma once
 
-#include <d3d12.h>
+#include "DX12Common.h"
 #include <dxgi1_6.h>
+#include "TempBuffer.h"
 #include "UploadBuffer.h"
 #include "DescriptorHeap.h"
-#include "Math.h"
 
 class Window;
 class Scene;
 
+namespace DX12
+{
+
 struct FrameResource
 {
-    ID3D12CommandAllocator* cmdListAlloc;
-    UINT fenceValue;
-    UINT constantBufOffset;
-
-    void Init(ID3D12Device* device, UINT constantBufOffset);
-    void Free();
+    ID3D12CommandAllocator* cmdAllocator = nullptr;
+    u64 fenceValue = 0;
 };
 
-struct Mesh
-{
-    UINT vertexBegin;
-    UINT indexBegin;
-    UINT indexCount;
-};
-
-struct RenderItem
-{
-    Mat4f transform;
-    int dirtyFrameCount;
-    UINT objectCBIndex;
-    Mesh* mesh;
-};
-
-class DX12Renderer
+class Renderer
 {
   public:
-    static constexpr DXGI_FORMAT BACK_BUFFER_FORMAT =
-        DXGI_FORMAT_R8G8B8A8_UNORM;
-    static constexpr DXGI_FORMAT DEPTH_STENCIL_FORMAT =
-        DXGI_FORMAT_D24_UNORM_S8_UINT;
-    static constexpr UINT SAMPLE_COUNT = 4;
-    static constexpr UINT SWAPCHAIN_LENGTH = 2;
-    static constexpr UINT FRAMES_IN_FLIGHT = 3;
+    static Renderer& Get() { return *sInstance; }
 
     void Init();
 
@@ -52,6 +30,12 @@ class DX12Renderer
     void ResizeDrawWindow(int width, int height);
 
     void Render(const Scene& scene);
+
+    ID3D12Device* GetDevice() { return mDevice; }
+
+    ID3D12CommandQueue* GetGraphicsQueue() { return mCmdQueue; }
+
+    usize GetFrameIndex() const { return mFrameIndex; }
 
   private:
     D3D12_CPU_DESCRIPTOR_HANDLE GetBackBufferView() const;
@@ -83,6 +67,7 @@ class DX12Renderer
     void UploadInitial();
 
   private:
+    static Renderer* sInstance;
 #ifdef _DEBUG
     ID3D12Debug1* mDebugController;
 #endif
@@ -93,26 +78,29 @@ class DX12Renderer
     ID3D12CommandAllocator* mDirectCmdAlloc;
     ID3D12GraphicsCommandList* mCmdList;
     IDXGISwapChain4* mSwapChain;
-    ID3D12Resource* mSwapchainBuffers[SWAPCHAIN_LENGTH];
+    ID3D12Resource* mSwapchainBuffers[SwapchainLength];
     ID3D12Resource* mDepthStencilBuffer;
     ID3D12Resource* mVertexBuffer;
     ID3D12Resource* mIndexBuffer;
     ID3D12RootSignature* mRootSignature;
     ID3D12PipelineState* mPipelineState;
 
-    UploadBuffer mConstantBuffer;
-    FrameResource mFrameResources[FRAMES_IN_FLIGHT];
+    UploadBuffer mUploadBuffer;
+    TempBuffer mTempBuffer;
     DescriptorHeap mRtvHeap;
     DescriptorHeap mDsvHeap;
     DescriptorHeap mCbvHeap;
 
+    FrameResource mFrameResources[FramesInFlight];
+
     HANDLE mFenceCompleteHandle;
 
     UINT mMsaaQuality;
-    UINT mRenderWidth;
-    UINT mRenderHeight;
+    u32 mRenderWidth;
+    u32 mRenderHeight;
 
-    UINT mSwapchainIndex;
-    UINT mFrameResourceIndex;
-    UINT mCurrentFence;
+    usize mSwapchainIndex;
+    usize mFrameIndex;
+    u64 mCurrentFence;
 };
+} // namespace DX12
