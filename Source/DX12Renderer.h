@@ -5,9 +5,14 @@
 #include "TempBuffer.h"
 #include "UploadBuffer.h"
 #include "DescriptorHeap.h"
+#include "RenderCommon.h"
 
 class Window;
 class Scene;
+
+struct Renderable;
+class Camera;
+class Timer;
 
 namespace DX12
 {
@@ -29,7 +34,11 @@ class Renderer
 
     void ResizeDrawWindow(int width, int height);
 
-    void Render(const Scene& scene);
+    void Render(const Scene& scene, const Timer& gameTimer);
+
+    MeshGeometry AllocStaticGeometry(const CPUGeometry& geometry);
+
+    void FinishUploads();
 
     ID3D12Device* GetDevice() { return mDevice; }
 
@@ -60,11 +69,13 @@ class Renderer
 
     void InitFrameResources();
 
-    void InitViews();
-
     void InitPipeline();
 
-    void UploadInitial();
+    void BeginFrame(const Camera& camera, const Timer& gameTimer);
+
+    void Draw(const Renderable* objects, usize objectCount);
+
+    void EndFrame();
 
   private:
     static Renderer* sInstance;
@@ -80,8 +91,6 @@ class Renderer
     IDXGISwapChain4* mSwapChain;
     ID3D12Resource* mSwapchainBuffers[SwapchainLength];
     ID3D12Resource* mDepthStencilBuffer;
-    ID3D12Resource* mVertexBuffer;
-    ID3D12Resource* mIndexBuffer;
     ID3D12RootSignature* mRootSignature;
     ID3D12PipelineState* mPipelineState;
 
@@ -90,6 +99,11 @@ class Renderer
     DescriptorHeap mRtvHeap;
     DescriptorHeap mDsvHeap;
     DescriptorHeap mCbvHeap;
+
+    ID3D12Resource* mVertexBuffer;
+    ID3D12Resource* mIndexBuffer;
+    usize mVertexBegin;
+    usize mIndexBegin;
 
     FrameResource mFrameResources[FramesInFlight];
 
@@ -104,3 +118,5 @@ class Renderer
     u64 mCurrentFence;
 };
 } // namespace DX12
+
+inline DX12::Renderer gRenderSystem;

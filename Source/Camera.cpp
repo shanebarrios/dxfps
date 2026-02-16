@@ -23,16 +23,6 @@ Camera::Camera(const CameraSpec& spec)
     mWorldToProj = mWorldToView * mViewToProj;
 }
 
-RenderView Camera::GetRenderView() const
-{
-    return RenderView{.pos = mPos,
-                      .worldToView = mWorldToView,
-                      .viewToProj = mViewToProj,
-                      .worldToProj = mWorldToProj,
-                      .rect = mRect,
-                      .aspect = mAspect};
-}
-
 void Camera::Rotate(float dYaw, float dPitch)
 {
     constexpr float yawDriftMax = 360.0f * 10;

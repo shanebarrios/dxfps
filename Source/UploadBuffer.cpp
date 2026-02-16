@@ -105,7 +105,7 @@ UploadBuffer::UploadSubmission* UploadBuffer::AllocSubmission(usize size,
 {
     ASSERT(size > 0);
 
-    usize alignedStart = AlignUp(mBufStart, align);
+    usize alignedStart = align != 0 ? mBufStart : AlignUp(mBufStart, align);
     usize spaceNeeded = alignedStart - mBufStart + size;
 
     if (alignedStart + size > mBufSize)
@@ -132,7 +132,8 @@ UploadBuffer::UploadSubmission* UploadBuffer::AllocSubmission(usize size,
 
 UploadContext UploadBuffer::ResourceUploadBegin(usize size, usize align)
 {
-    size = AlignUp(size, align);
+    if (align != 0)
+        size = AlignUp(size, align);
     ASSERT(size < mBufSize);
 
     ClearPending();

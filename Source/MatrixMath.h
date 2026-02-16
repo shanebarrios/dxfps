@@ -81,6 +81,8 @@ Mat4 VECTORCALL SRTInverse(const Mat4 m);
 
 Mat4 VECTORCALL RTInverse(const Mat4 m);
 
+Mat4 VECTORCALL InverseProjection(const Mat4 m);
+
 inline Mat4 Mat4::Identity()
 {
     return Mat4{1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
@@ -413,5 +415,16 @@ inline Mat4 VECTORCALL RTInverse(const Mat4 m)
     out.rows[3].data = _mm_set_ps(1.0f, -_mm_cvtss_f32(tDotZ),
                                   -_mm_cvtss_f32(tDotY), -_mm_cvtss_f32(tDotX));
     return out;
+}
+
+inline Mat4 VECTORCALL InverseProjection(const Mat4 m)
+{
+    const float a = m.rows[0].GetX();
+    const float b = m.rows[1].GetY();
+    const float c = m.rows[2].GetZ();
+    const float d = m.rows[3].GetZ();
+
+    return Mat4{1.0f / a, 0.0f, 0.0f, 0.0f,     0.0f, 1.0f / b, 0.0f, 0.0f,
+                0.0f,     0.0f, 0.0f, 1.0f / d, 0.0f, 0.0f,     1.0f, -c / d};
 }
 } // namespace Math

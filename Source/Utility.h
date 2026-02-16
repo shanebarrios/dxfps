@@ -124,8 +124,8 @@ inline void MoveRange(T* dst, T* src, usize count)
     }
 }
 
-template <typename T>
-constexpr T AlignUp(T val, T align)
+template <typename T, typename U>
+constexpr auto AlignUp(T val, U align)
 {
     ASSERT((align & (align - 1)) == 0);
     return (val + align - 1) & ~(align - 1);

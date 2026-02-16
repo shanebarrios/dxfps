@@ -29,7 +29,12 @@ class Camera
   public:
     explicit Camera(const CameraSpec& spec = {});
 
-    RenderView GetRenderView() const;
+    const Math::Mat4& GetWorldToView() const { return mWorldToView; }
+    const Math::Mat4& GetViewToProj() const { return mViewToProj; }
+    const Math::Mat4& GetWorldToProj() const { return mWorldToProj; }
+    const Math::Point3& GetPos() const { return mPos; }
+    float GetNearPlane() const { return mNear; }
+    float GetFarPlane() const { return mFar; }
 
     // TODO: remove this once I change to attach to entity
     void Rotate(float dYaw, float dPitch);

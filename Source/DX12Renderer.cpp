@@ -6,56 +6,32 @@
 #include "Window.h"
 #include "Math.h"
 #include "DX12Utils.h"
+#include "Timer.h"
 
 namespace DX12
 {
 
-struct Vertex
+struct ObjectConstants
 {
-    Math::Float3 pos;
-    Math::Float4 color;
+    Math::Mat4 world;
 };
 
-struct SubmeshGeometry
+struct FrameConstants
 {
-    UINT indexBase;
-    UINT indexCount;
-    UINT vertexBase;
-    UINT vertexCount;
+    Math::Mat4 view;
+    Math::Mat4 invView;
+    Math::Mat4 proj;
+    Math::Mat4 invProj;
+    Math::Mat4 viewProj;
+    Math::Mat4 invViewProj;
+    Math::Vec4 eyePos;
+    Math::Float2 renderTargetSize;
+    Math::Float2 invRenderTargetSize;
+    float nearPlane;
+    float farPlane;
+    float totalTime;
+    float deltaTime;
 };
-
-static const Vertex BOX_VERTICES[] = {
-    // Front face
-    { {-0.5f, -0.5f, 0.5f}, {1, 0, 0, 1}}, // 0 - Red
-    {  {0.5f, -0.5f, 0.5f}, {0, 1, 0, 1}}, // 1 - Green
-    {   {0.5f, 0.5f, 0.5f}, {0, 0, 1, 1}}, // 2 - Blue
-    {  {-0.5f, 0.5f, 0.5f}, {1, 1, 0, 1}}, // 3 - Yellow
-
-    // Back face
-    {{-0.5f, -0.5f, -0.5f}, {1, 0, 1, 1}}, // 4 - Magenta
-    { {0.5f, -0.5f, -0.5f}, {0, 1, 1, 1}}, // 5 - Cyan
-    {  {0.5f, 0.5f, -0.5f}, {1, 1, 1, 1}}, // 6 - White
-    { {-0.5f, 0.5f, -0.5f}, {0, 0, 0, 1}}, // 7 - Black
-};
-
-static constexpr u16 BOX_INDICES[] = {
-    // Front face
-    0, 1, 2, 0, 2, 3,
-
-    // Right face
-    1, 5, 6, 1, 6, 2,
-
-    // Back face
-    5, 4, 7, 5, 7, 6,
-
-    // Left face
-    4, 0, 3, 4, 3, 7,
-
-    // Top face
-    3, 2, 6, 3, 6, 7,
-
-    // Bottom face
-    4, 5, 1, 4, 1, 0};
 
 static constexpr usize VERTEX_BUFFER_SIZE = 4 << 20;
 static constexpr usize INDEX_BUFFER_SIZE = 1 << 20;
@@ -154,19 +130,6 @@ void Renderer::InitDescriptorHeaps()
     mCbvHeap.Init(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, FramesInFlight, true);
 }
 
-void Renderer::InitViews()
-{
-    // for (UINT i = 0; i < FramesInFlight; i++)
-    // {
-    //     const D3D12_CONSTANT_BUFFER_VIEW_DESC viewDesc = {
-    //         .BufferLocation =
-    //             mConstantBuffer.GetGPUAddress() + CONSTANT_BUFFER_SIZE,
-    //         .SizeInBytes = 256};
-    //     mDevice->CreateConstantBufferView(&viewDesc,
-    //     mCbvHeap.GetHandleCpu(i));
-    // }
-}
-
 void Renderer::InitDataBuffers()
 {
     const D3D12_RESOURCE_DESC vertexBufferDesc =
@@ -190,6 +153,7 @@ void Renderer::InitDataBuffers()
         D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&mVertexBuffer)));
 
     mTempBuffer.Init(TEMP_BUFFER_SIZE);
+    mUploadBuffer.Init(UPLOAD_BUFFER_SIZE);
 }
 
 void Renderer::InitBackbuffers()
@@ -257,23 +221,31 @@ void Renderer::InitFrameResources()
 
 void Renderer::InitPipeline()
 {
-    D3D12_DESCRIPTOR_RANGE cbvRange;
-    cbvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
-    cbvRange.NumDescriptors = 1;
-    cbvRange.BaseShaderRegister = 0;
-    cbvRange.RegisterSpace = 0;
-    cbvRange.OffsetInDescriptorsFromTableStart =
+    D3D12_ROOT_PARAMETER rootParam0;
+    rootParam0.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+    rootParam0.Descriptor.RegisterSpace = 0;
+    rootParam0.Descriptor.ShaderRegister = 0;
+    rootParam0.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+
+    D3D12_DESCRIPTOR_RANGE cbvTable1;
+    cbvTable1.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
+    cbvTable1.NumDescriptors = 1;
+    cbvTable1.BaseShaderRegister = 1;
+    cbvTable1.RegisterSpace = 0;
+    cbvTable1.OffsetInDescriptorsFromTableStart =
         D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
-    D3D12_ROOT_PARAMETER rootParam;
-    rootParam.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    rootParam.DescriptorTable.NumDescriptorRanges = 1;
-    rootParam.DescriptorTable.pDescriptorRanges = &cbvRange;
-    rootParam.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+    D3D12_ROOT_PARAMETER rootParam1;
+    rootParam1.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    rootParam1.DescriptorTable.NumDescriptorRanges = 1;
+    rootParam1.DescriptorTable.pDescriptorRanges = &cbvTable1;
+    rootParam1.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+
+    const D3D12_ROOT_PARAMETER rootParams[] = {rootParam0, rootParam1};
 
     D3D12_ROOT_SIGNATURE_DESC rootSignatureDesc;
-    rootSignatureDesc.NumParameters = 1;
-    rootSignatureDesc.pParameters = &rootParam;
+    rootSignatureDesc.NumParameters = 2;
+    rootSignatureDesc.pParameters = rootParams;
     rootSignatureDesc.NumStaticSamplers = 0;
     rootSignatureDesc.pStaticSamplers = nullptr;
     rootSignatureDesc.Flags =
@@ -313,14 +285,21 @@ void Renderer::InitPipeline()
          .SemanticIndex = 0,
          .Format = DXGI_FORMAT_R32G32B32_FLOAT,
          .InputSlot = 0,
-         .AlignedByteOffset = offsetof(Vertex,   pos),
+         .AlignedByteOffset = offsetof(Vertex,    pos),
          .InputSlotClass = D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
          .InstanceDataStepRate = 0},
-        {   .SemanticName = "COLOR",
+        {  .SemanticName = "NORMAL",
          .SemanticIndex = 0,
-         .Format = DXGI_FORMAT_R32G32B32A32_FLOAT,
+         .Format = DXGI_FORMAT_R32G32B32_FLOAT,
          .InputSlot = 0,
-         .AlignedByteOffset = offsetof(Vertex, color),
+         .AlignedByteOffset = offsetof(Vertex, normal),
+         .InputSlotClass = D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
+         .InstanceDataStepRate = 0},
+        {      .SemanticName = "UV",
+         .SemanticIndex = 0,
+         .Format = DXGI_FORMAT_R32G32_FLOAT,
+         .InputSlot = 0,
+         .AlignedByteOffset = offsetof(Vertex,     uv),
          .InputSlotClass = D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
          .InstanceDataStepRate = 0}
     };
@@ -343,7 +322,7 @@ void Renderer::InitPipeline()
         D3D12_COLOR_WRITE_ENABLE_ALL;
     pipelineDesc.SampleMask = UINT_MAX;
     pipelineDesc.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
-    pipelineDesc.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
+    pipelineDesc.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;
     pipelineDesc.RasterizerState.FrontCounterClockwise = FALSE;
     pipelineDesc.RasterizerState.DepthBias = 0;
     pipelineDesc.RasterizerState.DepthBiasClamp = 0.0f;
@@ -378,7 +357,8 @@ void Renderer::InitPipeline()
         D3D12_STENCIL_OP_KEEP;
     pipelineDesc.DepthStencilState.BackFace.StencilFunc =
         D3D12_COMPARISON_FUNC_ALWAYS;
-    pipelineDesc.InputLayout.NumElements = 2;
+    pipelineDesc.InputLayout.NumElements =
+        sizeof(elementDescs) / sizeof(D3D12_INPUT_ELEMENT_DESC);
     pipelineDesc.InputLayout.pInputElementDescs = elementDescs;
     pipelineDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
     pipelineDesc.NumRenderTargets = 1;
@@ -420,32 +400,7 @@ void Renderer::Init()
 
     InitFrameResources();
 
-    InitViews();
-
     InitPipeline();
-
-    UploadInitial();
-}
-
-void Renderer::UploadInitial()
-{
-    mUploadBuffer.Init(UPLOAD_BUFFER_SIZE);
-    const UploadContext ctx = mUploadBuffer.ResourceUploadBegin(
-        sizeof(BOX_VERTICES) + sizeof(BOX_INDICES),
-        D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT);
-    memcpy(ctx.mapped, BOX_VERTICES, sizeof(BOX_VERTICES));
-    memcpy(ctx.mapped + sizeof(BOX_VERTICES), BOX_INDICES, sizeof(BOX_INDICES));
-
-    ctx.cmdList->CopyBufferRegion(mVertexBuffer, 0, ctx.buffer,
-                                  ctx.bufferOffset, sizeof(BOX_VERTICES));
-
-    ctx.cmdList->CopyBufferRegion(mIndexBuffer, 0, ctx.buffer,
-                                  ctx.bufferOffset + sizeof(BOX_VERTICES),
-                                  sizeof(BOX_INDICES));
-
-    mUploadBuffer.ResourceUploadSubmit(ctx);
-
-    mUploadBuffer.Flush();
 }
 
 void Renderer::Shutdown()
@@ -564,7 +519,40 @@ void Renderer::ResizeDrawWindow(int width, int height)
     InitDepthStencilBuffer();
 }
 
-void Renderer::Render(const Scene& scene)
+MeshGeometry Renderer::AllocStaticGeometry(const CPUGeometry& geometry)
+{
+    const MeshGeometry geom = {.vertexOffset = mVertexBegin,
+                               .vertexCount = geometry.vertices.Size(),
+                               .indexOffset = mIndexBegin,
+                               .indexCount = geometry.indices.Size()};
+
+    const usize vertexSize = geometry.vertices.Size() * sizeof(Vertex);
+    const usize indexSize = geometry.indices.Size() * sizeof(u16);
+
+    const UploadContext ctx =
+        mUploadBuffer.ResourceUploadBegin(vertexSize + indexSize, 0);
+    std::memcpy(ctx.mapped, geometry.vertices.Data(), vertexSize);
+    std::memcpy(ctx.mapped + vertexSize, geometry.indices.Data(), indexSize);
+
+    ctx.cmdList->CopyBufferRegion(mVertexBuffer, mVertexBegin, ctx.buffer,
+                                  ctx.bufferOffset, vertexSize);
+    ctx.cmdList->CopyBufferRegion(mIndexBuffer, mIndexBegin, ctx.buffer,
+                                  ctx.bufferOffset + vertexSize, indexSize);
+
+    mUploadBuffer.ResourceUploadSubmit(ctx);
+
+    mVertexBegin += vertexSize;
+    mIndexBegin += indexSize;
+
+    return geom;
+}
+
+void Renderer::FinishUploads()
+{
+    mUploadBuffer.Flush();
+}
+
+void Renderer::BeginFrame(const Camera& camera, const Timer& gameTimer)
 {
     FrameResource& frameResource = mFrameResources[mFrameIndex];
 
@@ -580,15 +568,35 @@ void Renderer::Render(const Scene& scene)
 
     HR_CHECK(mCmdList->Reset(frameResource.cmdAllocator, nullptr));
 
-    const RenderView renderView = scene.GetRenderView();
-    TempBuffer::Mem mem =
-        mTempBuffer.Alloc(sizeof(renderView.worldToProj),
-                          D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
-    memcpy(mem.cpuMem, &renderView.worldToProj, sizeof(renderView.worldToProj));
+    TempBuffer::Mem mem = mTempBuffer.Alloc(
+        sizeof(FrameConstants), D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
+    const auto view = camera.GetWorldToView();
+    const auto invView = Math::RTInverse(view);
+    const auto proj = camera.GetViewToProj();
+    const auto invProj = Math::InverseProjection(proj);
+    const auto viewProj = camera.GetWorldToProj();
+    const FrameConstants constants = {
+        .view = view,
+        .invView = invView,
+        .proj = proj,
+        .invProj = invProj,
+        .viewProj = viewProj,
+        .invViewProj = Math::Mult(invProj, invView),
+        .eyePos = camera.GetPos(),
+        .renderTargetSize = {       static_cast<float>(mRenderWidth),
+                             static_cast<float>(mRenderHeight)       },
+        .invRenderTargetSize = {static_cast<float>(1.0f / mRenderWidth),
+                             static_cast<float>(1.0f / mRenderHeight)},
+        .nearPlane = camera.GetNearPlane(),
+        .farPlane = camera.GetFarPlane(),
+        .totalTime = gameTimer.GetTotalTime(),
+        .deltaTime = gameTimer.GetDeltaTime()
+    };
+    memcpy(mem.cpuMem, &constants, sizeof(FrameConstants));
     const D3D12_CONSTANT_BUFFER_VIEW_DESC cbvDesc = {
         .BufferLocation = mem.gpuMem,
         .SizeInBytes =
-            AlignUp<u32>(sizeof(renderView.worldToProj),
+            AlignUp<u32>(sizeof(FrameConstants),
                          D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT)};
     mDevice->CreateConstantBufferView(&cbvDesc,
                                       mCbvHeap.GetHandleCpu(mFrameIndex));
@@ -623,39 +631,65 @@ void Renderer::Render(const Scene& scene)
                                     nullptr);
     mCmdList->ClearDepthStencilView(
         GetDepthStencilView(), D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
+}
 
+void Renderer::Draw(const Renderable* objects, usize objectCount)
+{
+    const D3D12_CPU_DESCRIPTOR_HANDLE backBufferView = GetBackBufferView();
+    const D3D12_CPU_DESCRIPTOR_HANDLE depthStencilView = GetDepthStencilView();
     mCmdList->OMSetRenderTargets(1, &backBufferView, true, &depthStencilView);
 
     ID3D12DescriptorHeap* const heaps[] = {mCbvHeap.Get()};
+    constexpr usize objConstantSize =
+        AlignUp<usize>(sizeof(ObjectConstants),
+                       D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
+    const TempBuffer::Mem mem =
+        mTempBuffer.Alloc(objConstantSize * objectCount,
+                          D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
 
     mCmdList->SetDescriptorHeaps(1, heaps);
 
     mCmdList->SetPipelineState(mPipelineState);
     mCmdList->SetGraphicsRootSignature(mRootSignature);
     mCmdList->SetGraphicsRootDescriptorTable(
-        0, mCbvHeap.GetHandleGpu(mFrameIndex));
+        1, mCbvHeap.GetHandleGpu(mFrameIndex));
     mCmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
     D3D12_VERTEX_BUFFER_VIEW bufferView;
     bufferView.BufferLocation = mVertexBuffer->GetGPUVirtualAddress();
-    bufferView.SizeInBytes = sizeof(BOX_VERTICES);
+    bufferView.SizeInBytes = VERTEX_BUFFER_SIZE;
     bufferView.StrideInBytes = sizeof(Vertex);
     mCmdList->IASetVertexBuffers(0, 1, &bufferView);
 
     D3D12_INDEX_BUFFER_VIEW indexView;
     indexView.BufferLocation = mIndexBuffer->GetGPUVirtualAddress();
-    indexView.SizeInBytes = sizeof(BOX_INDICES);
+    indexView.SizeInBytes = INDEX_BUFFER_SIZE;
     indexView.Format = DXGI_FORMAT_R16_UINT;
     mCmdList->IASetIndexBuffer(&indexView);
 
-    mCmdList->DrawIndexedInstanced(sizeof(BOX_INDICES) / sizeof(u16), 1, 0, 0,
-                                   0);
+    for (usize i = 0; i < objectCount; i++)
+    {
+        const Renderable& object = objects[i];
+        const ObjectConstants objConstants = {.world = object.transform};
+        std::memcpy(mem.cpuMem + i * objConstantSize, &objConstants,
+                    sizeof(ObjectConstants));
+        mCmdList->SetGraphicsRootConstantBufferView(0, mem.gpuMem +
+                                                           i * objConstantSize);
+        mCmdList->DrawIndexedInstanced(
+            static_cast<UINT>(object.geometry.indexCount), 1,
+            static_cast<UINT>(object.geometry.indexOffset),
+            static_cast<UINT>(object.geometry.vertexOffset), 0);
+    }
+}
 
-    const D3D12_RESOURCE_BARRIER barrier2 = Utils::ResourceBarrier(
+void Renderer::EndFrame()
+{
+    FrameResource& frameResource = mFrameResources[mFrameIndex];
+    const D3D12_RESOURCE_BARRIER barrier = Utils::ResourceBarrier(
         mSwapchainBuffers[mSwapchainIndex], D3D12_RESOURCE_STATE_RENDER_TARGET,
         D3D12_RESOURCE_STATE_PRESENT);
 
-    mCmdList->ResourceBarrier(1, &barrier2);
+    mCmdList->ResourceBarrier(1, &barrier);
     mCmdList->Close();
 
     ID3D12CommandList* commands[] = {mCmdList};
@@ -669,6 +703,15 @@ void Renderer::Render(const Scene& scene)
     mFrameIndex = (mFrameIndex + 1) % FramesInFlight;
     mTempBuffer.EndFrame();
     mUploadBuffer.ClearPending();
+}
+
+void Renderer::Render(const Scene& scene, const Timer& gameTimer)
+{
+    BeginFrame(scene.GetCamera(), gameTimer);
+
+    const auto& objects = scene.GetObjects();
+    Draw(objects.Data(), objects.Size());
+    EndFrame();
 } // namespace DX12
 
 D3D12_CPU_DESCRIPTOR_HANDLE Renderer::GetBackBufferView() const

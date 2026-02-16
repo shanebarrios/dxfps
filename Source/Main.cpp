@@ -1,5 +1,5 @@
 
-#include "RenderSystem.h"
+#include "DX12Renderer.h"
 #include "Platform.h"
 #include "Memory.h"
 #include "Window.h"
@@ -30,10 +30,12 @@ static void BigInit()
     gMainWindow.SetCursorMode(CursorMode::Hidden);
     gEventSystem.Init();
     gRenderSystem.Init();
+    gSceneManager.Init();
 }
 
 static void BigShutdown()
 {
+    gSceneManager.Shutdown();
     gRenderSystem.Shutdown();
     gEventSystem.Shutdown();
     gMainWindow.Shutdown();
@@ -74,7 +76,7 @@ static void MainLoop()
 
         Scene& scene = gSceneManager.GetActiveScene();
         scene.Update(deltaTime);
-        gRenderSystem.Render(scene);
+        gRenderSystem.Render(scene, timer);
         gSingleFrameAllocator.Reset();
     }
 }

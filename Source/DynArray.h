@@ -21,6 +21,10 @@ class DynArray
 
     bool32 Empty() const { return !mSize; }
 
+    T* Data() { return mData; }
+
+    const T* Data() const { return mData; }
+
     void Clear();
 
     void Reserve(usize newCapacity);

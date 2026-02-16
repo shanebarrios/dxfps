@@ -1,5 +1,7 @@
 #include "Scene.h"
 #include "Input.h"
+#include "GeometryBuilder.h"
+#include "DX12Renderer.h"
 
 Scene::Scene() : mCamera{} {}
 
@@ -49,6 +51,13 @@ void Scene::Update(float deltaTime)
 
 SceneManager::SceneManager() : mScene{} {}
 
-void SceneManager::Init() {}
+void SceneManager::Init()
+{
+    const CPUGeometry cpuGeom = GeometryBuilder::BuildCube();
+    const MeshGeometry geom = gRenderSystem.AllocStaticGeometry(cpuGeom);
+    gRenderSystem.FinishUploads();
+    mScene.mObjects.Append(
+        Renderable{.geometry = geom, .transform = Math::Mat4::Identity()});
+}
 
 void SceneManager::Shutdown() {}
