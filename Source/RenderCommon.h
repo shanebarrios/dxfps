@@ -5,6 +5,7 @@
 #include "DynArray.h"
 
 using BufferHandle = void*;
+using MaterialHandle = usize;
 
 struct MeshGeometry
 {
@@ -18,6 +19,7 @@ struct Renderable
 {
     MeshGeometry geometry;
     Math::Mat4 transform;
+    MaterialHandle material;
 };
 
 struct Vertex
@@ -31,4 +33,11 @@ struct CPUGeometry
 {
     DynArray<Vertex> vertices;
     DynArray<u16> indices;
+};
+
+struct Material
+{
+    Math::Float4 diffuseAlbedo;
+    Math::Float3 fresnelR0;
+    float roughness;
 };

@@ -1,7 +1,7 @@
 #include "Input.h"
 #include "Common.h"
 #include "Math.h" // TODO: move basic storage vecs out of this header
-#include <string.h>
+#include <cstring>
 #include "Platform.h"
 
 namespace Input
@@ -34,7 +34,7 @@ void UpdateMouseDelta(int dx, int dy)
 
 void Frame()
 {
-    memcpy(&sPrevState, &sCurState, sizeof(InputState));
+    std::memcpy(&sPrevState, &sCurState, sizeof(InputState));
     sCurState.mouseDeltaX = 0;
     sCurState.mouseDeltaY = 0;
 }

@@ -32,23 +32,23 @@ class Camera
     const Math::Mat4& GetWorldToView() const { return mWorldToView; }
     const Math::Mat4& GetViewToProj() const { return mViewToProj; }
     const Math::Mat4& GetWorldToProj() const { return mWorldToProj; }
-    const Math::Point3& GetPos() const { return mPos; }
+
     float GetNearPlane() const { return mNear; }
     float GetFarPlane() const { return mFar; }
+
+    const Math::Point3& GetPos() const { return mPos; }
+    Math::Tuple3<Math::Dir3> GetBasis() const;
 
     // TODO: remove this once I change to attach to entity
     void Rotate(float dYaw, float dPitch);
 
-    void Move(Math::Dir3 offset);
+    void SetPos(const Math::Point3& pos);
 
   private:
     Math::Mat4 mWorldToView;
     Math::Mat4 mViewToProj;
     Math::Mat4 mWorldToProj;
     Math::Point3 mPos;
-    Math::Dir3 mRight;
-    Math::Dir3 mUp;
-    Math::Dir3 mForward;
     Math::Rect mRect;
 
     float mYaw;

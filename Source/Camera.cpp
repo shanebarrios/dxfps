@@ -1,5 +1,4 @@
 #include "Camera.h"
-#include "Platform.h"
 
 Camera::Camera(const CameraSpec& spec)
     : mPos{spec.pos}, mRect{spec.rect}, mVerticalFov{spec.verticalFov},
@@ -7,17 +6,11 @@ Camera::Camera(const CameraSpec& spec)
 {
     const Math::Dir3 worldUp{0.0f, 1.0f, 0.0f};
     const Math::Dir3 forward = Math::Normalized(spec.focus - spec.pos);
-    const Math::Dir3 right = Math::Normalized(Math::Cross(worldUp, forward));
-    const Math::Dir3 up = Math::Cross(forward, right);
 
-    mForward = forward;
-    mRight = right;
-    mUp = up;
-
-    mYaw = Math::RadsToDegs(Math::ATan2(mForward.GetZ(), mForward.GetX()));
+    mYaw = Math::RadsToDegs(Math::ATan2(forward.GetZ(), forward.GetX()));
     mPitch = Math::RadsToDegs(Math::ATan2(
-        mForward.GetY(), std::sqrtf(mForward.GetZ() * mForward.GetZ() +
-                                    mForward.GetX() * mForward.GetX())));
+        forward.GetY(), Math::Sqrt(forward.GetZ() * forward.GetZ() +
+                                   forward.GetX() * forward.GetX())));
     mWorldToView = Math::Mat4::LookAt(mPos, spec.focus, worldUp);
     mViewToProj = Math::Mat4::Projection(mVerticalFov, mNear, mFar, mAspect);
     mWorldToProj = mWorldToView * mViewToProj;
@@ -41,24 +34,20 @@ void Camera::Rotate(float dYaw, float dPitch)
     const float cosPitch = Math::Cos(Math::DegsToRads(mPitch));
     const float sinPitch = Math::Sin(Math::DegsToRads(mPitch));
     const Math::Dir3 forward = {cosYaw * cosPitch, sinPitch, sinYaw * cosPitch};
-    const Math::Dir3 worldUp{0.0f, 1.0f, 0.0f};
-    const Math::Dir3 right = Math::Normalized(Math::Cross(worldUp, forward));
-    const Math::Dir3 up = Math::Cross(forward, right);
-
-    mRight = right;
-    mUp = up;
-    mForward = forward;
     mWorldToView =
-        Math::Mat4::LookAt(mPos, mPos + mForward, Math::Dir3{0.0f, 1.0f, 0.0f});
+        Math::Mat4::LookAt(mPos, mPos + forward, Math::Dir3{0.0f, 1.0f, 0.0f});
     mWorldToProj = mWorldToView * mViewToProj;
 }
 
-void Camera::Move(Math::Dir3 offset)
+Math::Tuple3<Math::Dir3> Camera::GetBasis() const
 {
-    mPos += offset.GetX() * mRight;
-    mPos += offset.GetY() * mUp;
-    mPos += offset.GetZ() * mForward;
-    mWorldToView =
-        Math::Mat4::LookAt(mPos, mPos + mForward, Math::Dir3{0.0f, 1.0f, 0.0f});
-    mWorldToProj = mWorldToView * mViewToProj;
+    const Math::Mat4 m = Math::Transpose(mWorldToView);
+    return {.x = Math::Dir3{m.rows[0]},
+            .y = Math::Dir3{m.rows[1]},
+            .z = Math::Dir3{m.rows[2]}};
+}
+
+void Camera::SetPos(const Math::Point3& pos)
+{
+    mPos = pos;
 }

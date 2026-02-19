@@ -11,6 +11,7 @@ class DynArray
     DynArray();
     ~DynArray();
     explicit DynArray(usize size);
+    DynArray(usize size, const T& val);
     DynArray(const DynArray& other);
     DynArray(DynArray&& other);
 
@@ -33,6 +34,8 @@ class DynArray
 
     void Append(const T& val);
     void Append(T&& val);
+
+    void Fill(const T& val);
 
     template <typename... Args>
     void AppendInPlace(Args&&... args);
@@ -70,6 +73,18 @@ DynArray<T>::DynArray(usize size)
     if constexpr (!IsTriviallyConstructible<T>::Value)
         for (usize i = 0; i < size; i++)
             ::new (mData + i) T{};
+    else
+        std::memset(mData, 0, size * sizeof(T));
+    mCapacity = size;
+    mSize = size;
+}
+
+template <typename T>
+DynArray<T>::DynArray(usize size, const T& val)
+{
+    mData = static_cast<T*>(::operator new(size * sizeof(T)));
+    for (usize i = 0; i < size; i++)
+        ::new (mData + i) T(val);
     mCapacity = size;
     mSize = size;
 }
@@ -192,6 +207,15 @@ void DynArray<T>::AppendInPlace(Args&&... args)
     GrowIfNeeded();
     ::new (mData + mSize) T(Forward<Args>(args)...);
     mSize++;
+}
+
+template <typename T>
+void DynArray<T>::Fill(const T& val)
+{
+    for (usize i = 0; i < mSize; i++)
+    {
+        mData[i] = val;
+    }
 }
 
 template <typename T>

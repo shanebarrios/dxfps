@@ -79,13 +79,17 @@ class ArenaScope
     ArenaMarker mMarker;
 };
 
+// NOTE: These would need to be thread safe or duplicated per thread once I
+// implement multithreading
 inline ArenaAllocator gSingleFrameAllocator;
 inline ArenaAllocator gPermanentAllocator;
+inline thread_local ArenaAllocator gScratchAllocator;
 
 enum class AllocTag
 {
     SingleFrame,
-    Permanent
+    Permanent,
+    Scratch
 };
 
 // TODO: Implement custom general purpose new and delete
@@ -97,6 +101,7 @@ inline void* operator new(usize size, AllocTag tag, usize align) noexcept
     case AllocTag::SingleFrame:
         return gSingleFrameAllocator.Allocate(size, align);
     case AllocTag::Permanent: return gPermanentAllocator.Allocate(size, align);
+    case AllocTag::Scratch: return gScratchAllocator.Allocate(size, align);
     default: return nullptr;
     }
 }
@@ -107,6 +112,7 @@ inline void* operator new(usize size, AllocTag tag) noexcept
     {
     case AllocTag::SingleFrame: return gSingleFrameAllocator.Allocate(size);
     case AllocTag::Permanent: return gPermanentAllocator.Allocate(size);
+    case AllocTag::Scratch: return gScratchAllocator.Allocate(size);
     default: return nullptr;
     }
 }

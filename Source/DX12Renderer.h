@@ -20,6 +20,7 @@ namespace DX12
 struct FrameResource
 {
     ID3D12CommandAllocator* cmdAllocator = nullptr;
+    LinearConstantBuffer constantBuffer = {};
     u64 fenceValue = 0;
 };
 
@@ -37,6 +38,8 @@ class Renderer
     void Render(const Scene& scene, const Timer& gameTimer);
 
     MeshGeometry AllocStaticGeometry(const CPUGeometry& geometry);
+
+    MaterialHandle AllocStaticMaterial(const Material& material);
 
     void FinishUploads();
 
@@ -71,7 +74,7 @@ class Renderer
 
     void InitPipeline();
 
-    void BeginFrame(const Camera& camera, const Timer& gameTimer);
+    void BeginFrame(const Scene& scene, const Timer& gameTimer);
 
     void Draw(const Renderable* objects, usize objectCount);
 
@@ -95,7 +98,7 @@ class Renderer
     ID3D12PipelineState* mPipelineState;
 
     UploadBuffer mUploadBuffer;
-    TempBuffer mTempBuffer;
+    LinearConstantBuffer mStaticConstantBuffer;
     DescriptorHeap mRtvHeap;
     DescriptorHeap mDsvHeap;
     DescriptorHeap mCbvHeap;

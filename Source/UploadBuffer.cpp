@@ -69,9 +69,13 @@ void UploadBuffer::Flush()
 void UploadBuffer::ClearPending(u64 waitCount)
 {
     usize i;
+    const usize pendingStart =
+        (static_cast<isize>(mUploadSubmissionStart) -
+         static_cast<isize>(mUploadSubmissionCount) + MAX_SUBMISSIONS) %
+        MAX_SUBMISSIONS;
     for (i = 0; i < mUploadSubmissionCount; i++)
     {
-        const usize index = (mUploadSubmissionStart + i) % MAX_SUBMISSIONS;
+        const usize index = (pendingStart + i) % MAX_SUBMISSIONS;
         UploadSubmission& submission = mUploadSubmissions[index];
         if (mFence->GetCompletedValue() >= submission.fenceValue)
         {
@@ -105,7 +109,7 @@ UploadBuffer::UploadSubmission* UploadBuffer::AllocSubmission(usize size,
 {
     ASSERT(size > 0);
 
-    usize alignedStart = align != 0 ? mBufStart : AlignUp(mBufStart, align);
+    usize alignedStart = align == 0 ? mBufStart : AlignUp(mBufStart, align);
     usize spaceNeeded = alignedStart - mBufStart + size;
 
     if (alignedStart + size > mBufSize)

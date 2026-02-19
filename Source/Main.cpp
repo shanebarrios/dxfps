@@ -26,6 +26,7 @@ static void BigInit()
     // This would likely have to change in the future
     gPermanentAllocator.Init(4_MB, 512_MB);
     gSingleFrameAllocator.Init(4_MB, 512_MB);
+    gScratchAllocator.Init(4_MB, 512_MB);
     gMainWindow.Init("Stuff", 1920, 1080);
     gMainWindow.SetCursorMode(CursorMode::Hidden);
     gEventSystem.Init();
@@ -75,7 +76,7 @@ static void MainLoop()
         gEventSystem.HandleEvents();
 
         Scene& scene = gSceneManager.GetActiveScene();
-        scene.Update(deltaTime);
+        scene.Update(timer);
         gRenderSystem.Render(scene, timer);
         gSingleFrameAllocator.Reset();
     }

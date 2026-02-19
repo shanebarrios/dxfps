@@ -5,6 +5,9 @@
 namespace Math
 {
 inline constexpr float PI = 3.14159265359f;
+inline constexpr float PI2 = 2.0f * PI;
+inline constexpr float INV_PI = 1.0f / PI;
+inline constexpr float INV_PI2 = 1.0f / (2.0f * PI);
 
 inline constexpr float DegsToRads(float degs)
 {
@@ -31,13 +34,13 @@ inline constexpr T Max(T x, T y)
 template <>
 inline float Min(float x, float y)
 {
-    return fminf(x, y);
+    return std::fminf(x, y);
 }
 
 template <>
 inline float Max(float x, float y)
 {
-    return fmaxf(x, y);
+    return std::fmaxf(x, y);
 }
 
 template <typename T>
@@ -61,8 +64,34 @@ inline float Tan(float x)
     return std::tan(x);
 }
 
+inline float ACos(float x)
+{
+    return std::acosf(x);
+}
+
+inline float ASin(float x)
+{
+    return std::asinf(x);
+}
+
+inline float ATan(float x)
+{
+    return std::atanf(x);
+}
+
 inline float ATan2(float y, float x)
 {
     return std::atan2(y, x);
+}
+
+inline float Sqrt(float x)
+{
+    return std::sqrtf(x);
+}
+
+template <typename T>
+inline constexpr T Square(T val)
+{
+    return val * val;
 }
 } // namespace Math

@@ -6,48 +6,37 @@
 
 namespace DX12
 {
-void TempBuffer::Init(usize size)
+void LinearConstantBuffer::Init(usize size)
 {
     mSize = size;
     ID3D12Device* device = Renderer::Get().GetDevice();
     const auto heapProps = Utils::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
     const auto resourceDesc = Utils::BufferResourceDesc(size);
-    for (usize i = 0; i < FramesInFlight; i++)
-    {
-        HR_CHECK(device->CreateCommittedResource(
-            &heapProps, D3D12_HEAP_FLAG_NONE, &resourceDesc,
-            D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-            IID_PPV_ARGS(&mBuffers[i])));
-        mBuffers[i]->Map(0, nullptr, reinterpret_cast<void**>(&mCpuMem[i]));
-        mGpuMem[i] = mBuffers[i]->GetGPUVirtualAddress();
-    }
+    HR_CHECK(device->CreateCommittedResource(
+        &heapProps, D3D12_HEAP_FLAG_NONE, &resourceDesc,
+        D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&mResource)));
+    mResource->Map(0, nullptr, reinterpret_cast<void**>(&mCpuMem));
+    mGpuMem = mResource->GetGPUVirtualAddress();
 }
 
-void TempBuffer::Shutdown()
+void LinearConstantBuffer::Shutdown()
 {
-    for (usize i = 0; i < FramesInFlight; i++)
-    {
-        mBuffers[i]->Unmap(0, nullptr);
-        mBuffers[i]->Release();
-    }
+    mResource->Unmap(0, nullptr);
+    mResource->Release();
 }
 
-TempBuffer::Mem TempBuffer::Alloc(usize size, usize align)
+ConstantBufferMem LinearConstantBuffer::Alloc(usize size, usize align)
 {
     const usize alignedStart = AlignUp(mUsed, align);
     const usize alignedSize = AlignUp(size, align);
-    const usize frameIndex = Renderer::Get().GetFrameIndex();
     ASSERT(alignedStart + alignedSize <= mSize);
 
     mUsed = alignedStart + alignedSize;
-    return TempBuffer::Mem{.resource = mBuffers[frameIndex],
-                           .resourceOffset = alignedStart,
-                           .cpuMem = mCpuMem[frameIndex] + alignedStart,
-                           .gpuMem = mGpuMem[frameIndex] + alignedStart};
+    return ConstantBufferMem{.resource = mResource,
+                             .resourceOffset = alignedStart,
+                             .cpuMem = mCpuMem + alignedStart,
+                             .gpuMem = mGpuMem + alignedStart,
+                             .size = alignedSize};
 }
 
-void TempBuffer::EndFrame()
-{
-    mUsed = 0;
-}
 } // namespace DX12

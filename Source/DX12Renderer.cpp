@@ -7,6 +7,8 @@
 #include "Math.h"
 #include "DX12Utils.h"
 #include "Timer.h"
+#include "Memory.h"
+#include "Array.h"
 
 namespace DX12
 {
@@ -31,46 +33,51 @@ struct FrameConstants
     float farPlane;
     float totalTime;
     float deltaTime;
+    Math::Float4 ambientLight;
+    Array<Light, MAX_LIGHTS> lights;
+    i32 numLights;
 };
 
-static constexpr usize VERTEX_BUFFER_SIZE = 4 << 20;
-static constexpr usize INDEX_BUFFER_SIZE = 1 << 20;
-static constexpr usize TEMP_BUFFER_SIZE = 1 << 20;
-static constexpr usize UPLOAD_BUFFER_SIZE = 1 << 20;
+static constexpr usize VERTEX_BUFFER_SIZE = 4_MB;
+static constexpr usize INDEX_BUFFER_SIZE = 1_MB;
+static constexpr usize TEMP_BUFFER_SIZE = 1_MB;
+static constexpr usize UPLOAD_BUFFER_SIZE = 1_MB;
+static constexpr usize STATIC_CONSTANT_BUFFER_SIZE = 1_MB;
 
-static ID3DBlob* LoadBinary(const char* fname)
+struct FileData
+{
+    void* mem;
+    usize size;
+};
+
+static FileData LoadBinary(const char* fname, ArenaAllocator& arena)
 {
     const HANDLE file =
         CreateFileA(fname, GENERIC_READ, FILE_SHARE_READ, nullptr,
                     OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE)
-        return nullptr;
+        return {};
 
     const DWORD size = GetFileSize(file, nullptr);
     if (size == INVALID_FILE_SIZE)
     {
         CloseHandle(file);
-        return nullptr;
+        return {};
     }
 
-    ID3DBlob* blob;
-    if (FAILED(D3DCreateBlob(size, &blob)))
-    {
-        CloseHandle(file);
-        return nullptr;
-    }
+    void* mem = arena.Allocate(size);
 
     DWORD bytesRead;
-    if (ReadFile(file, blob->GetBufferPointer(), size, &bytesRead, nullptr) ==
-            FALSE ||
+
+    if (ReadFile(file, mem, size, &bytesRead, nullptr) == FALSE ||
         bytesRead != size)
     {
         CloseHandle(file);
-        return nullptr;
+        return {};
     }
 
     CloseHandle(file);
-    return blob;
+    return {.mem = mem, .size = size};
 }
 
 Renderer* Renderer::sInstance = nullptr;
@@ -152,7 +159,7 @@ void Renderer::InitDataBuffers()
         &vertexBufferHeapProps, D3D12_HEAP_FLAG_NONE, &vertexBufferDesc,
         D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&mVertexBuffer)));
 
-    mTempBuffer.Init(TEMP_BUFFER_SIZE);
+    mStaticConstantBuffer.Init(STATIC_CONSTANT_BUFFER_SIZE);
     mUploadBuffer.Init(UPLOAD_BUFFER_SIZE);
 }
 
@@ -216,35 +223,47 @@ void Renderer::InitFrameResources()
         HR_CHECK(mDevice->CreateCommandAllocator(
             D3D12_COMMAND_LIST_TYPE_DIRECT,
             IID_PPV_ARGS(&mFrameResources[i].cmdAllocator)));
+        mFrameResources[i].constantBuffer.Init(TEMP_BUFFER_SIZE);
     }
 }
 
 void Renderer::InitPipeline()
 {
+    // Per object
     D3D12_ROOT_PARAMETER rootParam0;
     rootParam0.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    rootParam0.Descriptor.RegisterSpace = 0;
     rootParam0.Descriptor.ShaderRegister = 0;
-    rootParam0.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+    rootParam0.Descriptor.RegisterSpace = 0;
+    rootParam0.ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
 
-    D3D12_DESCRIPTOR_RANGE cbvTable1;
-    cbvTable1.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
-    cbvTable1.NumDescriptors = 1;
-    cbvTable1.BaseShaderRegister = 1;
-    cbvTable1.RegisterSpace = 0;
-    cbvTable1.OffsetInDescriptorsFromTableStart =
+    // Per material
+    const D3D12_ROOT_PARAMETER rootParam1 = {
+        .ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV,
+        .Descriptor = {.ShaderRegister = 1, .RegisterSpace = 0},
+        .ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL,
+    };
+
+    // Per scene
+    D3D12_DESCRIPTOR_RANGE cbvTable2;
+    cbvTable2.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
+    cbvTable2.NumDescriptors = 1;
+    cbvTable2.BaseShaderRegister = 2;
+    cbvTable2.RegisterSpace = 0;
+    cbvTable2.OffsetInDescriptorsFromTableStart =
         D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
-    D3D12_ROOT_PARAMETER rootParam1;
-    rootParam1.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    rootParam1.DescriptorTable.NumDescriptorRanges = 1;
-    rootParam1.DescriptorTable.pDescriptorRanges = &cbvTable1;
-    rootParam1.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+    const D3D12_ROOT_PARAMETER rootParam2 = {
+        .ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
+        .DescriptorTable = {.NumDescriptorRanges = 1,
+                            .pDescriptorRanges = &cbvTable2},
+        .ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL
+    };
 
-    const D3D12_ROOT_PARAMETER rootParams[] = {rootParam0, rootParam1};
+    const D3D12_ROOT_PARAMETER rootParams[] = {rootParam0, rootParam1,
+                                               rootParam2};
 
     D3D12_ROOT_SIGNATURE_DESC rootSignatureDesc;
-    rootSignatureDesc.NumParameters = 2;
+    rootSignatureDesc.NumParameters = 3;
     rootSignatureDesc.pParameters = rootParams;
     rootSignatureDesc.NumStaticSamplers = 0;
     rootSignatureDesc.pStaticSamplers = nullptr;
@@ -268,17 +287,19 @@ void Renderer::InitPipeline()
 
     blob->Release();
 
-    ID3DBlob* vsBlob = LoadBinary("Assets\\Shaders\\Basic_vs.cso");
-    ID3DBlob* psBlob = LoadBinary("Assets\\Shaders\\Basic_ps.cso");
-    ASSERT(vsBlob && psBlob);
+    const ArenaScope scope{gScratchAllocator};
 
-    const D3D12_SHADER_BYTECODE vsCode = {
-        .pShaderBytecode = vsBlob->GetBufferPointer(),
-        .BytecodeLength = vsBlob->GetBufferSize()};
+    const FileData vsData =
+        LoadBinary("Assets\\Shaders\\Basic_vs.cso", gScratchAllocator);
+    const FileData psData =
+        LoadBinary("Assets\\Shaders\\Basic_ps.cso", gScratchAllocator);
+    ASSERT(vsData.mem && psData.mem);
 
-    const D3D12_SHADER_BYTECODE psCode = {
-        .pShaderBytecode = psBlob->GetBufferPointer(),
-        .BytecodeLength = psBlob->GetBufferSize()};
+    const D3D12_SHADER_BYTECODE vsCode = {.pShaderBytecode = vsData.mem,
+                                          .BytecodeLength = vsData.size};
+
+    const D3D12_SHADER_BYTECODE psCode = {.pShaderBytecode = psData.mem,
+                                          .BytecodeLength = psData.size};
 
     const D3D12_INPUT_ELEMENT_DESC elementDescs[] = {
         {.SemanticName = "POSITION",
@@ -369,9 +390,6 @@ void Renderer::InitPipeline()
 
     HR_CHECK(mDevice->CreateGraphicsPipelineState(
         &pipelineDesc, IID_PPV_ARGS(&mPipelineState)));
-
-    vsBlob->Release();
-    psBlob->Release();
 }
 
 void Renderer::Init()
@@ -413,10 +431,11 @@ void Renderer::Shutdown()
     for (usize i = 0; i < FramesInFlight; i++)
     {
         mFrameResources[i].cmdAllocator->Release();
+        mFrameResources[i].constantBuffer.Shutdown();
     }
 
     mUploadBuffer.Shutdown();
-    mTempBuffer.Shutdown();
+    mStaticConstantBuffer.Shutdown();
     mVertexBuffer->Release();
     mIndexBuffer->Release();
     mDepthStencilBuffer->Release();
@@ -521,9 +540,11 @@ void Renderer::ResizeDrawWindow(int width, int height)
 
 MeshGeometry Renderer::AllocStaticGeometry(const CPUGeometry& geometry)
 {
-    const MeshGeometry geom = {.vertexOffset = mVertexBegin,
+    ASSERT(geometry.vertices.Size() + mVertexBegin < VERTEX_BUFFER_SIZE);
+    ASSERT(geometry.indices.Size() + mIndexBegin < INDEX_BUFFER_SIZE);
+    const MeshGeometry geom = {.vertexOffset = mVertexBegin / sizeof(Vertex),
                                .vertexCount = geometry.vertices.Size(),
-                               .indexOffset = mIndexBegin,
+                               .indexOffset = mIndexBegin / sizeof(u16),
                                .indexCount = geometry.indices.Size()};
 
     const usize vertexSize = geometry.vertices.Size() * sizeof(Vertex);
@@ -547,12 +568,21 @@ MeshGeometry Renderer::AllocStaticGeometry(const CPUGeometry& geometry)
     return geom;
 }
 
+MaterialHandle Renderer::AllocStaticMaterial(const Material& material)
+{
+    const ConstantBufferMem mem = mStaticConstantBuffer.Alloc(
+        sizeof(Material), D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
+    std::memcpy(mem.cpuMem, &material, sizeof(Material));
+    const usize index = mem.resourceOffset / mem.size;
+    return index;
+}
+
 void Renderer::FinishUploads()
 {
     mUploadBuffer.Flush();
 }
 
-void Renderer::BeginFrame(const Camera& camera, const Timer& gameTimer)
+void Renderer::BeginFrame(const Scene& scene, const Timer& gameTimer)
 {
     FrameResource& frameResource = mFrameResources[mFrameIndex];
 
@@ -568,8 +598,11 @@ void Renderer::BeginFrame(const Camera& camera, const Timer& gameTimer)
 
     HR_CHECK(mCmdList->Reset(frameResource.cmdAllocator, nullptr));
 
-    TempBuffer::Mem mem = mTempBuffer.Alloc(
+    const ConstantBufferMem mem = frameResource.constantBuffer.Alloc(
         sizeof(FrameConstants), D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
+
+    const Camera& camera = scene.GetCamera();
+
     const auto view = camera.GetWorldToView();
     const auto invView = Math::RTInverse(view);
     const auto proj = camera.GetViewToProj();
@@ -590,9 +623,12 @@ void Renderer::BeginFrame(const Camera& camera, const Timer& gameTimer)
         .nearPlane = camera.GetNearPlane(),
         .farPlane = camera.GetFarPlane(),
         .totalTime = gameTimer.GetTotalTime(),
-        .deltaTime = gameTimer.GetDeltaTime()
+        .deltaTime = gameTimer.GetDeltaTime(),
+        .ambientLight = scene.GetAmbientLight(),
+        .lights = scene.GetLights(),
+        .numLights = scene.GetLightCount()
     };
-    memcpy(mem.cpuMem, &constants, sizeof(FrameConstants));
+    std::memcpy(mem.cpuMem, &constants, sizeof(FrameConstants));
     const D3D12_CONSTANT_BUFFER_VIEW_DESC cbvDesc = {
         .BufferLocation = mem.gpuMem,
         .SizeInBytes =
@@ -600,9 +636,6 @@ void Renderer::BeginFrame(const Camera& camera, const Timer& gameTimer)
                          D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT)};
     mDevice->CreateConstantBufferView(&cbvDesc,
                                       mCbvHeap.GetHandleCpu(mFrameIndex));
-
-    const D3D12_CPU_DESCRIPTOR_HANDLE backBufferView = GetBackBufferView();
-    const D3D12_CPU_DESCRIPTOR_HANDLE depthStencilView = GetDepthStencilView();
 
     const D3D12_RESOURCE_BARRIER barrier = Utils::ResourceBarrier(
         mSwapchainBuffers[mSwapchainIndex], D3D12_RESOURCE_STATE_PRESENT,
@@ -626,7 +659,7 @@ void Renderer::BeginFrame(const Camera& camera, const Timer& gameTimer)
     scissorRect.bottom = mRenderHeight;
     mCmdList->RSSetScissorRects(1, &scissorRect);
 
-    const FLOAT clearColor[] = {0.0f, 0.0f, 0.0f, 1.0f};
+    const FLOAT clearColor[] = {0.3f, 0.3f, 0.3f, 1.0f};
     mCmdList->ClearRenderTargetView(GetBackBufferView(), clearColor, 0,
                                     nullptr);
     mCmdList->ClearDepthStencilView(
@@ -643,16 +676,17 @@ void Renderer::Draw(const Renderable* objects, usize objectCount)
     constexpr usize objConstantSize =
         AlignUp<usize>(sizeof(ObjectConstants),
                        D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
-    const TempBuffer::Mem mem =
-        mTempBuffer.Alloc(objConstantSize * objectCount,
-                          D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
+    const ConstantBufferMem mem =
+        mFrameResources[mFrameIndex].constantBuffer.Alloc(
+            objConstantSize * objectCount,
+            D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
 
     mCmdList->SetDescriptorHeaps(1, heaps);
 
     mCmdList->SetPipelineState(mPipelineState);
     mCmdList->SetGraphicsRootSignature(mRootSignature);
     mCmdList->SetGraphicsRootDescriptorTable(
-        1, mCbvHeap.GetHandleGpu(mFrameIndex));
+        2, mCbvHeap.GetHandleGpu(mFrameIndex));
     mCmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
     D3D12_VERTEX_BUFFER_VIEW bufferView;
@@ -675,6 +709,11 @@ void Renderer::Draw(const Renderable* objects, usize objectCount)
                     sizeof(ObjectConstants));
         mCmdList->SetGraphicsRootConstantBufferView(0, mem.gpuMem +
                                                            i * objConstantSize);
+        mCmdList->SetGraphicsRootConstantBufferView(
+            1, mStaticConstantBuffer.GetGpuBase() +
+                   object.material *
+                       AlignUp(sizeof(Material),
+                               D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT));
         mCmdList->DrawIndexedInstanced(
             static_cast<UINT>(object.geometry.indexCount), 1,
             static_cast<UINT>(object.geometry.indexOffset),
@@ -700,14 +739,14 @@ void Renderer::EndFrame()
     mCmdQueue->Signal(mFence, mCurrentFence);
 
     mSwapchainIndex = mSwapChain->GetCurrentBackBufferIndex();
+    frameResource.constantBuffer.RestoreMarker(0);
     mFrameIndex = (mFrameIndex + 1) % FramesInFlight;
-    mTempBuffer.EndFrame();
     mUploadBuffer.ClearPending();
 }
 
 void Renderer::Render(const Scene& scene, const Timer& gameTimer)
 {
-    BeginFrame(scene.GetCamera(), gameTimer);
+    BeginFrame(scene, gameTimer);
 
     const auto& objects = scene.GetObjects();
     Draw(objects.Data(), objects.Size());

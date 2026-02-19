@@ -23,25 +23,37 @@ struct Rect
 template <typename T>
 struct Tuple2
 {
-    float x;
-    float y;
+    T x;
+    T y;
 };
 
 template <typename T>
 struct Tuple3
 {
+    T x;
+    T y;
+    T z;
+};
+
+struct Vec4;
+
+template <>
+struct Tuple3<float>
+{
     float x;
     float y;
     float z;
+
+    static Tuple3<float> FromVector(const Vec4& v);
 };
 
 template <typename T>
 struct Tuple4
 {
-    float x;
-    float y;
-    float z;
-    float w;
+    T x;
+    T y;
+    T z;
+    T w;
 };
 
 using Float2 = Tuple2<float>;
@@ -123,6 +135,10 @@ struct alignas(16) Point3
     Point3() = default;
     Point3(__m128 _data) : data{_data} {}
     Point3(float x, float y, float z) : data{_mm_set_ps(1.0f, z, y, x)} {}
+    explicit Point3(const Math::Float3& v)
+        : data{_mm_set_ps(1.0f, v.z, v.y, v.x)}
+    {
+    }
 
     Point3(const Vec4& v) : data{v.data} {}
 
@@ -140,9 +156,9 @@ struct alignas(16) Point3
 
     Dir3 VECTORCALL operator-(const Point3 other) const;
 
-    Point3 operator+(const Dir3& dir);
+    Point3 operator+(const Dir3& dir) const;
 
-    Point3 operator-(const Dir3& dir);
+    Point3 operator-(const Dir3& dir) const;
 
     Vec4 operator*(float k) const;
 
@@ -153,6 +169,7 @@ struct alignas(16) Point3
     Point3& operator-=(const Dir3& dir);
 
     friend Vec4 VECTORCALL operator*(float k, const Point3);
+    friend Point3 operator+(const Dir3& dir, const Point3& point);
 
     operator __m128() const { return data; }
 };
@@ -168,6 +185,8 @@ struct alignas(16) Dir3
     Dir3() = default;
     Dir3(__m128 _data) : data{_data} {}
     Dir3(float x, float y, float z) : data{_mm_set_ps(0.0f, z, y, x)} {}
+    explicit Dir3(const Vec4 v) : data{v.data} {}
+    explicit Dir3(const Float3& v) : data{_mm_set_ps(0.0f, v.z, v.y, v.x)} {}
 
     float GetX() const { return _mm_cvtss_f32(data); }
     float GetY() const
@@ -217,6 +236,14 @@ Vec4 VECTORCALL Normalized(const Vec4 v);
 Dir3 VECTORCALL Normalized(const Dir3 d);
 
 Dir3 VECTORCALL Cross(const Dir3 d1, const Dir3 d2);
+
+inline Float3 Float3::FromVector(const Vec4& v)
+{
+    alignas(16) float buf[4];
+    _mm_store_ps(buf, v.data);
+
+    return {buf[0], buf[1], buf[2]};
+}
 
 inline Vec4::Vec4(const Dir3& dir) : data{dir.data} {}
 
@@ -297,12 +324,12 @@ inline Dir3 VECTORCALL Point3::operator-(const Point3 other) const
     return _mm_sub_ps(data, other.data);
 }
 
-inline Point3 Point3::operator+(const Dir3& dir)
+inline Point3 Point3::operator+(const Dir3& dir) const
 {
     return _mm_add_ps(data, dir.data);
 }
 
-inline Point3 Point3::operator-(const Dir3& dir)
+inline Point3 Point3::operator-(const Dir3& dir) const
 {
     return _mm_sub_ps(data, dir.data);
 }
@@ -332,6 +359,11 @@ inline Point3& Point3::operator-=(const Dir3& dir)
 inline Vec4 VECTORCALL operator*(float k, const Point3 point)
 {
     return point * k;
+}
+
+inline Point3 operator+(const Dir3& dir, const Point3& point)
+{
+    return point + dir;
 }
 
 inline Dir3 VECTORCALL Dir3::operator+(const Dir3 other) const

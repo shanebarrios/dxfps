@@ -96,7 +96,7 @@ inline void CopyRange(T* dst, const T* src, usize count)
 {
     if constexpr (IsTriviallyCopyable<T>::Value)
     {
-        memcpy(dst, src, count * sizeof(T));
+        std::memcpy(dst, src, count * sizeof(T));
     }
     else
     {
@@ -112,7 +112,7 @@ inline void MoveRange(T* dst, T* src, usize count)
 {
     if constexpr (IsTriviallyCopyable<T>::Value)
     {
-        memcpy(dst, src, count * sizeof(T));
+        std::memcpy(dst, src, count * sizeof(T));
     }
     else
     {

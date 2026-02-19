@@ -74,7 +74,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
             Platform::DebugPrintf("Failed to get raw input data\n");
             break;
         }
-        ArenaScope scope{gSingleFrameAllocator};
+        ArenaScope scope{gScratchAllocator};
         void* buf = scope.Allocate(size);
         if (GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, buf,
                             &size, sizeof(RAWINPUTHEADER)) != size)
