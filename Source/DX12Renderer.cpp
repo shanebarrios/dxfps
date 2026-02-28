@@ -1,6 +1,7 @@
 #include "DX12Renderer.h"
 #include "Scene.h"
 #include <d3dcompiler.h>
+#include "Texture.h"
 #include "Utility.h"
 #include "Win32Common.h"
 #include "Window.h"
@@ -41,8 +42,9 @@ struct FrameConstants
 static constexpr usize VERTEX_BUFFER_SIZE = 4_MB;
 static constexpr usize INDEX_BUFFER_SIZE = 1_MB;
 static constexpr usize TEMP_BUFFER_SIZE = 1_MB;
-static constexpr usize UPLOAD_BUFFER_SIZE = 1_MB;
+static constexpr usize UPLOAD_BUFFER_SIZE = 512_MB;
 static constexpr usize STATIC_CONSTANT_BUFFER_SIZE = 1_MB;
+static constexpr u32 RESOURCE_DESCRIPTOR_HEAP_SIZE = 512;
 
 struct FileData
 {
@@ -79,8 +81,6 @@ static FileData LoadBinary(const char* fname, ArenaAllocator& arena)
     CloseHandle(file);
     return {.mem = mem, .size = size};
 }
-
-Renderer* Renderer::sInstance = nullptr;
 
 void Renderer::InitContext()
 {
@@ -133,8 +133,8 @@ void Renderer::InitDescriptorHeaps()
     mRtvHeap.Init(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, SwapchainLength, false);
     // Only 1 depth shader view (resused)
     mDsvHeap.Init(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false);
-    // 1 constant buffer view per frame in flight
-    mCbvHeap.Init(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, FramesInFlight, true);
+    // Tier 1 limit
+    mResourceHeap.Init(RESOURCE_DESCRIPTOR_HEAP_SIZE);
 }
 
 void Renderer::InitDataBuffers()
@@ -218,12 +218,12 @@ void Renderer::InitDepthStencilBuffer()
 
 void Renderer::InitFrameResources()
 {
-    for (usize i = 0; i < FramesInFlight; i++)
+    for (FrameResource& frameResource : mFrameResources)
     {
         HR_CHECK(mDevice->CreateCommandAllocator(
             D3D12_COMMAND_LIST_TYPE_DIRECT,
-            IID_PPV_ARGS(&mFrameResources[i].cmdAllocator)));
-        mFrameResources[i].constantBuffer.Init(TEMP_BUFFER_SIZE);
+            IID_PPV_ARGS(&frameResource.cmdAllocator)));
+        frameResource.constantBuffer.Init(TEMP_BUFFER_SIZE);
     }
 }
 
@@ -390,12 +390,13 @@ void Renderer::InitPipeline()
 
     HR_CHECK(mDevice->CreateGraphicsPipelineState(
         &pipelineDesc, IID_PPV_ARGS(&mPipelineState)));
+
+    [[maybe_unused]] Texture* res =
+        LoadTextureFromDDS("Assets\\Textures\\wall.dds");
 }
 
 void Renderer::Init()
 {
-    ASSERT(!sInstance);
-    sInstance = this;
     mRenderWidth = gMainWindow.GetClientWidth();
     mRenderHeight = gMainWindow.GetClientHeight();
 
@@ -428,10 +429,10 @@ void Renderer::Shutdown()
 
     mCmdList->Release();
     mDirectCmdAlloc->Release();
-    for (usize i = 0; i < FramesInFlight; i++)
+    for (FrameResource& frameResource : mFrameResources)
     {
-        mFrameResources[i].cmdAllocator->Release();
-        mFrameResources[i].constantBuffer.Shutdown();
+        frameResource.cmdAllocator->Release();
+        frameResource.constantBuffer.Shutdown();
     }
 
     mUploadBuffer.Shutdown();
@@ -445,11 +446,11 @@ void Renderer::Shutdown()
 
     mRtvHeap.Free();
     mDsvHeap.Free();
-    mCbvHeap.Free();
+    mResourceHeap.Shutdown();
 
-    for (UINT i = 0; i < SwapchainLength; i++)
+    for (ID3D12Resource* buffer : mSwapchainBuffers)
     {
-        mSwapchainBuffers[i]->Release();
+        buffer->Release();
     }
 
     mCmdQueue->Release();
@@ -634,8 +635,9 @@ void Renderer::BeginFrame(const Scene& scene, const Timer& gameTimer)
         .SizeInBytes =
             AlignUp<u32>(sizeof(FrameConstants),
                          D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT)};
-    mDevice->CreateConstantBufferView(&cbvDesc,
-                                      mCbvHeap.GetHandleCpu(mFrameIndex));
+    mFrameDescriptorIndex = mResourceHeap.AllocateDynamicDescriptor();
+    mDevice->CreateConstantBufferView(
+        &cbvDesc, mResourceHeap.GetCpuHandleForIndex(mFrameDescriptorIndex));
 
     const D3D12_RESOURCE_BARRIER barrier = Utils::ResourceBarrier(
         mSwapchainBuffers[mSwapchainIndex], D3D12_RESOURCE_STATE_PRESENT,
@@ -672,7 +674,7 @@ void Renderer::Draw(const Renderable* objects, usize objectCount)
     const D3D12_CPU_DESCRIPTOR_HANDLE depthStencilView = GetDepthStencilView();
     mCmdList->OMSetRenderTargets(1, &backBufferView, true, &depthStencilView);
 
-    ID3D12DescriptorHeap* const heaps[] = {mCbvHeap.Get()};
+    ID3D12DescriptorHeap* const heaps[] = {mResourceHeap.GetDescriptorHeap()};
     constexpr usize objConstantSize =
         AlignUp<usize>(sizeof(ObjectConstants),
                        D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
@@ -686,7 +688,7 @@ void Renderer::Draw(const Renderable* objects, usize objectCount)
     mCmdList->SetPipelineState(mPipelineState);
     mCmdList->SetGraphicsRootSignature(mRootSignature);
     mCmdList->SetGraphicsRootDescriptorTable(
-        2, mCbvHeap.GetHandleGpu(mFrameIndex));
+        2, mResourceHeap.GetGpuHandleForIndex(mFrameDescriptorIndex));
     mCmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
     D3D12_VERTEX_BUFFER_VIEW bufferView;

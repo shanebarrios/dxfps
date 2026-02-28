@@ -15,8 +15,8 @@
 ; -------------------- ----- ------ -------- -------- ------- ------
 ; SV_Target                0   xyzw        0   TARGET   float   xyzw
 ;
-; shader debug name: 1961830b451ab2bd3f7d903e0ffc270e.pdb
-; shader hash: 1961830b451ab2bd3f7d903e0ffc270e
+; shader debug name: 3698edc81f28e2eafd35e47c58787305.pdb
+; shader hash: 3698edc81f28e2eafd35e47c58787305
 ;
 ; Pipeline Runtime Information: 
 ;
@@ -153,522 +153,809 @@ target triple = "dxil-ms-dx"
 
 @dx.nothing.a = internal constant [1 x i32] zeroinitializer
 
+; Function Attrs: nounwind readnone
+declare void @llvm.dbg.declare(metadata, metadata, metadata) #0
+
 define void @PS() {
-  %gFrameConstants_cbuffer = call %dx.types.Handle @dx.op.createHandle(i32 57, i8 2, i32 1, i32 2, i1 false), !dbg !198 ; line:132 col:21  ; CreateHandle(resourceClass,rangeId,index,nonUniformIndex)
-  %gMaterial_cbuffer = call %dx.types.Handle @dx.op.createHandle(i32 57, i8 2, i32 0, i32 1, i1 false), !dbg !198 ; line:132 col:21  ; CreateHandle(resourceClass,rangeId,index,nonUniformIndex)
-  %1 = call float @dx.op.loadInput.f32(i32 4, i32 2, i32 0, i8 0, i32 undef), !dbg !198 ; line:132 col:21  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
-  call void @llvm.dbg.value(metadata float %1, i64 0, metadata !199, metadata !200), !dbg !198 ; var:"vout" !DIExpression(DW_OP_bit_piece, 224, 32) func:"PS"
-  %2 = call float @dx.op.loadInput.f32(i32 4, i32 2, i32 0, i8 1, i32 undef), !dbg !198 ; line:132 col:21  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
-  call void @llvm.dbg.value(metadata float %2, i64 0, metadata !199, metadata !201), !dbg !198 ; var:"vout" !DIExpression(DW_OP_bit_piece, 256, 32) func:"PS"
-  %3 = call float @dx.op.loadInput.f32(i32 4, i32 2, i32 0, i8 2, i32 undef), !dbg !198 ; line:132 col:21  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
-  call void @llvm.dbg.value(metadata float %3, i64 0, metadata !199, metadata !202), !dbg !198 ; var:"vout" !DIExpression(DW_OP_bit_piece, 288, 32) func:"PS"
-  %4 = call float @dx.op.loadInput.f32(i32 4, i32 1, i32 0, i8 0, i32 undef), !dbg !198 ; line:132 col:21  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
-  call void @llvm.dbg.value(metadata float %4, i64 0, metadata !203, metadata !204), !dbg !205 ; var:"pos" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
-  %5 = call float @dx.op.loadInput.f32(i32 4, i32 1, i32 0, i8 1, i32 undef), !dbg !198 ; line:132 col:21  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
-  call void @llvm.dbg.value(metadata float %5, i64 0, metadata !203, metadata !211), !dbg !205 ; var:"pos" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
-  %6 = call float @dx.op.loadInput.f32(i32 4, i32 1, i32 0, i8 2, i32 undef), !dbg !198 ; line:132 col:21  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
-  call void @llvm.dbg.value(metadata float %6, i64 0, metadata !203, metadata !212), !dbg !205 ; var:"pos" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %1, i64 0, metadata !199, metadata !200), !dbg !198 ; var:"vout" !DIExpression(DW_OP_bit_piece, 224, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %2, i64 0, metadata !199, metadata !201), !dbg !198 ; var:"vout" !DIExpression(DW_OP_bit_piece, 256, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %3, i64 0, metadata !199, metadata !202), !dbg !198 ; var:"vout" !DIExpression(DW_OP_bit_piece, 288, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %4, i64 0, metadata !199, metadata !213), !dbg !198 ; var:"vout" !DIExpression(DW_OP_bit_piece, 128, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %5, i64 0, metadata !199, metadata !214), !dbg !198 ; var:"vout" !DIExpression(DW_OP_bit_piece, 160, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %6, i64 0, metadata !199, metadata !215), !dbg !198 ; var:"vout" !DIExpression(DW_OP_bit_piece, 192, 32) func:"PS"
-  %7 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 27), !dbg !216 ; line:134 col:20  ; CBufferLoadLegacy(handle,regIndex)
-  %8 = extractvalue %dx.types.CBufRet.f32 %7, 0, !dbg !216 ; line:134 col:20
-  %9 = extractvalue %dx.types.CBufRet.f32 %7, 1, !dbg !216 ; line:134 col:20
-  %10 = extractvalue %dx.types.CBufRet.f32 %7, 2, !dbg !216 ; line:134 col:20
-  %11 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 0), !dbg !217 ; line:134 col:55  ; CBufferLoadLegacy(handle,regIndex)
-  %12 = extractvalue %dx.types.CBufRet.f32 %11, 0, !dbg !217 ; line:134 col:55
-  %13 = extractvalue %dx.types.CBufRet.f32 %11, 1, !dbg !217 ; line:134 col:55
-  %14 = extractvalue %dx.types.CBufRet.f32 %11, 2, !dbg !217 ; line:134 col:55
-  %.i0 = fmul fast float %8, %12, !dbg !218 ; line:134 col:53
-  %.i1 = fmul fast float %9, %13, !dbg !218 ; line:134 col:53
-  %.i2 = fmul fast float %10, %14, !dbg !218 ; line:134 col:53
-  %15 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !219 ; line:134 col:12
-  call void @llvm.dbg.value(metadata float %.i0, i64 0, metadata !220, metadata !204), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %.i1, i64 0, metadata !220, metadata !211), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %.i2, i64 0, metadata !220, metadata !212), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
-  %16 = call float @dx.op.dot3.f32(i32 55, float %1, float %2, float %3, float %1, float %2, float %3), !dbg !221 ; line:135 col:21  ; Dot3(ax,ay,az,bx,by,bz)
-  %Rsqrt3 = call float @dx.op.unary.f32(i32 25, float %16), !dbg !221 ; line:135 col:21  ; Rsqrt(value)
-  %.i012 = fmul fast float %1, %Rsqrt3, !dbg !221 ; line:135 col:21
-  %.i113 = fmul fast float %2, %Rsqrt3, !dbg !221 ; line:135 col:21
-  %.i214 = fmul fast float %3, %Rsqrt3, !dbg !221 ; line:135 col:21
-  %17 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !222 ; line:135 col:12
-  call void @llvm.dbg.value(metadata float %.i012, i64 0, metadata !223, metadata !204), !dbg !222 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %.i113, i64 0, metadata !223, metadata !211), !dbg !222 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %.i214, i64 0, metadata !223, metadata !212), !dbg !222 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
-  %18 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 24), !dbg !224 ; line:136 col:20  ; CBufferLoadLegacy(handle,regIndex)
-  %19 = extractvalue %dx.types.CBufRet.f32 %18, 0, !dbg !224 ; line:136 col:20
-  %20 = extractvalue %dx.types.CBufRet.f32 %18, 1, !dbg !224 ; line:136 col:20
-  %21 = extractvalue %dx.types.CBufRet.f32 %18, 2, !dbg !224 ; line:136 col:20
-  %.i015 = fsub fast float %19, %4, !dbg !225 ; line:136 col:48
-  %.i116 = fsub fast float %20, %5, !dbg !225 ; line:136 col:48
-  %.i217 = fsub fast float %21, %6, !dbg !225 ; line:136 col:48
-  %22 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !226 ; line:136 col:12
-  call void @llvm.dbg.value(metadata float %.i015, i64 0, metadata !227, metadata !204), !dbg !226 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %.i116, i64 0, metadata !227, metadata !211), !dbg !226 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %.i217, i64 0, metadata !227, metadata !212), !dbg !226 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
-  %23 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !228 ; line:137 col:14
-  call void @llvm.dbg.value(metadata i32 0, i64 0, metadata !229, metadata !230), !dbg !228 ; var:"i" !DIExpression() func:"PS"
-  %24 = call %dx.types.CBufRet.i32 @dx.op.cbufferLoadLegacy.i32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 92), !dbg !231 ; line:137 col:41  ; CBufferLoadLegacy(handle,regIndex)
-  %25 = extractvalue %dx.types.CBufRet.i32 %24, 0, !dbg !231 ; line:137 col:41
-  %26 = icmp slt i32 0, %25, !dbg !232 ; line:137 col:23
-  br i1 %26, label %.lr.ph, label %200, !dbg !233 ; line:137 col:5
+  %gFrameConstants_cbuffer = call %dx.types.Handle @dx.op.createHandle(i32 57, i8 2, i32 1, i32 2, i1 false)  ; CreateHandle(resourceClass,rangeId,index,nonUniformIndex)
+  %gMaterial_cbuffer = call %dx.types.Handle @dx.op.createHandle(i32 57, i8 2, i32 0, i32 1, i1 false)  ; CreateHandle(resourceClass,rangeId,index,nonUniformIndex)
+  %1 = call float @dx.op.loadInput.f32(i32 4, i32 2, i32 0, i8 0, i32 undef)  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  call void @llvm.dbg.value(metadata float %1, i64 0, metadata !202, metadata !203), !dbg !204 ; var:"vout" !DIExpression(DW_OP_bit_piece, 224, 32) func:"PS"
+  %2 = call float @dx.op.loadInput.f32(i32 4, i32 2, i32 0, i8 1, i32 undef)  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  call void @llvm.dbg.value(metadata float %2, i64 0, metadata !202, metadata !205), !dbg !204 ; var:"vout" !DIExpression(DW_OP_bit_piece, 256, 32) func:"PS"
+  %3 = call float @dx.op.loadInput.f32(i32 4, i32 2, i32 0, i8 2, i32 undef)  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  call void @llvm.dbg.value(metadata float %3, i64 0, metadata !202, metadata !206), !dbg !204 ; var:"vout" !DIExpression(DW_OP_bit_piece, 288, 32) func:"PS"
+  %4 = call float @dx.op.loadInput.f32(i32 4, i32 1, i32 0, i8 0, i32 undef)  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  call void @llvm.dbg.value(metadata float %4, i64 0, metadata !207, metadata !208), !dbg !209 ; var:"pos" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
+  %5 = call float @dx.op.loadInput.f32(i32 4, i32 1, i32 0, i8 1, i32 undef)  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  call void @llvm.dbg.value(metadata float %5, i64 0, metadata !207, metadata !215), !dbg !209 ; var:"pos" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
+  %6 = call float @dx.op.loadInput.f32(i32 4, i32 1, i32 0, i8 2, i32 undef)  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  call void @llvm.dbg.value(metadata float %6, i64 0, metadata !207, metadata !216), !dbg !209 ; var:"pos" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
+  %7 = alloca [3 x float], align 4
+  %8 = alloca [3 x float], align 4
+  %9 = alloca [3 x float], align 4
+  %10 = alloca [3 x float], align 4
+  %11 = alloca [3 x float], align 4
+  %12 = alloca [3 x float], align 4
+  %13 = alloca [3 x float], align 4
+  %14 = alloca [3 x float], align 4
+  call void @llvm.dbg.value(metadata float %1, i64 0, metadata !202, metadata !203), !dbg !204 ; var:"vout" !DIExpression(DW_OP_bit_piece, 224, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %2, i64 0, metadata !202, metadata !205), !dbg !204 ; var:"vout" !DIExpression(DW_OP_bit_piece, 256, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %3, i64 0, metadata !202, metadata !206), !dbg !204 ; var:"vout" !DIExpression(DW_OP_bit_piece, 288, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %4, i64 0, metadata !202, metadata !217), !dbg !204 ; var:"vout" !DIExpression(DW_OP_bit_piece, 128, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %5, i64 0, metadata !202, metadata !218), !dbg !204 ; var:"vout" !DIExpression(DW_OP_bit_piece, 160, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %6, i64 0, metadata !202, metadata !219), !dbg !204 ; var:"vout" !DIExpression(DW_OP_bit_piece, 192, 32) func:"PS"
+  %15 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 27), !dbg !220 ; line:164 col:20  ; CBufferLoadLegacy(handle,regIndex)
+  %16 = extractvalue %dx.types.CBufRet.f32 %15, 0, !dbg !220 ; line:164 col:20
+  %17 = extractvalue %dx.types.CBufRet.f32 %15, 1, !dbg !220 ; line:164 col:20
+  %18 = extractvalue %dx.types.CBufRet.f32 %15, 2, !dbg !220 ; line:164 col:20
+  %19 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 0), !dbg !221 ; line:164 col:55  ; CBufferLoadLegacy(handle,regIndex)
+  %20 = extractvalue %dx.types.CBufRet.f32 %19, 0, !dbg !221 ; line:164 col:55
+  %21 = extractvalue %dx.types.CBufRet.f32 %19, 1, !dbg !221 ; line:164 col:55
+  %22 = extractvalue %dx.types.CBufRet.f32 %19, 2, !dbg !221 ; line:164 col:55
+  %.i0 = fmul fast float %16, %20, !dbg !222 ; line:164 col:53
+  %.i1 = fmul fast float %17, %21, !dbg !222 ; line:164 col:53
+  %.i2 = fmul fast float %18, %22, !dbg !222 ; line:164 col:53
+  %23 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !223 ; line:164 col:12
+  call void @llvm.dbg.value(metadata float %.i0, i64 0, metadata !224, metadata !208), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %.i1, i64 0, metadata !224, metadata !215), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %.i2, i64 0, metadata !224, metadata !216), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
+  %24 = call float @dx.op.dot3.f32(i32 55, float %1, float %2, float %3, float %1, float %2, float %3), !dbg !225 ; line:165 col:21  ; Dot3(ax,ay,az,bx,by,bz)
+  %Rsqrt7 = call float @dx.op.unary.f32(i32 25, float %24), !dbg !225 ; line:165 col:21  ; Rsqrt(value)
+  %.i016 = fmul fast float %1, %Rsqrt7, !dbg !225 ; line:165 col:21
+  %.i117 = fmul fast float %2, %Rsqrt7, !dbg !225 ; line:165 col:21
+  %.i218 = fmul fast float %3, %Rsqrt7, !dbg !225 ; line:165 col:21
+  %25 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !226 ; line:165 col:12
+  call void @llvm.dbg.value(metadata float %.i016, i64 0, metadata !227, metadata !208), !dbg !226 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %.i117, i64 0, metadata !227, metadata !215), !dbg !226 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %.i218, i64 0, metadata !227, metadata !216), !dbg !226 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
+  %26 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 24), !dbg !228 ; line:166 col:20  ; CBufferLoadLegacy(handle,regIndex)
+  %27 = extractvalue %dx.types.CBufRet.f32 %26, 0, !dbg !228 ; line:166 col:20
+  %28 = extractvalue %dx.types.CBufRet.f32 %26, 1, !dbg !228 ; line:166 col:20
+  %29 = extractvalue %dx.types.CBufRet.f32 %26, 2, !dbg !228 ; line:166 col:20
+  %.i019 = fsub fast float %27, %4, !dbg !229 ; line:166 col:48
+  %.i120 = fsub fast float %28, %5, !dbg !229 ; line:166 col:48
+  %.i221 = fsub fast float %29, %6, !dbg !229 ; line:166 col:48
+  %30 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !230 ; line:166 col:12
+  call void @llvm.dbg.value(metadata float %.i019, i64 0, metadata !231, metadata !208), !dbg !230 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %.i120, i64 0, metadata !231, metadata !215), !dbg !230 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %.i221, i64 0, metadata !231, metadata !216), !dbg !230 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
+  %31 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !232 ; line:167 col:14
+  call void @llvm.dbg.value(metadata i32 0, i64 0, metadata !233, metadata !234), !dbg !232 ; var:"i" !DIExpression() func:"PS"
+  call void @llvm.dbg.declare(metadata [3 x float]* %11, metadata !235, metadata !234), !dbg !236 ; var:"specular" !DIExpression() func:"ToonSpecular"
+  call void @llvm.dbg.declare(metadata [3 x float]* %12, metadata !240, metadata !234), !dbg !241 ; var:"result" !DIExpression() func:"ToonSpecular"
+  call void @llvm.dbg.declare(metadata [3 x float]* %13, metadata !242, metadata !234), !dbg !243 ; var:"diffuse" !DIExpression() func:"ToonDiffuse"
+  call void @llvm.dbg.declare(metadata [3 x float]* %14, metadata !245, metadata !234), !dbg !246 ; var:"result" !DIExpression() func:"ToonDiffuse"
+  call void @llvm.dbg.declare(metadata [3 x float]* %7, metadata !235, metadata !234), !dbg !247 ; var:"specular" !DIExpression() func:"ToonSpecular"
+  call void @llvm.dbg.declare(metadata [3 x float]* %8, metadata !240, metadata !234), !dbg !250 ; var:"result" !DIExpression() func:"ToonSpecular"
+  call void @llvm.dbg.declare(metadata [3 x float]* %9, metadata !242, metadata !234), !dbg !251 ; var:"diffuse" !DIExpression() func:"ToonDiffuse"
+  call void @llvm.dbg.declare(metadata [3 x float]* %10, metadata !245, metadata !234), !dbg !253 ; var:"result" !DIExpression() func:"ToonDiffuse"
+  %32 = call %dx.types.CBufRet.i32 @dx.op.cbufferLoadLegacy.i32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 92), !dbg !254 ; line:167 col:41  ; CBufferLoadLegacy(handle,regIndex)
+  %33 = extractvalue %dx.types.CBufRet.i32 %32, 0, !dbg !254 ; line:167 col:41
+  %34 = icmp slt i32 0, %33, !dbg !255 ; line:167 col:23
+  br i1 %34, label %.lr.ph4, label %344, !dbg !256 ; line:167 col:5
 
-.lr.ph:                                           ; preds = %0
-  br label %27, !dbg !233 ; line:137 col:5
+.lr.ph4:                                          ; preds = %0
+  br label %35, !dbg !256 ; line:167 col:5
 
-; <label>:27                                      ; preds = %192, %.lr.ph
-  %color.0.i0 = phi float [ %.i0, %.lr.ph ], [ %color.1.i0, %192 ]
-  %color.0.i1 = phi float [ %.i1, %.lr.ph ], [ %color.1.i1, %192 ]
-  %color.0.i2 = phi float [ %.i2, %.lr.ph ], [ %color.1.i2, %192 ]
-  %i.0 = phi i32 [ 0, %.lr.ph ], [ %193, %192 ]
-  call void @llvm.dbg.value(metadata i32 %i.0, i64 0, metadata !229, metadata !230), !dbg !228 ; var:"i" !DIExpression() func:"PS"
-  call void @llvm.dbg.value(metadata float %color.0.i0, i64 0, metadata !220, metadata !204), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %color.0.i1, i64 0, metadata !220, metadata !211), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %color.0.i2, i64 0, metadata !220, metadata !212), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
-  %28 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !234 ; line:139 col:23
-  %29 = mul i32 %i.0, 4, !dbg !235 ; line:140 col:43
-  %30 = add i32 28, %29, !dbg !235 ; line:140 col:43
-  %31 = call %dx.types.CBufRet.i32 @dx.op.cbufferLoadLegacy.i32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %30), !dbg !235 ; line:140 col:43  ; CBufferLoadLegacy(handle,regIndex)
-  %32 = extractvalue %dx.types.CBufRet.i32 %31, 0, !dbg !235 ; line:140 col:43
-  switch i32 %32, label %190 [
-    i32 0, label %33
-    i32 1, label %95
-  ], !dbg !236 ; line:140 col:9
+; <label>:35                                      ; preds = %336, %.lr.ph4
+  %color.0.i0 = phi float [ %.i0, %.lr.ph4 ], [ %color.1.i0, %336 ]
+  %color.0.i1 = phi float [ %.i1, %.lr.ph4 ], [ %color.1.i1, %336 ]
+  %color.0.i2 = phi float [ %.i2, %.lr.ph4 ], [ %color.1.i2, %336 ]
+  %i.0 = phi i32 [ 0, %.lr.ph4 ], [ %337, %336 ]
+  call void @llvm.dbg.value(metadata i32 %i.0, i64 0, metadata !233, metadata !234), !dbg !232 ; var:"i" !DIExpression() func:"PS"
+  call void @llvm.dbg.value(metadata float %color.0.i0, i64 0, metadata !224, metadata !208), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %color.0.i1, i64 0, metadata !224, metadata !215), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %color.0.i2, i64 0, metadata !224, metadata !216), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
+  %36 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !257 ; line:169 col:23
+  %37 = mul i32 %i.0, 4, !dbg !258 ; line:170 col:43
+  %38 = add i32 28, %37, !dbg !258 ; line:170 col:43
+  %39 = call %dx.types.CBufRet.i32 @dx.op.cbufferLoadLegacy.i32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %38), !dbg !258 ; line:170 col:43  ; CBufferLoadLegacy(handle,regIndex)
+  %40 = extractvalue %dx.types.CBufRet.i32 %39, 0, !dbg !258 ; line:170 col:43
+  switch i32 %40, label %334 [
+    i32 0, label %41
+    i32 1, label %171
+  ], !dbg !259 ; line:170 col:9
 
-; <label>:33                                      ; preds = %27
-  %34 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !237 ; line:143 col:53
-  %35 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !238 ; line:143 col:22
-  %36 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !238 ; line:143 col:22
-  call void @llvm.dbg.value(metadata float %.i015, i64 0, metadata !239, metadata !204), !dbg !240 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputeDirectionalLight"
-  call void @llvm.dbg.value(metadata float %.i116, i64 0, metadata !239, metadata !211), !dbg !240 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputeDirectionalLight"
-  call void @llvm.dbg.value(metadata float %.i217, i64 0, metadata !239, metadata !212), !dbg !240 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputeDirectionalLight"
-  call void @llvm.dbg.value(metadata float %.i012, i64 0, metadata !242, metadata !204), !dbg !243 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputeDirectionalLight"
-  call void @llvm.dbg.value(metadata float %.i113, i64 0, metadata !242, metadata !211), !dbg !243 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputeDirectionalLight"
-  call void @llvm.dbg.value(metadata float %.i214, i64 0, metadata !242, metadata !212), !dbg !243 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputeDirectionalLight"
-  %37 = mul i32 %i.0, 4, !dbg !244 ; line:100 col:30
-  %38 = add i32 28, %37, !dbg !244 ; line:100 col:30
-  %39 = add i32 %38, 2, !dbg !244 ; line:100 col:30
-  %40 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %39), !dbg !244 ; line:100 col:30  ; CBufferLoadLegacy(handle,regIndex)
-  %41 = extractvalue %dx.types.CBufRet.f32 %40, 0, !dbg !244 ; line:100 col:30
-  %42 = extractvalue %dx.types.CBufRet.f32 %40, 1, !dbg !244 ; line:100 col:30
-  %43 = extractvalue %dx.types.CBufRet.f32 %40, 2, !dbg !244 ; line:100 col:30
-  %.i019 = fsub fast float -0.000000e+00, %41, !dbg !245 ; line:100 col:23
-  %.i121 = fsub fast float -0.000000e+00, %42, !dbg !245 ; line:100 col:23
-  %.i223 = fsub fast float -0.000000e+00, %43, !dbg !245 ; line:100 col:23
-  %44 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !246 ; line:100 col:12
-  call void @llvm.dbg.value(metadata float %.i019, i64 0, metadata !247, metadata !204), !dbg !246 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputeDirectionalLight"
-  call void @llvm.dbg.value(metadata float %.i121, i64 0, metadata !247, metadata !211), !dbg !246 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputeDirectionalLight"
-  call void @llvm.dbg.value(metadata float %.i223, i64 0, metadata !247, metadata !212), !dbg !246 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputeDirectionalLight"
-  %45 = call float @dx.op.dot3.f32(i32 55, float %.i012, float %.i113, float %.i214, float %.i019, float %.i121, float %.i223), !dbg !248 ; line:101 col:31  ; Dot3(ax,ay,az,bx,by,bz)
-  %Saturate9 = call float @dx.op.unary.f32(i32 7, float %45), !dbg !249 ; line:101 col:22  ; Saturate(value)
-  %46 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !250 ; line:101 col:11
-  call void @llvm.dbg.value(metadata float %Saturate9, i64 0, metadata !251, metadata !230), !dbg !250 ; var:"cosTheta" !DIExpression() func:"ComputeDirectionalLight"
-  %47 = mul i32 %i.0, 4, !dbg !252 ; line:102 col:45
-  %48 = add i32 28, %47, !dbg !252 ; line:102 col:45
-  %49 = add i32 %48, 1, !dbg !252 ; line:102 col:45
-  %50 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %49), !dbg !252 ; line:102 col:45  ; CBufferLoadLegacy(handle,regIndex)
-  %51 = extractvalue %dx.types.CBufRet.f32 %50, 0, !dbg !252 ; line:102 col:45
-  %52 = extractvalue %dx.types.CBufRet.f32 %50, 1, !dbg !252 ; line:102 col:45
-  %53 = extractvalue %dx.types.CBufRet.f32 %50, 2, !dbg !252 ; line:102 col:45
-  %.i024 = fmul fast float %Saturate9, %51, !dbg !253 ; line:102 col:37
-  %.i125 = fmul fast float %Saturate9, %52, !dbg !253 ; line:102 col:37
-  %.i226 = fmul fast float %Saturate9, %53, !dbg !253 ; line:102 col:37
-  %54 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !254 ; line:102 col:12
-  call void @llvm.dbg.value(metadata float %.i024, i64 0, metadata !255, metadata !204), !dbg !254 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputeDirectionalLight"
-  call void @llvm.dbg.value(metadata float %.i125, i64 0, metadata !255, metadata !211), !dbg !254 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputeDirectionalLight"
-  call void @llvm.dbg.value(metadata float %.i226, i64 0, metadata !255, metadata !212), !dbg !254 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputeDirectionalLight"
-  %55 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !256 ; line:103 col:12
-  %56 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !256 ; line:103 col:12
-  call void @llvm.dbg.value(metadata float %.i015, i64 0, metadata !257, metadata !204), !dbg !258 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i116, i64 0, metadata !257, metadata !211), !dbg !258 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i217, i64 0, metadata !257, metadata !212), !dbg !258 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i012, i64 0, metadata !260, metadata !204), !dbg !261 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i113, i64 0, metadata !260, metadata !211), !dbg !261 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i214, i64 0, metadata !260, metadata !212), !dbg !261 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i019, i64 0, metadata !262, metadata !204), !dbg !263 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i121, i64 0, metadata !262, metadata !211), !dbg !263 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i223, i64 0, metadata !262, metadata !212), !dbg !263 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i024, i64 0, metadata !264, metadata !204), !dbg !265 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i125, i64 0, metadata !264, metadata !211), !dbg !265 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i226, i64 0, metadata !264, metadata !212), !dbg !265 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  %57 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 1), !dbg !266 ; line:86 col:33  ; CBufferLoadLegacy(handle,regIndex)
-  %58 = extractvalue %dx.types.CBufRet.f32 %57, 3, !dbg !266 ; line:86 col:33
-  %59 = fsub fast float 1.000000e+00, %58, !dbg !267 ; line:86 col:27
-  %60 = fmul fast float %59, 2.560000e+02, !dbg !268 ; line:86 col:44
-  %61 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !269 ; line:86 col:17
-  call void @llvm.dbg.value(metadata float %60, i64 0, metadata !270, metadata !230), !dbg !269 ; var:"m" !DIExpression() func:"BlinnPhong"
-  %.i027 = fadd fast float %.i015, %.i019, !dbg !272 ; line:87 col:38
-  %.i128 = fadd fast float %.i116, %.i121, !dbg !272 ; line:87 col:38
-  %.i229 = fadd fast float %.i217, %.i223, !dbg !272 ; line:87 col:38
-  %62 = call float @dx.op.dot3.f32(i32 55, float %.i027, float %.i128, float %.i229, float %.i027, float %.i128, float %.i229), !dbg !273 ; line:87 col:22  ; Dot3(ax,ay,az,bx,by,bz)
-  %Rsqrt2 = call float @dx.op.unary.f32(i32 25, float %62), !dbg !273 ; line:87 col:22  ; Rsqrt(value)
-  %.i030 = fmul fast float %.i027, %Rsqrt2, !dbg !273 ; line:87 col:22
-  %.i131 = fmul fast float %.i128, %Rsqrt2, !dbg !273 ; line:87 col:22
-  %.i232 = fmul fast float %.i229, %Rsqrt2, !dbg !273 ; line:87 col:22
-  %63 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !274 ; line:87 col:12
-  call void @llvm.dbg.value(metadata float %.i030, i64 0, metadata !275, metadata !204), !dbg !274 ; var:"halfVec" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i131, i64 0, metadata !275, metadata !211), !dbg !274 ; var:"halfVec" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i232, i64 0, metadata !275, metadata !212), !dbg !274 ; var:"halfVec" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  %64 = call float @dx.op.dot3.f32(i32 55, float %.i012, float %.i113, float %.i214, float %.i030, float %.i131, float %.i232), !dbg !276 ; line:88 col:27  ; Dot3(ax,ay,az,bx,by,bz)
-  %Saturate8 = call float @dx.op.unary.f32(i32 7, float %64), !dbg !277 ; line:88 col:18  ; Saturate(value)
-  %65 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !278 ; line:88 col:11
-  call void @llvm.dbg.value(metadata float %Saturate8, i64 0, metadata !279, metadata !230), !dbg !278 ; var:"cosH" !DIExpression() func:"BlinnPhong"
-  %66 = fadd fast float %60, 8.000000e+00, !dbg !280 ; line:90 col:32
-  %67 = fdiv fast float %66, 8.000000e+00, !dbg !281 ; line:90 col:40
-  %Log10 = call float @dx.op.unary.f32(i32 23, float %Saturate8), !dbg !282 ; line:90 col:49  ; Log(value)
-  %68 = fmul fast float %Log10, %60, !dbg !282 ; line:90 col:49
-  %Exp11 = call float @dx.op.unary.f32(i32 21, float %68), !dbg !282 ; line:90 col:49  ; Exp(value)
-  %69 = fmul fast float %67, %Exp11, !dbg !283 ; line:90 col:47
-  %70 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !284 ; line:90 col:11
-  call void @llvm.dbg.value(metadata float %69, i64 0, metadata !285, metadata !230), !dbg !284 ; var:"roughnessFactor" !DIExpression() func:"BlinnPhong"
-  %71 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 1), !dbg !286 ; line:91 col:47  ; CBufferLoadLegacy(handle,regIndex)
-  %72 = extractvalue %dx.types.CBufRet.f32 %71, 0, !dbg !286 ; line:91 col:47
-  call void @llvm.dbg.value(metadata float %72, i64 0, metadata !287, metadata !204), !dbg !288 ; var:"r0" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
-  %73 = extractvalue %dx.types.CBufRet.f32 %71, 1, !dbg !286 ; line:91 col:47
-  call void @llvm.dbg.value(metadata float %73, i64 0, metadata !287, metadata !211), !dbg !288 ; var:"r0" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
-  %74 = extractvalue %dx.types.CBufRet.f32 %71, 2, !dbg !286 ; line:91 col:47
-  call void @llvm.dbg.value(metadata float %74, i64 0, metadata !287, metadata !212), !dbg !288 ; var:"r0" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
-  %75 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !290 ; line:91 col:28
-  call void @llvm.dbg.value(metadata float %.i019, i64 0, metadata !291, metadata !204), !dbg !292 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %.i121, i64 0, metadata !291, metadata !211), !dbg !292 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %.i223, i64 0, metadata !291, metadata !212), !dbg !292 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %.i012, i64 0, metadata !293, metadata !204), !dbg !294 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %.i113, i64 0, metadata !293, metadata !211), !dbg !294 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %.i214, i64 0, metadata !293, metadata !212), !dbg !294 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %72, i64 0, metadata !287, metadata !204), !dbg !288 ; var:"r0" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %73, i64 0, metadata !287, metadata !211), !dbg !288 ; var:"r0" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %74, i64 0, metadata !287, metadata !212), !dbg !288 ; var:"r0" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
-  %76 = call float @dx.op.dot3.f32(i32 55, float %.i012, float %.i113, float %.i214, float %.i019, float %.i121, float %.i223), !dbg !295 ; line:79 col:31  ; Dot3(ax,ay,az,bx,by,bz)
-  %Saturate7 = call float @dx.op.unary.f32(i32 7, float %76), !dbg !296 ; line:79 col:22  ; Saturate(value)
-  %77 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !297 ; line:79 col:11
-  call void @llvm.dbg.value(metadata float %Saturate7, i64 0, metadata !298, metadata !230), !dbg !297 ; var:"cosTheta" !DIExpression() func:"SchlickFresnel"
-  %78 = fsub fast float 1.000000e+00, %Saturate7, !dbg !299 ; line:80 col:20
-  %79 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !300 ; line:80 col:11
-  call void @llvm.dbg.value(metadata float %78, i64 0, metadata !301, metadata !230), !dbg !300 ; var:"t" !DIExpression() func:"SchlickFresnel"
-  %.i034 = fsub fast float 1.000000e+00, %72, !dbg !302 ; line:81 col:23
-  %.i136 = fsub fast float 1.000000e+00, %73, !dbg !302 ; line:81 col:23
-  %.i238 = fsub fast float 1.000000e+00, %74, !dbg !302 ; line:81 col:23
-  %80 = fmul fast float %78, %78, !dbg !303 ; line:81 col:34
-  %81 = fmul fast float %80, %78, !dbg !304 ; line:81 col:38
-  %82 = fmul fast float %81, %78, !dbg !305 ; line:81 col:42
-  %83 = fmul fast float %82, %78, !dbg !306 ; line:81 col:46
-  %.i039 = fmul fast float %.i034, %83, !dbg !307 ; line:81 col:29
-  %.i140 = fmul fast float %.i136, %83, !dbg !307 ; line:81 col:29
-  %.i241 = fmul fast float %.i238, %83, !dbg !307 ; line:81 col:29
-  %.i042 = fadd fast float %72, %.i039, !dbg !308 ; line:81 col:15
-  %.i143 = fadd fast float %73, %.i140, !dbg !308 ; line:81 col:15
-  %.i244 = fadd fast float %74, %.i241, !dbg !308 ; line:81 col:15
-  %84 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !309 ; line:81 col:5
-  %85 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !310 ; line:91 col:12
-  call void @llvm.dbg.value(metadata float %.i042, i64 0, metadata !311, metadata !204), !dbg !310 ; var:"fresnelFactor" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i143, i64 0, metadata !311, metadata !211), !dbg !310 ; var:"fresnelFactor" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i244, i64 0, metadata !311, metadata !212), !dbg !310 ; var:"fresnelFactor" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  %.i045 = fmul fast float %69, %.i042, !dbg !312 ; line:92 col:45
-  %.i146 = fmul fast float %69, %.i143, !dbg !312 ; line:92 col:45
-  %.i247 = fmul fast float %69, %.i244, !dbg !312 ; line:92 col:45
-  %86 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !313 ; line:92 col:12
-  call void @llvm.dbg.value(metadata float %.i045, i64 0, metadata !314, metadata !204), !dbg !313 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i146, i64 0, metadata !314, metadata !211), !dbg !313 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i247, i64 0, metadata !314, metadata !212), !dbg !313 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  %.i049 = fadd fast float %.i045, 1.000000e+00, !dbg !315 ; line:93 col:55
-  %.i151 = fadd fast float %.i146, 1.000000e+00, !dbg !315 ; line:93 col:55
-  %.i253 = fadd fast float %.i247, 1.000000e+00, !dbg !315 ; line:93 col:55
-  %.i054 = fdiv fast float %.i045, %.i049, !dbg !316 ; line:93 col:37
-  %.i155 = fdiv fast float %.i146, %.i151, !dbg !316 ; line:93 col:37
-  %.i256 = fdiv fast float %.i247, %.i253, !dbg !316 ; line:93 col:37
-  %87 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !317 ; line:93 col:20
-  call void @llvm.dbg.value(metadata float %.i054, i64 0, metadata !314, metadata !204), !dbg !313 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i155, i64 0, metadata !314, metadata !211), !dbg !313 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i256, i64 0, metadata !314, metadata !212), !dbg !313 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  %88 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 0), !dbg !318 ; line:95 col:13  ; CBufferLoadLegacy(handle,regIndex)
-  %89 = extractvalue %dx.types.CBufRet.f32 %88, 0, !dbg !318 ; line:95 col:13
-  %90 = extractvalue %dx.types.CBufRet.f32 %88, 1, !dbg !318 ; line:95 col:13
-  %91 = extractvalue %dx.types.CBufRet.f32 %88, 2, !dbg !318 ; line:95 col:13
-  %.i057 = fadd fast float %89, %.i054, !dbg !319 ; line:95 col:35
-  %.i158 = fadd fast float %90, %.i155, !dbg !319 ; line:95 col:35
-  %.i259 = fadd fast float %91, %.i256, !dbg !319 ; line:95 col:35
-  %.i060 = fmul fast float %.i057, %.i024, !dbg !320 ; line:95 col:53
-  %.i161 = fmul fast float %.i158, %.i125, !dbg !320 ; line:95 col:53
-  %.i262 = fmul fast float %.i259, %.i226, !dbg !320 ; line:95 col:53
-  %92 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !321 ; line:95 col:5
-  %93 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !322 ; line:103 col:5
-  %.i063 = fadd fast float %color.0.i0, %.i060, !dbg !323 ; line:143 col:19
-  %.i164 = fadd fast float %color.0.i1, %.i161, !dbg !323 ; line:143 col:19
-  %.i265 = fadd fast float %color.0.i2, %.i262, !dbg !323 ; line:143 col:19
-  %94 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !323 ; line:143 col:19
-  call void @llvm.dbg.value(metadata float %.i063, i64 0, metadata !220, metadata !204), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %.i164, i64 0, metadata !220, metadata !211), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %.i265, i64 0, metadata !220, metadata !212), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
-  br label %191, !dbg !324 ; line:144 col:13
+; <label>:41                                      ; preds = %35
+  %42 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !260 ; line:173 col:53
+  %43 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !261 ; line:173 col:22
+  %44 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !261 ; line:173 col:22
+  call void @llvm.dbg.value(metadata float %.i019, i64 0, metadata !262, metadata !208), !dbg !263 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputeDirectionalLight"
+  call void @llvm.dbg.value(metadata float %.i120, i64 0, metadata !262, metadata !215), !dbg !263 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputeDirectionalLight"
+  call void @llvm.dbg.value(metadata float %.i221, i64 0, metadata !262, metadata !216), !dbg !263 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputeDirectionalLight"
+  call void @llvm.dbg.value(metadata float %.i016, i64 0, metadata !264, metadata !208), !dbg !265 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputeDirectionalLight"
+  call void @llvm.dbg.value(metadata float %.i117, i64 0, metadata !264, metadata !215), !dbg !265 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputeDirectionalLight"
+  call void @llvm.dbg.value(metadata float %.i218, i64 0, metadata !264, metadata !216), !dbg !265 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputeDirectionalLight"
+  %45 = mul i32 %i.0, 4, !dbg !266 ; line:130 col:30
+  %46 = add i32 28, %45, !dbg !266 ; line:130 col:30
+  %47 = add i32 %46, 2, !dbg !266 ; line:130 col:30
+  %48 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %47), !dbg !266 ; line:130 col:30  ; CBufferLoadLegacy(handle,regIndex)
+  %49 = extractvalue %dx.types.CBufRet.f32 %48, 0, !dbg !266 ; line:130 col:30
+  %50 = extractvalue %dx.types.CBufRet.f32 %48, 1, !dbg !266 ; line:130 col:30
+  %51 = extractvalue %dx.types.CBufRet.f32 %48, 2, !dbg !266 ; line:130 col:30
+  %.i023 = fsub fast float -0.000000e+00, %49, !dbg !267 ; line:130 col:23
+  %.i125 = fsub fast float -0.000000e+00, %50, !dbg !267 ; line:130 col:23
+  %.i227 = fsub fast float -0.000000e+00, %51, !dbg !267 ; line:130 col:23
+  %52 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !268 ; line:130 col:12
+  call void @llvm.dbg.value(metadata float %.i023, i64 0, metadata !269, metadata !208), !dbg !268 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputeDirectionalLight"
+  call void @llvm.dbg.value(metadata float %.i125, i64 0, metadata !269, metadata !215), !dbg !268 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputeDirectionalLight"
+  call void @llvm.dbg.value(metadata float %.i227, i64 0, metadata !269, metadata !216), !dbg !268 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputeDirectionalLight"
+  %53 = call float @dx.op.dot3.f32(i32 55, float %.i016, float %.i117, float %.i218, float %.i023, float %.i125, float %.i227), !dbg !270 ; line:131 col:31  ; Dot3(ax,ay,az,bx,by,bz)
+  %Saturate13 = call float @dx.op.unary.f32(i32 7, float %53), !dbg !271 ; line:131 col:22  ; Saturate(value)
+  %54 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !272 ; line:131 col:11
+  call void @llvm.dbg.value(metadata float %Saturate13, i64 0, metadata !273, metadata !234), !dbg !272 ; var:"cosTheta" !DIExpression() func:"ComputeDirectionalLight"
+  %55 = mul i32 %i.0, 4, !dbg !274 ; line:132 col:45
+  %56 = add i32 28, %55, !dbg !274 ; line:132 col:45
+  %57 = add i32 %56, 1, !dbg !274 ; line:132 col:45
+  %58 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %57), !dbg !274 ; line:132 col:45  ; CBufferLoadLegacy(handle,regIndex)
+  %59 = extractvalue %dx.types.CBufRet.f32 %58, 0, !dbg !274 ; line:132 col:45
+  %60 = extractvalue %dx.types.CBufRet.f32 %58, 1, !dbg !274 ; line:132 col:45
+  %61 = extractvalue %dx.types.CBufRet.f32 %58, 2, !dbg !274 ; line:132 col:45
+  %.i028 = fmul fast float %Saturate13, %59, !dbg !275 ; line:132 col:37
+  %.i129 = fmul fast float %Saturate13, %60, !dbg !275 ; line:132 col:37
+  %.i230 = fmul fast float %Saturate13, %61, !dbg !275 ; line:132 col:37
+  %62 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !276 ; line:132 col:12
+  call void @llvm.dbg.value(metadata float %.i028, i64 0, metadata !277, metadata !208), !dbg !276 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputeDirectionalLight"
+  call void @llvm.dbg.value(metadata float %.i129, i64 0, metadata !277, metadata !215), !dbg !276 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputeDirectionalLight"
+  call void @llvm.dbg.value(metadata float %.i230, i64 0, metadata !277, metadata !216), !dbg !276 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputeDirectionalLight"
+  %63 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !278 ; line:133 col:12
+  %64 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !278 ; line:133 col:12
+  call void @llvm.dbg.value(metadata float %.i019, i64 0, metadata !279, metadata !208), !dbg !280 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i120, i64 0, metadata !279, metadata !215), !dbg !280 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i221, i64 0, metadata !279, metadata !216), !dbg !280 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i016, i64 0, metadata !281, metadata !208), !dbg !282 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i117, i64 0, metadata !281, metadata !215), !dbg !282 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i218, i64 0, metadata !281, metadata !216), !dbg !282 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i023, i64 0, metadata !283, metadata !208), !dbg !284 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i125, i64 0, metadata !283, metadata !215), !dbg !284 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i227, i64 0, metadata !283, metadata !216), !dbg !284 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i028, i64 0, metadata !285, metadata !208), !dbg !286 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i129, i64 0, metadata !285, metadata !215), !dbg !286 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i230, i64 0, metadata !285, metadata !216), !dbg !286 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  %65 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 1), !dbg !287 ; line:116 col:33  ; CBufferLoadLegacy(handle,regIndex)
+  %66 = extractvalue %dx.types.CBufRet.f32 %65, 3, !dbg !287 ; line:116 col:33
+  %67 = fsub fast float 1.000000e+00, %66, !dbg !288 ; line:116 col:27
+  %68 = fmul fast float %67, 2.560000e+02, !dbg !289 ; line:116 col:44
+  %69 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !290 ; line:116 col:17
+  call void @llvm.dbg.value(metadata float %68, i64 0, metadata !291, metadata !234), !dbg !290 ; var:"m" !DIExpression() func:"BlinnPhong"
+  %.i031 = fadd fast float %.i019, %.i023, !dbg !293 ; line:117 col:38
+  %.i132 = fadd fast float %.i120, %.i125, !dbg !293 ; line:117 col:38
+  %.i233 = fadd fast float %.i221, %.i227, !dbg !293 ; line:117 col:38
+  %70 = call float @dx.op.dot3.f32(i32 55, float %.i031, float %.i132, float %.i233, float %.i031, float %.i132, float %.i233), !dbg !294 ; line:117 col:22  ; Dot3(ax,ay,az,bx,by,bz)
+  %Rsqrt6 = call float @dx.op.unary.f32(i32 25, float %70), !dbg !294 ; line:117 col:22  ; Rsqrt(value)
+  %.i034 = fmul fast float %.i031, %Rsqrt6, !dbg !294 ; line:117 col:22
+  %.i135 = fmul fast float %.i132, %Rsqrt6, !dbg !294 ; line:117 col:22
+  %.i236 = fmul fast float %.i233, %Rsqrt6, !dbg !294 ; line:117 col:22
+  %71 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !295 ; line:117 col:12
+  call void @llvm.dbg.value(metadata float %.i034, i64 0, metadata !296, metadata !208), !dbg !295 ; var:"halfVec" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i135, i64 0, metadata !296, metadata !215), !dbg !295 ; var:"halfVec" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i236, i64 0, metadata !296, metadata !216), !dbg !295 ; var:"halfVec" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  %72 = call float @dx.op.dot3.f32(i32 55, float %.i016, float %.i117, float %.i218, float %.i034, float %.i135, float %.i236), !dbg !297 ; line:118 col:27  ; Dot3(ax,ay,az,bx,by,bz)
+  %Saturate12 = call float @dx.op.unary.f32(i32 7, float %72), !dbg !298 ; line:118 col:18  ; Saturate(value)
+  %73 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !299 ; line:118 col:11
+  call void @llvm.dbg.value(metadata float %Saturate12, i64 0, metadata !300, metadata !234), !dbg !299 ; var:"cosH" !DIExpression() func:"BlinnPhong"
+  %74 = fadd fast float %68, 8.000000e+00, !dbg !301 ; line:120 col:32
+  %75 = fdiv fast float %74, 8.000000e+00, !dbg !302 ; line:120 col:40
+  %Log14 = call float @dx.op.unary.f32(i32 23, float %Saturate12), !dbg !303 ; line:120 col:49  ; Log(value)
+  %76 = fmul fast float %Log14, %68, !dbg !303 ; line:120 col:49
+  %Exp15 = call float @dx.op.unary.f32(i32 21, float %76), !dbg !303 ; line:120 col:49  ; Exp(value)
+  %77 = fmul fast float %75, %Exp15, !dbg !304 ; line:120 col:47
+  %78 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !305 ; line:120 col:11
+  call void @llvm.dbg.value(metadata float %77, i64 0, metadata !306, metadata !234), !dbg !305 ; var:"roughnessFactor" !DIExpression() func:"BlinnPhong"
+  %79 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 1), !dbg !307 ; line:121 col:47  ; CBufferLoadLegacy(handle,regIndex)
+  %80 = extractvalue %dx.types.CBufRet.f32 %79, 0, !dbg !307 ; line:121 col:47
+  call void @llvm.dbg.value(metadata float %80, i64 0, metadata !308, metadata !208), !dbg !309 ; var:"r0" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
+  %81 = extractvalue %dx.types.CBufRet.f32 %79, 1, !dbg !307 ; line:121 col:47
+  call void @llvm.dbg.value(metadata float %81, i64 0, metadata !308, metadata !215), !dbg !309 ; var:"r0" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
+  %82 = extractvalue %dx.types.CBufRet.f32 %79, 2, !dbg !307 ; line:121 col:47
+  call void @llvm.dbg.value(metadata float %82, i64 0, metadata !308, metadata !216), !dbg !309 ; var:"r0" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
+  %83 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !311 ; line:121 col:28
+  call void @llvm.dbg.value(metadata float %.i023, i64 0, metadata !312, metadata !208), !dbg !313 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %.i125, i64 0, metadata !312, metadata !215), !dbg !313 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %.i227, i64 0, metadata !312, metadata !216), !dbg !313 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %.i016, i64 0, metadata !314, metadata !208), !dbg !315 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %.i117, i64 0, metadata !314, metadata !215), !dbg !315 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %.i218, i64 0, metadata !314, metadata !216), !dbg !315 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %80, i64 0, metadata !308, metadata !208), !dbg !309 ; var:"r0" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %81, i64 0, metadata !308, metadata !215), !dbg !309 ; var:"r0" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %82, i64 0, metadata !308, metadata !216), !dbg !309 ; var:"r0" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
+  %84 = call float @dx.op.dot3.f32(i32 55, float %.i016, float %.i117, float %.i218, float %.i023, float %.i125, float %.i227), !dbg !316 ; line:79 col:31  ; Dot3(ax,ay,az,bx,by,bz)
+  %Saturate11 = call float @dx.op.unary.f32(i32 7, float %84), !dbg !317 ; line:79 col:22  ; Saturate(value)
+  %85 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !318 ; line:79 col:11
+  call void @llvm.dbg.value(metadata float %Saturate11, i64 0, metadata !319, metadata !234), !dbg !318 ; var:"cosTheta" !DIExpression() func:"SchlickFresnel"
+  %86 = fsub fast float 1.000000e+00, %Saturate11, !dbg !320 ; line:80 col:20
+  %87 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !321 ; line:80 col:11
+  call void @llvm.dbg.value(metadata float %86, i64 0, metadata !322, metadata !234), !dbg !321 ; var:"t" !DIExpression() func:"SchlickFresnel"
+  %.i038 = fsub fast float 1.000000e+00, %80, !dbg !323 ; line:81 col:23
+  %.i140 = fsub fast float 1.000000e+00, %81, !dbg !323 ; line:81 col:23
+  %.i242 = fsub fast float 1.000000e+00, %82, !dbg !323 ; line:81 col:23
+  %88 = fmul fast float %86, %86, !dbg !324 ; line:81 col:34
+  %89 = fmul fast float %88, %86, !dbg !325 ; line:81 col:38
+  %90 = fmul fast float %89, %86, !dbg !326 ; line:81 col:42
+  %91 = fmul fast float %90, %86, !dbg !327 ; line:81 col:46
+  %.i043 = fmul fast float %.i038, %91, !dbg !328 ; line:81 col:29
+  %.i144 = fmul fast float %.i140, %91, !dbg !328 ; line:81 col:29
+  %.i245 = fmul fast float %.i242, %91, !dbg !328 ; line:81 col:29
+  %.i046 = fadd fast float %80, %.i043, !dbg !329 ; line:81 col:15
+  %.i147 = fadd fast float %81, %.i144, !dbg !329 ; line:81 col:15
+  %.i248 = fadd fast float %82, %.i245, !dbg !329 ; line:81 col:15
+  %92 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !330 ; line:81 col:5
+  %93 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !331 ; line:121 col:12
+  call void @llvm.dbg.value(metadata float %.i046, i64 0, metadata !332, metadata !208), !dbg !331 ; var:"fresnelFactor" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i147, i64 0, metadata !332, metadata !215), !dbg !331 ; var:"fresnelFactor" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i248, i64 0, metadata !332, metadata !216), !dbg !331 ; var:"fresnelFactor" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  %.i049 = fmul fast float %77, %.i046, !dbg !333 ; line:122 col:45
+  %.i150 = fmul fast float %77, %.i147, !dbg !333 ; line:122 col:45
+  %.i251 = fmul fast float %77, %.i248, !dbg !333 ; line:122 col:45
+  %94 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !334 ; line:122 col:12
+  call void @llvm.dbg.value(metadata float %.i049, i64 0, metadata !335, metadata !208), !dbg !334 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i150, i64 0, metadata !335, metadata !215), !dbg !334 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i251, i64 0, metadata !335, metadata !216), !dbg !334 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  %.i053 = fadd fast float %.i049, 1.000000e+00, !dbg !336 ; line:123 col:55
+  %.i155 = fadd fast float %.i150, 1.000000e+00, !dbg !336 ; line:123 col:55
+  %.i257 = fadd fast float %.i251, 1.000000e+00, !dbg !336 ; line:123 col:55
+  %.i058 = fdiv fast float %.i049, %.i053, !dbg !337 ; line:123 col:37
+  %.i159 = fdiv fast float %.i150, %.i155, !dbg !337 ; line:123 col:37
+  %.i260 = fdiv fast float %.i251, %.i257, !dbg !337 ; line:123 col:37
+  %95 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !338 ; line:123 col:20
+  call void @llvm.dbg.value(metadata float %.i058, i64 0, metadata !335, metadata !208), !dbg !334 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i159, i64 0, metadata !335, metadata !215), !dbg !334 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i260, i64 0, metadata !335, metadata !216), !dbg !334 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  %96 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 0), !dbg !339 ; line:125 col:25  ; CBufferLoadLegacy(handle,regIndex)
+  %97 = extractvalue %dx.types.CBufRet.f32 %96, 0, !dbg !339 ; line:125 col:25
+  %98 = extractvalue %dx.types.CBufRet.f32 %96, 1, !dbg !339 ; line:125 col:25
+  %99 = extractvalue %dx.types.CBufRet.f32 %96, 2, !dbg !339 ; line:125 col:25
+  %100 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !340 ; line:125 col:13
+  %101 = getelementptr inbounds [3 x float], [3 x float]* %13, i32 0, i32 0, !dbg !340 ; line:125 col:13
+  store float %97, float* %101, align 4, !dbg !340 ; line:125 col:13
+  %102 = getelementptr inbounds [3 x float], [3 x float]* %13, i32 0, i32 1, !dbg !340 ; line:125 col:13
+  store float %98, float* %102, align 4, !dbg !340 ; line:125 col:13
+  %103 = getelementptr inbounds [3 x float], [3 x float]* %13, i32 0, i32 2, !dbg !340 ; line:125 col:13
+  store float %99, float* %103, align 4, !dbg !340 ; line:125 col:13
+  %104 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !341 ; line:87 col:14
+  call void @llvm.dbg.value(metadata i32 0, i64 0, metadata !343, metadata !234), !dbg !341 ; var:"i" !DIExpression() func:"ToonDiffuse"
+  br label %.lr.ph2, !dbg !344 ; line:87 col:5
 
-; <label>:95                                      ; preds = %27
-  %96 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !325 ; line:146 col:47
-  %97 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !326 ; line:146 col:22
-  %98 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !326 ; line:146 col:22
-  call void @llvm.dbg.value(metadata float %.i015, i64 0, metadata !327, metadata !204), !dbg !328 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %.i116, i64 0, metadata !327, metadata !211), !dbg !328 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %.i217, i64 0, metadata !327, metadata !212), !dbg !328 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %.i012, i64 0, metadata !329, metadata !204), !dbg !330 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %.i113, i64 0, metadata !329, metadata !211), !dbg !330 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %.i214, i64 0, metadata !329, metadata !212), !dbg !330 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %4, i64 0, metadata !203, metadata !204), !dbg !205 ; var:"pos" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %5, i64 0, metadata !203, metadata !211), !dbg !205 ; var:"pos" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %6, i64 0, metadata !203, metadata !212), !dbg !205 ; var:"pos" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
-  %99 = mul i32 %i.0, 4, !dbg !331 ; line:108 col:29
-  %100 = add i32 28, %99, !dbg !331 ; line:108 col:29
-  %101 = add i32 %100, 3, !dbg !331 ; line:108 col:29
-  %102 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %101), !dbg !331 ; line:108 col:29  ; CBufferLoadLegacy(handle,regIndex)
-  %103 = extractvalue %dx.types.CBufRet.f32 %102, 0, !dbg !331 ; line:108 col:29
-  %104 = extractvalue %dx.types.CBufRet.f32 %102, 1, !dbg !331 ; line:108 col:29
-  %105 = extractvalue %dx.types.CBufRet.f32 %102, 2, !dbg !331 ; line:108 col:29
-  %.i066 = fsub fast float %103, %4, !dbg !332 ; line:108 col:38
-  %.i167 = fsub fast float %104, %5, !dbg !332 ; line:108 col:38
-  %.i268 = fsub fast float %105, %6, !dbg !332 ; line:108 col:38
-  %106 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !333 ; line:108 col:12
-  call void @llvm.dbg.value(metadata float %.i066, i64 0, metadata !334, metadata !204), !dbg !333 ; var:"lightVec" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %.i167, i64 0, metadata !334, metadata !211), !dbg !333 ; var:"lightVec" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %.i268, i64 0, metadata !334, metadata !212), !dbg !333 ; var:"lightVec" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
-  %107 = fmul fast float %.i066, %.i066, !dbg !335 ; line:109 col:22
-  %108 = fmul fast float %.i167, %.i167, !dbg !335 ; line:109 col:22
-  %109 = fadd fast float %107, %108, !dbg !335 ; line:109 col:22
-  %110 = fmul fast float %.i268, %.i268, !dbg !335 ; line:109 col:22
-  %111 = fadd fast float %109, %110, !dbg !335 ; line:109 col:22
-  %Sqrt = call float @dx.op.unary.f32(i32 24, float %111), !dbg !335 ; line:109 col:22  ; Sqrt(value)
-  %112 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !336 ; line:109 col:11
-  call void @llvm.dbg.value(metadata float %Sqrt, i64 0, metadata !337, metadata !230), !dbg !336 ; var:"distance" !DIExpression() func:"ComputePointLight"
-  %113 = mul i32 %i.0, 4, !dbg !338 ; line:111 col:26
-  %114 = add i32 28, %113, !dbg !338 ; line:111 col:26
-  %115 = add i32 %114, 2, !dbg !338 ; line:111 col:26
-  %116 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %115), !dbg !338 ; line:111 col:26  ; CBufferLoadLegacy(handle,regIndex)
-  %117 = extractvalue %dx.types.CBufRet.f32 %116, 3, !dbg !338 ; line:111 col:26
-  %118 = fcmp fast ogt float %Sqrt, %117, !dbg !340 ; line:111 col:18
-  br i1 %118, label %119, label %120, !dbg !341 ; line:111 col:9
+.lr.ph2:                                          ; preds = %41
+  br label %105, !dbg !344 ; line:87 col:5
 
-; <label>:119                                     ; preds = %95
-  br label %"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit", !dbg !342 ; line:112 col:9
+; <label>:105                                     ; preds = %123, %.lr.ph2
+  %i.i.i.i.0 = phi i32 [ 0, %.lr.ph2 ], [ %124, %123 ]
+  call void @llvm.dbg.value(metadata i32 %i.i.i.i.0, i64 0, metadata !343, metadata !234), !dbg !341 ; var:"i" !DIExpression() func:"ToonDiffuse"
+  %106 = getelementptr [3 x float], [3 x float]* %13, i32 0, i32 %i.i.i.i.0, !dbg !345 ; line:89 col:13
+  %107 = load float, float* %106, !dbg !345 ; line:89 col:13
+  %108 = fcmp fast ole float %107, 0.000000e+00, !dbg !349 ; line:89 col:24
+  br i1 %108, label %109, label %112, !dbg !350 ; line:89 col:13
 
-; <label>:120                                     ; preds = %95
-  %121 = mul i32 %i.0, 4, !dbg !343 ; line:114 col:82
-  %122 = add i32 28, %121, !dbg !343 ; line:114 col:82
-  %123 = add i32 %122, 2, !dbg !343 ; line:114 col:82
-  %124 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %123), !dbg !343 ; line:114 col:82  ; CBufferLoadLegacy(handle,regIndex)
-  %125 = extractvalue %dx.types.CBufRet.f32 %124, 3, !dbg !343 ; line:114 col:82
-  %126 = mul i32 %i.0, 4, !dbg !344 ; line:114 col:62
-  %127 = add i32 28, %126, !dbg !344 ; line:114 col:62
-  %128 = add i32 %127, 1, !dbg !344 ; line:114 col:62
-  %129 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %128), !dbg !344 ; line:114 col:62  ; CBufferLoadLegacy(handle,regIndex)
-  %130 = extractvalue %dx.types.CBufRet.f32 %129, 3, !dbg !344 ; line:114 col:62
-  %131 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !345 ; line:114 col:25
-  call void @llvm.dbg.value(metadata float %125, i64 0, metadata !346, metadata !230), !dbg !347 ; var:"falloffEnd" !DIExpression() func:"CalculateAttenuation"
-  call void @llvm.dbg.value(metadata float %130, i64 0, metadata !349, metadata !230), !dbg !350 ; var:"falloffStart" !DIExpression() func:"CalculateAttenuation"
-  call void @llvm.dbg.value(metadata float %Sqrt, i64 0, metadata !351, metadata !230), !dbg !352 ; var:"distance" !DIExpression() func:"CalculateAttenuation"
-  %132 = fsub fast float %125, %Sqrt, !dbg !353 ; line:74 col:33
-  %133 = fsub fast float %125, %130, !dbg !354 ; line:74 col:59
-  %134 = fdiv fast float %132, %133, !dbg !355 ; line:74 col:45
-  %Saturate6 = call float @dx.op.unary.f32(i32 7, float %134), !dbg !356 ; line:74 col:12  ; Saturate(value)
-  %135 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !357 ; line:74 col:5
-  %136 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !358 ; line:114 col:11
-  call void @llvm.dbg.value(metadata float %Saturate6, i64 0, metadata !359, metadata !230), !dbg !358 ; var:"attenuation" !DIExpression() func:"ComputePointLight"
-  %137 = call float @dx.op.dot3.f32(i32 55, float %.i066, float %.i167, float %.i268, float %.i066, float %.i167, float %.i268), !dbg !360 ; line:115 col:23  ; Dot3(ax,ay,az,bx,by,bz)
-  %Rsqrt1 = call float @dx.op.unary.f32(i32 25, float %137), !dbg !360 ; line:115 col:23  ; Rsqrt(value)
-  %.i069 = fmul fast float %.i066, %Rsqrt1, !dbg !360 ; line:115 col:23
-  %.i170 = fmul fast float %.i167, %Rsqrt1, !dbg !360 ; line:115 col:23
-  %.i271 = fmul fast float %.i268, %Rsqrt1, !dbg !360 ; line:115 col:23
-  %138 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !361 ; line:115 col:12
-  call void @llvm.dbg.value(metadata float %.i069, i64 0, metadata !362, metadata !204), !dbg !361 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %.i170, i64 0, metadata !362, metadata !211), !dbg !361 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %.i271, i64 0, metadata !362, metadata !212), !dbg !361 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
-  %139 = call float @dx.op.dot3.f32(i32 55, float %.i012, float %.i113, float %.i214, float %.i069, float %.i170, float %.i271), !dbg !363 ; line:116 col:31  ; Dot3(ax,ay,az,bx,by,bz)
-  %Saturate5 = call float @dx.op.unary.f32(i32 7, float %139), !dbg !364 ; line:116 col:22  ; Saturate(value)
-  %140 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !365 ; line:116 col:11
-  call void @llvm.dbg.value(metadata float %Saturate5, i64 0, metadata !366, metadata !230), !dbg !365 ; var:"cosTheta" !DIExpression() func:"ComputePointLight"
-  %141 = fmul fast float %Saturate5, %Saturate6, !dbg !367 ; line:117 col:37
-  %142 = mul i32 %i.0, 4, !dbg !368 ; line:117 col:59
-  %143 = add i32 28, %142, !dbg !368 ; line:117 col:59
-  %144 = add i32 %143, 1, !dbg !368 ; line:117 col:59
-  %145 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %144), !dbg !368 ; line:117 col:59  ; CBufferLoadLegacy(handle,regIndex)
-  %146 = extractvalue %dx.types.CBufRet.f32 %145, 0, !dbg !368 ; line:117 col:59
-  %147 = extractvalue %dx.types.CBufRet.f32 %145, 1, !dbg !368 ; line:117 col:59
-  %148 = extractvalue %dx.types.CBufRet.f32 %145, 2, !dbg !368 ; line:117 col:59
-  %.i072 = fmul fast float %141, %146, !dbg !369 ; line:117 col:51
-  %.i173 = fmul fast float %141, %147, !dbg !369 ; line:117 col:51
-  %.i274 = fmul fast float %141, %148, !dbg !369 ; line:117 col:51
-  %149 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !370 ; line:117 col:12
-  call void @llvm.dbg.value(metadata float %.i072, i64 0, metadata !371, metadata !204), !dbg !370 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %.i173, i64 0, metadata !371, metadata !211), !dbg !370 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
-  call void @llvm.dbg.value(metadata float %.i274, i64 0, metadata !371, metadata !212), !dbg !370 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
-  %150 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !372 ; line:118 col:12
-  %151 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !372 ; line:118 col:12
-  call void @llvm.dbg.value(metadata float %.i015, i64 0, metadata !257, metadata !204), !dbg !373 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i116, i64 0, metadata !257, metadata !211), !dbg !373 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i217, i64 0, metadata !257, metadata !212), !dbg !373 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i012, i64 0, metadata !260, metadata !204), !dbg !375 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i113, i64 0, metadata !260, metadata !211), !dbg !375 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i214, i64 0, metadata !260, metadata !212), !dbg !375 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i069, i64 0, metadata !262, metadata !204), !dbg !376 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i170, i64 0, metadata !262, metadata !211), !dbg !376 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i271, i64 0, metadata !262, metadata !212), !dbg !376 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i072, i64 0, metadata !264, metadata !204), !dbg !377 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i173, i64 0, metadata !264, metadata !211), !dbg !377 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i274, i64 0, metadata !264, metadata !212), !dbg !377 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  %152 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 1), !dbg !378 ; line:86 col:33  ; CBufferLoadLegacy(handle,regIndex)
-  %153 = extractvalue %dx.types.CBufRet.f32 %152, 3, !dbg !378 ; line:86 col:33
-  %154 = fsub fast float 1.000000e+00, %153, !dbg !379 ; line:86 col:27
-  %155 = fmul fast float %154, 2.560000e+02, !dbg !380 ; line:86 col:44
-  %156 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !381 ; line:86 col:17
-  call void @llvm.dbg.value(metadata float %155, i64 0, metadata !270, metadata !230), !dbg !381 ; var:"m" !DIExpression() func:"BlinnPhong"
-  %.i075 = fadd fast float %.i015, %.i069, !dbg !382 ; line:87 col:38
-  %.i176 = fadd fast float %.i116, %.i170, !dbg !382 ; line:87 col:38
-  %.i277 = fadd fast float %.i217, %.i271, !dbg !382 ; line:87 col:38
-  %157 = call float @dx.op.dot3.f32(i32 55, float %.i075, float %.i176, float %.i277, float %.i075, float %.i176, float %.i277), !dbg !383 ; line:87 col:22  ; Dot3(ax,ay,az,bx,by,bz)
-  %Rsqrt = call float @dx.op.unary.f32(i32 25, float %157), !dbg !383 ; line:87 col:22  ; Rsqrt(value)
-  %.i078 = fmul fast float %.i075, %Rsqrt, !dbg !383 ; line:87 col:22
-  %.i179 = fmul fast float %.i176, %Rsqrt, !dbg !383 ; line:87 col:22
-  %.i280 = fmul fast float %.i277, %Rsqrt, !dbg !383 ; line:87 col:22
-  %158 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !384 ; line:87 col:12
-  call void @llvm.dbg.value(metadata float %.i078, i64 0, metadata !275, metadata !204), !dbg !384 ; var:"halfVec" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i179, i64 0, metadata !275, metadata !211), !dbg !384 ; var:"halfVec" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i280, i64 0, metadata !275, metadata !212), !dbg !384 ; var:"halfVec" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  %159 = call float @dx.op.dot3.f32(i32 55, float %.i012, float %.i113, float %.i214, float %.i078, float %.i179, float %.i280), !dbg !385 ; line:88 col:27  ; Dot3(ax,ay,az,bx,by,bz)
-  %Saturate4 = call float @dx.op.unary.f32(i32 7, float %159), !dbg !386 ; line:88 col:18  ; Saturate(value)
-  %160 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !387 ; line:88 col:11
-  call void @llvm.dbg.value(metadata float %Saturate4, i64 0, metadata !279, metadata !230), !dbg !387 ; var:"cosH" !DIExpression() func:"BlinnPhong"
-  %161 = fadd fast float %155, 8.000000e+00, !dbg !388 ; line:90 col:32
-  %162 = fdiv fast float %161, 8.000000e+00, !dbg !389 ; line:90 col:40
-  %Log = call float @dx.op.unary.f32(i32 23, float %Saturate4), !dbg !390 ; line:90 col:49  ; Log(value)
-  %163 = fmul fast float %Log, %155, !dbg !390 ; line:90 col:49
-  %Exp = call float @dx.op.unary.f32(i32 21, float %163), !dbg !390 ; line:90 col:49  ; Exp(value)
-  %164 = fmul fast float %162, %Exp, !dbg !391 ; line:90 col:47
-  %165 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !392 ; line:90 col:11
-  call void @llvm.dbg.value(metadata float %164, i64 0, metadata !285, metadata !230), !dbg !392 ; var:"roughnessFactor" !DIExpression() func:"BlinnPhong"
-  %166 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 1), !dbg !393 ; line:91 col:47  ; CBufferLoadLegacy(handle,regIndex)
-  %167 = extractvalue %dx.types.CBufRet.f32 %166, 0, !dbg !393 ; line:91 col:47
-  call void @llvm.dbg.value(metadata float %167, i64 0, metadata !287, metadata !204), !dbg !394 ; var:"r0" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
-  %168 = extractvalue %dx.types.CBufRet.f32 %166, 1, !dbg !393 ; line:91 col:47
-  call void @llvm.dbg.value(metadata float %168, i64 0, metadata !287, metadata !211), !dbg !394 ; var:"r0" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
-  %169 = extractvalue %dx.types.CBufRet.f32 %166, 2, !dbg !393 ; line:91 col:47
-  call void @llvm.dbg.value(metadata float %169, i64 0, metadata !287, metadata !212), !dbg !394 ; var:"r0" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
-  %170 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !396 ; line:91 col:28
-  call void @llvm.dbg.value(metadata float %.i069, i64 0, metadata !291, metadata !204), !dbg !397 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %.i170, i64 0, metadata !291, metadata !211), !dbg !397 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %.i271, i64 0, metadata !291, metadata !212), !dbg !397 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %.i012, i64 0, metadata !293, metadata !204), !dbg !398 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %.i113, i64 0, metadata !293, metadata !211), !dbg !398 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %.i214, i64 0, metadata !293, metadata !212), !dbg !398 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %167, i64 0, metadata !287, metadata !204), !dbg !394 ; var:"r0" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %168, i64 0, metadata !287, metadata !211), !dbg !394 ; var:"r0" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
-  call void @llvm.dbg.value(metadata float %169, i64 0, metadata !287, metadata !212), !dbg !394 ; var:"r0" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
-  %171 = call float @dx.op.dot3.f32(i32 55, float %.i012, float %.i113, float %.i214, float %.i069, float %.i170, float %.i271), !dbg !399 ; line:79 col:31  ; Dot3(ax,ay,az,bx,by,bz)
-  %Saturate = call float @dx.op.unary.f32(i32 7, float %171), !dbg !400 ; line:79 col:22  ; Saturate(value)
-  %172 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !401 ; line:79 col:11
-  call void @llvm.dbg.value(metadata float %Saturate, i64 0, metadata !298, metadata !230), !dbg !401 ; var:"cosTheta" !DIExpression() func:"SchlickFresnel"
-  %173 = fsub fast float 1.000000e+00, %Saturate, !dbg !402 ; line:80 col:20
-  %174 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !403 ; line:80 col:11
-  call void @llvm.dbg.value(metadata float %173, i64 0, metadata !301, metadata !230), !dbg !403 ; var:"t" !DIExpression() func:"SchlickFresnel"
-  %.i082 = fsub fast float 1.000000e+00, %167, !dbg !404 ; line:81 col:23
-  %.i184 = fsub fast float 1.000000e+00, %168, !dbg !404 ; line:81 col:23
-  %.i286 = fsub fast float 1.000000e+00, %169, !dbg !404 ; line:81 col:23
-  %175 = fmul fast float %173, %173, !dbg !405 ; line:81 col:34
-  %176 = fmul fast float %175, %173, !dbg !406 ; line:81 col:38
-  %177 = fmul fast float %176, %173, !dbg !407 ; line:81 col:42
-  %178 = fmul fast float %177, %173, !dbg !408 ; line:81 col:46
-  %.i087 = fmul fast float %.i082, %178, !dbg !409 ; line:81 col:29
-  %.i188 = fmul fast float %.i184, %178, !dbg !409 ; line:81 col:29
-  %.i289 = fmul fast float %.i286, %178, !dbg !409 ; line:81 col:29
-  %.i090 = fadd fast float %167, %.i087, !dbg !410 ; line:81 col:15
-  %.i191 = fadd fast float %168, %.i188, !dbg !410 ; line:81 col:15
-  %.i292 = fadd fast float %169, %.i289, !dbg !410 ; line:81 col:15
-  %179 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !411 ; line:81 col:5
-  %180 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !412 ; line:91 col:12
-  call void @llvm.dbg.value(metadata float %.i090, i64 0, metadata !311, metadata !204), !dbg !412 ; var:"fresnelFactor" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i191, i64 0, metadata !311, metadata !211), !dbg !412 ; var:"fresnelFactor" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i292, i64 0, metadata !311, metadata !212), !dbg !412 ; var:"fresnelFactor" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  %.i093 = fmul fast float %164, %.i090, !dbg !413 ; line:92 col:45
-  %.i194 = fmul fast float %164, %.i191, !dbg !413 ; line:92 col:45
-  %.i295 = fmul fast float %164, %.i292, !dbg !413 ; line:92 col:45
-  %181 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !414 ; line:92 col:12
-  call void @llvm.dbg.value(metadata float %.i093, i64 0, metadata !314, metadata !204), !dbg !414 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i194, i64 0, metadata !314, metadata !211), !dbg !414 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i295, i64 0, metadata !314, metadata !212), !dbg !414 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  %.i097 = fadd fast float %.i093, 1.000000e+00, !dbg !415 ; line:93 col:55
-  %.i199 = fadd fast float %.i194, 1.000000e+00, !dbg !415 ; line:93 col:55
-  %.i2101 = fadd fast float %.i295, 1.000000e+00, !dbg !415 ; line:93 col:55
-  %.i0102 = fdiv fast float %.i093, %.i097, !dbg !416 ; line:93 col:37
-  %.i1103 = fdiv fast float %.i194, %.i199, !dbg !416 ; line:93 col:37
-  %.i2104 = fdiv fast float %.i295, %.i2101, !dbg !416 ; line:93 col:37
-  %182 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !417 ; line:93 col:20
-  call void @llvm.dbg.value(metadata float %.i0102, i64 0, metadata !314, metadata !204), !dbg !414 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i1103, i64 0, metadata !314, metadata !211), !dbg !414 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
-  call void @llvm.dbg.value(metadata float %.i2104, i64 0, metadata !314, metadata !212), !dbg !414 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
-  %183 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 0), !dbg !418 ; line:95 col:13  ; CBufferLoadLegacy(handle,regIndex)
-  %184 = extractvalue %dx.types.CBufRet.f32 %183, 0, !dbg !418 ; line:95 col:13
-  %185 = extractvalue %dx.types.CBufRet.f32 %183, 1, !dbg !418 ; line:95 col:13
-  %186 = extractvalue %dx.types.CBufRet.f32 %183, 2, !dbg !418 ; line:95 col:13
-  %.i0105 = fadd fast float %184, %.i0102, !dbg !419 ; line:95 col:35
-  %.i1106 = fadd fast float %185, %.i1103, !dbg !419 ; line:95 col:35
-  %.i2107 = fadd fast float %186, %.i2104, !dbg !419 ; line:95 col:35
-  %.i0108 = fmul fast float %.i0105, %.i072, !dbg !420 ; line:95 col:53
-  %.i1109 = fmul fast float %.i1106, %.i173, !dbg !420 ; line:95 col:53
-  %.i2110 = fmul fast float %.i2107, %.i274, !dbg !420 ; line:95 col:53
-  %187 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !421 ; line:95 col:5
-  br label %"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit", !dbg !422 ; line:118 col:5
+; <label>:109                                     ; preds = %105
+  %110 = getelementptr [3 x float], [3 x float]* %14, i32 0, i32 %i.i.i.i.0, !dbg !351 ; line:90 col:13
+  %111 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !352 ; line:90 col:23
+  store float 0x3FD99999A0000000, float* %110, !dbg !352 ; line:90 col:23
+  br label %123, !dbg !351 ; line:90 col:13
 
-"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit": ; preds = %120, %119
-  %.0.i0 = phi float [ 0.000000e+00, %119 ], [ %.i0108, %120 ]
-  %.0.i1 = phi float [ 0.000000e+00, %119 ], [ %.i1109, %120 ]
-  %.0.i2 = phi float [ 0.000000e+00, %119 ], [ %.i2110, %120 ]
-  %188 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !423 ; line:119 col:1
-  %.i0111 = fadd fast float %color.0.i0, %.0.i0, !dbg !424 ; line:146 col:19
-  %.i1112 = fadd fast float %color.0.i1, %.0.i1, !dbg !424 ; line:146 col:19
-  %.i2113 = fadd fast float %color.0.i2, %.0.i2, !dbg !424 ; line:146 col:19
-  %189 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !424 ; line:146 col:19
-  call void @llvm.dbg.value(metadata float %.i0111, i64 0, metadata !220, metadata !204), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %.i1112, i64 0, metadata !220, metadata !211), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %.i2113, i64 0, metadata !220, metadata !212), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
-  br label %191, !dbg !425 ; line:147 col:13
+; <label>:112                                     ; preds = %105
+  %113 = getelementptr [3 x float], [3 x float]* %13, i32 0, i32 %i.i.i.i.0, !dbg !353 ; line:91 col:18
+  %114 = load float, float* %113, !dbg !353 ; line:91 col:18
+  %115 = fcmp fast ole float %114, 5.000000e-01, !dbg !355 ; line:91 col:29
+  br i1 %115, label %116, label %119, !dbg !356 ; line:91 col:18
 
-; <label>:190                                     ; preds = %27
-  br label %191, !dbg !426 ; line:149 col:13
+; <label>:116                                     ; preds = %112
+  %117 = getelementptr [3 x float], [3 x float]* %14, i32 0, i32 %i.i.i.i.0, !dbg !357 ; line:92 col:13
+  %118 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !358 ; line:92 col:23
+  store float 0x3FE3333340000000, float* %117, !dbg !358 ; line:92 col:23
+  br label %122, !dbg !357 ; line:92 col:13
 
-; <label>:191                                     ; preds = %190, %"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit", %33
-  %color.1.i0 = phi float [ %color.0.i0, %190 ], [ %.i0111, %"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit" ], [ %.i063, %33 ]
-  %color.1.i1 = phi float [ %color.0.i1, %190 ], [ %.i1112, %"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit" ], [ %.i164, %33 ]
-  %color.1.i2 = phi float [ %color.0.i2, %190 ], [ %.i2113, %"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit" ], [ %.i265, %33 ]
-  call void @llvm.dbg.value(metadata float %color.1.i0, i64 0, metadata !220, metadata !204), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %color.1.i1, i64 0, metadata !220, metadata !211), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %color.1.i2, i64 0, metadata !220, metadata !212), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
-  br label %192, !dbg !427 ; line:151 col:5
+; <label>:119                                     ; preds = %112
+  %120 = getelementptr [3 x float], [3 x float]* %14, i32 0, i32 %i.i.i.i.0, !dbg !359 ; line:94 col:13
+  %121 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !360 ; line:94 col:23
+  store float 1.000000e+00, float* %120, !dbg !360 ; line:94 col:23
+  br label %122, !dbg !340 ; line:125 col:13
 
-; <label>:192                                     ; preds = %191
-  %193 = add nsw i32 %i.0, 1, !dbg !428 ; line:137 col:53
-  %194 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !428 ; line:137 col:53
-  call void @llvm.dbg.value(metadata i32 %193, i64 0, metadata !229, metadata !230), !dbg !228 ; var:"i" !DIExpression() func:"PS"
-  %195 = call %dx.types.CBufRet.i32 @dx.op.cbufferLoadLegacy.i32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 92), !dbg !231 ; line:137 col:41  ; CBufferLoadLegacy(handle,regIndex)
-  %196 = extractvalue %dx.types.CBufRet.i32 %195, 0, !dbg !231 ; line:137 col:41
-  %197 = icmp slt i32 %193, %196, !dbg !232 ; line:137 col:23
-  %198 = icmp ne i1 %197, false, !dbg !232 ; line:137 col:23
-  %199 = icmp ne i1 %198, false, !dbg !233 ; line:137 col:5
-  br i1 %199, label %27, label %._crit_edge, !dbg !233 ; line:137 col:5
+; <label>:122                                     ; preds = %119, %116
+  br label %123, !dbg !340 ; line:125 col:13
 
-._crit_edge:                                      ; preds = %192
-  br label %200, !dbg !233 ; line:137 col:5
+; <label>:123                                     ; preds = %122, %109
+  %124 = add nsw i32 %i.i.i.i.0, 1, !dbg !361 ; line:87 col:29
+  %125 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !361 ; line:87 col:29
+  call void @llvm.dbg.value(metadata i32 %124, i64 0, metadata !343, metadata !234), !dbg !341 ; var:"i" !DIExpression() func:"ToonDiffuse"
+  %126 = icmp slt i32 %124, 3, !dbg !362 ; line:87 col:23
+  br i1 %126, label %105, label %".\01?ToonDiffuse@@YA?AV?$vector@M$02@@V1@@Z.exit.i.i_crit_edge", !dbg !344 ; line:87 col:5
 
-; <label>:200                                     ; preds = %._crit_edge, %0
+".\01?ToonDiffuse@@YA?AV?$vector@M$02@@V1@@Z.exit.i.i_crit_edge": ; preds = %123
+  br label %"\01?ToonDiffuse@@YA?AV?$vector@M$02@@V1@@Z.exit.i.i", !dbg !344 ; line:87 col:5
+
+"\01?ToonDiffuse@@YA?AV?$vector@M$02@@V1@@Z.exit.i.i": ; preds = %".\01?ToonDiffuse@@YA?AV?$vector@M$02@@V1@@Z.exit.i.i_crit_edge"
+  %127 = getelementptr inbounds [3 x float], [3 x float]* %14, i32 0, i32 0, !dbg !363 ; line:96 col:12
+  %128 = load float, float* %127, align 4, !dbg !363 ; line:96 col:12
+  %129 = getelementptr inbounds [3 x float], [3 x float]* %14, i32 0, i32 1, !dbg !363 ; line:96 col:12
+  %130 = load float, float* %129, align 4, !dbg !363 ; line:96 col:12
+  %131 = getelementptr inbounds [3 x float], [3 x float]* %14, i32 0, i32 2, !dbg !363 ; line:96 col:12
+  %132 = load float, float* %131, align 4, !dbg !363 ; line:96 col:12
+  %133 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !364 ; line:96 col:5
+  %134 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !365 ; line:125 col:50
+  %135 = getelementptr inbounds [3 x float], [3 x float]* %11, i32 0, i32 0, !dbg !365 ; line:125 col:50
+  store float %.i058, float* %135, align 4, !dbg !365 ; line:125 col:50
+  %136 = getelementptr inbounds [3 x float], [3 x float]* %11, i32 0, i32 1, !dbg !365 ; line:125 col:50
+  store float %.i159, float* %136, align 4, !dbg !365 ; line:125 col:50
+  %137 = getelementptr inbounds [3 x float], [3 x float]* %11, i32 0, i32 2, !dbg !365 ; line:125 col:50
+  store float %.i260, float* %137, align 4, !dbg !365 ; line:125 col:50
+  %138 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !366 ; line:102 col:14
+  call void @llvm.dbg.value(metadata i32 0, i64 0, metadata !368, metadata !234), !dbg !366 ; var:"i" !DIExpression() func:"ToonSpecular"
+  br label %.lr.ph3, !dbg !369 ; line:102 col:5
+
+.lr.ph3:                                          ; preds = %"\01?ToonDiffuse@@YA?AV?$vector@M$02@@V1@@Z.exit.i.i"
+  br label %139, !dbg !369 ; line:102 col:5
+
+; <label>:139                                     ; preds = %157, %.lr.ph3
+  %i.i.2.i.i.0 = phi i32 [ 0, %.lr.ph3 ], [ %158, %157 ]
+  call void @llvm.dbg.value(metadata i32 %i.i.2.i.i.0, i64 0, metadata !368, metadata !234), !dbg !366 ; var:"i" !DIExpression() func:"ToonSpecular"
+  %140 = getelementptr [3 x float], [3 x float]* %11, i32 0, i32 %i.i.2.i.i.0, !dbg !370 ; line:104 col:13
+  %141 = load float, float* %140, !dbg !370 ; line:104 col:13
+  %142 = fcmp fast ole float %141, 0x3FB99999A0000000, !dbg !374 ; line:104 col:25
+  br i1 %142, label %143, label %146, !dbg !375 ; line:104 col:13
+
+; <label>:143                                     ; preds = %139
+  %144 = getelementptr [3 x float], [3 x float]* %12, i32 0, i32 %i.i.2.i.i.0, !dbg !376 ; line:105 col:13
+  %145 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !377 ; line:105 col:23
+  store float 0.000000e+00, float* %144, !dbg !377 ; line:105 col:23
+  br label %157, !dbg !376 ; line:105 col:13
+
+; <label>:146                                     ; preds = %139
+  %147 = getelementptr [3 x float], [3 x float]* %11, i32 0, i32 %i.i.2.i.i.0, !dbg !378 ; line:106 col:18
+  %148 = load float, float* %147, !dbg !378 ; line:106 col:18
+  %149 = fcmp fast ole float %148, 0x3FE99999A0000000, !dbg !380 ; line:106 col:30
+  br i1 %149, label %150, label %153, !dbg !381 ; line:106 col:18
+
+; <label>:150                                     ; preds = %146
+  %151 = getelementptr [3 x float], [3 x float]* %12, i32 0, i32 %i.i.2.i.i.0, !dbg !382 ; line:107 col:13
+  %152 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !383 ; line:107 col:23
+  store float 5.000000e-01, float* %151, !dbg !383 ; line:107 col:23
+  br label %156, !dbg !382 ; line:107 col:13
+
+; <label>:153                                     ; preds = %146
+  %154 = getelementptr [3 x float], [3 x float]* %12, i32 0, i32 %i.i.2.i.i.0, !dbg !384 ; line:109 col:13
+  %155 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !385 ; line:109 col:23
+  store float 0x3FE99999A0000000, float* %154, !dbg !385 ; line:109 col:23
+  br label %156, !dbg !365 ; line:125 col:50
+
+; <label>:156                                     ; preds = %153, %150
+  br label %157, !dbg !365 ; line:125 col:50
+
+; <label>:157                                     ; preds = %156, %143
+  %158 = add nsw i32 %i.i.2.i.i.0, 1, !dbg !386 ; line:102 col:29
+  %159 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !386 ; line:102 col:29
+  call void @llvm.dbg.value(metadata i32 %158, i64 0, metadata !368, metadata !234), !dbg !366 ; var:"i" !DIExpression() func:"ToonSpecular"
+  %160 = icmp slt i32 %158, 3, !dbg !387 ; line:102 col:23
+  br i1 %160, label %139, label %".\01?ComputeDirectionalLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@2@Z.exit_crit_edge", !dbg !369 ; line:102 col:5
+
+".\01?ComputeDirectionalLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@2@Z.exit_crit_edge": ; preds = %157
+  br label %"\01?ComputeDirectionalLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@2@Z.exit", !dbg !369 ; line:102 col:5
+
+"\01?ComputeDirectionalLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@2@Z.exit": ; preds = %".\01?ComputeDirectionalLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@2@Z.exit_crit_edge"
+  %161 = getelementptr inbounds [3 x float], [3 x float]* %12, i32 0, i32 0, !dbg !388 ; line:111 col:12
+  %162 = load float, float* %161, align 4, !dbg !388 ; line:111 col:12
+  %163 = getelementptr inbounds [3 x float], [3 x float]* %12, i32 0, i32 1, !dbg !388 ; line:111 col:12
+  %164 = load float, float* %163, align 4, !dbg !388 ; line:111 col:12
+  %165 = getelementptr inbounds [3 x float], [3 x float]* %12, i32 0, i32 2, !dbg !388 ; line:111 col:12
+  %166 = load float, float* %165, align 4, !dbg !388 ; line:111 col:12
+  %167 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !389 ; line:111 col:5
+  %.i061 = fadd fast float %128, %162, !dbg !390 ; line:125 col:48
+  %.i162 = fadd fast float %130, %164, !dbg !390 ; line:125 col:48
+  %.i263 = fadd fast float %132, %166, !dbg !390 ; line:125 col:48
+  %.i064 = fmul fast float %.i061, %.i028, !dbg !391 ; line:125 col:80
+  %.i165 = fmul fast float %.i162, %.i129, !dbg !391 ; line:125 col:80
+  %.i266 = fmul fast float %.i263, %.i230, !dbg !391 ; line:125 col:80
+  %168 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !392 ; line:125 col:5
+  %169 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !393 ; line:133 col:5
+  %.i067 = fadd fast float %color.0.i0, %.i064, !dbg !394 ; line:173 col:19
+  %.i168 = fadd fast float %color.0.i1, %.i165, !dbg !394 ; line:173 col:19
+  %.i269 = fadd fast float %color.0.i2, %.i266, !dbg !394 ; line:173 col:19
+  %170 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !394 ; line:173 col:19
+  call void @llvm.dbg.value(metadata float %.i067, i64 0, metadata !224, metadata !208), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %.i168, i64 0, metadata !224, metadata !215), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %.i269, i64 0, metadata !224, metadata !216), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
+  br label %335, !dbg !395 ; line:174 col:13
+
+; <label>:171                                     ; preds = %35
+  %172 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !396 ; line:176 col:47
+  %173 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !397 ; line:176 col:22
+  %174 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !397 ; line:176 col:22
+  call void @llvm.dbg.value(metadata float %.i019, i64 0, metadata !398, metadata !208), !dbg !399 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %.i120, i64 0, metadata !398, metadata !215), !dbg !399 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %.i221, i64 0, metadata !398, metadata !216), !dbg !399 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %.i016, i64 0, metadata !400, metadata !208), !dbg !401 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %.i117, i64 0, metadata !400, metadata !215), !dbg !401 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %.i218, i64 0, metadata !400, metadata !216), !dbg !401 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %4, i64 0, metadata !207, metadata !208), !dbg !209 ; var:"pos" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %5, i64 0, metadata !207, metadata !215), !dbg !209 ; var:"pos" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %6, i64 0, metadata !207, metadata !216), !dbg !209 ; var:"pos" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
+  %175 = mul i32 %i.0, 4, !dbg !402 ; line:138 col:29
+  %176 = add i32 28, %175, !dbg !402 ; line:138 col:29
+  %177 = add i32 %176, 3, !dbg !402 ; line:138 col:29
+  %178 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %177), !dbg !402 ; line:138 col:29  ; CBufferLoadLegacy(handle,regIndex)
+  %179 = extractvalue %dx.types.CBufRet.f32 %178, 0, !dbg !402 ; line:138 col:29
+  %180 = extractvalue %dx.types.CBufRet.f32 %178, 1, !dbg !402 ; line:138 col:29
+  %181 = extractvalue %dx.types.CBufRet.f32 %178, 2, !dbg !402 ; line:138 col:29
+  %.i070 = fsub fast float %179, %4, !dbg !403 ; line:138 col:38
+  %.i171 = fsub fast float %180, %5, !dbg !403 ; line:138 col:38
+  %.i272 = fsub fast float %181, %6, !dbg !403 ; line:138 col:38
+  %182 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !404 ; line:138 col:12
+  call void @llvm.dbg.value(metadata float %.i070, i64 0, metadata !405, metadata !208), !dbg !404 ; var:"lightVec" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %.i171, i64 0, metadata !405, metadata !215), !dbg !404 ; var:"lightVec" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %.i272, i64 0, metadata !405, metadata !216), !dbg !404 ; var:"lightVec" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
+  %183 = fmul fast float %.i070, %.i070, !dbg !406 ; line:139 col:22
+  %184 = fmul fast float %.i171, %.i171, !dbg !406 ; line:139 col:22
+  %185 = fadd fast float %183, %184, !dbg !406 ; line:139 col:22
+  %186 = fmul fast float %.i272, %.i272, !dbg !406 ; line:139 col:22
+  %187 = fadd fast float %185, %186, !dbg !406 ; line:139 col:22
+  %Sqrt = call float @dx.op.unary.f32(i32 24, float %187), !dbg !406 ; line:139 col:22  ; Sqrt(value)
+  %188 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !407 ; line:139 col:11
+  call void @llvm.dbg.value(metadata float %Sqrt, i64 0, metadata !408, metadata !234), !dbg !407 ; var:"distance" !DIExpression() func:"ComputePointLight"
+  %189 = mul i32 %i.0, 4, !dbg !409 ; line:141 col:26
+  %190 = add i32 28, %189, !dbg !409 ; line:141 col:26
+  %191 = add i32 %190, 2, !dbg !409 ; line:141 col:26
+  %192 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %191), !dbg !409 ; line:141 col:26  ; CBufferLoadLegacy(handle,regIndex)
+  %193 = extractvalue %dx.types.CBufRet.f32 %192, 3, !dbg !409 ; line:141 col:26
+  %194 = fcmp fast ogt float %Sqrt, %193, !dbg !411 ; line:141 col:18
+  br i1 %194, label %195, label %196, !dbg !412 ; line:141 col:9
+
+; <label>:195                                     ; preds = %171
+  br label %"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit", !dbg !413 ; line:142 col:9
+
+; <label>:196                                     ; preds = %171
+  %197 = mul i32 %i.0, 4, !dbg !414 ; line:144 col:82
+  %198 = add i32 28, %197, !dbg !414 ; line:144 col:82
+  %199 = add i32 %198, 2, !dbg !414 ; line:144 col:82
+  %200 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %199), !dbg !414 ; line:144 col:82  ; CBufferLoadLegacy(handle,regIndex)
+  %201 = extractvalue %dx.types.CBufRet.f32 %200, 3, !dbg !414 ; line:144 col:82
+  %202 = mul i32 %i.0, 4, !dbg !415 ; line:144 col:62
+  %203 = add i32 28, %202, !dbg !415 ; line:144 col:62
+  %204 = add i32 %203, 1, !dbg !415 ; line:144 col:62
+  %205 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %204), !dbg !415 ; line:144 col:62  ; CBufferLoadLegacy(handle,regIndex)
+  %206 = extractvalue %dx.types.CBufRet.f32 %205, 3, !dbg !415 ; line:144 col:62
+  %207 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !416 ; line:144 col:25
+  call void @llvm.dbg.value(metadata float %201, i64 0, metadata !417, metadata !234), !dbg !418 ; var:"falloffEnd" !DIExpression() func:"CalculateAttenuation"
+  call void @llvm.dbg.value(metadata float %206, i64 0, metadata !420, metadata !234), !dbg !421 ; var:"falloffStart" !DIExpression() func:"CalculateAttenuation"
+  call void @llvm.dbg.value(metadata float %Sqrt, i64 0, metadata !422, metadata !234), !dbg !423 ; var:"distance" !DIExpression() func:"CalculateAttenuation"
+  %208 = fsub fast float %201, %Sqrt, !dbg !424 ; line:74 col:33
+  %209 = fsub fast float %201, %206, !dbg !425 ; line:74 col:59
+  %210 = fdiv fast float %208, %209, !dbg !426 ; line:74 col:45
+  %Saturate10 = call float @dx.op.unary.f32(i32 7, float %210), !dbg !427 ; line:74 col:12  ; Saturate(value)
+  %211 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !428 ; line:74 col:5
+  %212 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !429 ; line:144 col:11
+  call void @llvm.dbg.value(metadata float %Saturate10, i64 0, metadata !430, metadata !234), !dbg !429 ; var:"attenuation" !DIExpression() func:"ComputePointLight"
+  %213 = call float @dx.op.dot3.f32(i32 55, float %.i070, float %.i171, float %.i272, float %.i070, float %.i171, float %.i272), !dbg !431 ; line:145 col:23  ; Dot3(ax,ay,az,bx,by,bz)
+  %Rsqrt5 = call float @dx.op.unary.f32(i32 25, float %213), !dbg !431 ; line:145 col:23  ; Rsqrt(value)
+  %.i073 = fmul fast float %.i070, %Rsqrt5, !dbg !431 ; line:145 col:23
+  %.i174 = fmul fast float %.i171, %Rsqrt5, !dbg !431 ; line:145 col:23
+  %.i275 = fmul fast float %.i272, %Rsqrt5, !dbg !431 ; line:145 col:23
+  %214 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !432 ; line:145 col:12
+  call void @llvm.dbg.value(metadata float %.i073, i64 0, metadata !433, metadata !208), !dbg !432 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %.i174, i64 0, metadata !433, metadata !215), !dbg !432 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %.i275, i64 0, metadata !433, metadata !216), !dbg !432 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
+  %215 = call float @dx.op.dot3.f32(i32 55, float %.i016, float %.i117, float %.i218, float %.i073, float %.i174, float %.i275), !dbg !434 ; line:146 col:31  ; Dot3(ax,ay,az,bx,by,bz)
+  %Saturate9 = call float @dx.op.unary.f32(i32 7, float %215), !dbg !435 ; line:146 col:22  ; Saturate(value)
+  %216 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !436 ; line:146 col:11
+  call void @llvm.dbg.value(metadata float %Saturate9, i64 0, metadata !437, metadata !234), !dbg !436 ; var:"cosTheta" !DIExpression() func:"ComputePointLight"
+  %217 = fmul fast float %Saturate9, %Saturate10, !dbg !438 ; line:147 col:37
+  %218 = mul i32 %i.0, 4, !dbg !439 ; line:147 col:59
+  %219 = add i32 28, %218, !dbg !439 ; line:147 col:59
+  %220 = add i32 %219, 1, !dbg !439 ; line:147 col:59
+  %221 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 %220), !dbg !439 ; line:147 col:59  ; CBufferLoadLegacy(handle,regIndex)
+  %222 = extractvalue %dx.types.CBufRet.f32 %221, 0, !dbg !439 ; line:147 col:59
+  %223 = extractvalue %dx.types.CBufRet.f32 %221, 1, !dbg !439 ; line:147 col:59
+  %224 = extractvalue %dx.types.CBufRet.f32 %221, 2, !dbg !439 ; line:147 col:59
+  %.i076 = fmul fast float %217, %222, !dbg !440 ; line:147 col:51
+  %.i177 = fmul fast float %217, %223, !dbg !440 ; line:147 col:51
+  %.i278 = fmul fast float %217, %224, !dbg !440 ; line:147 col:51
+  %225 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !441 ; line:147 col:12
+  call void @llvm.dbg.value(metadata float %.i076, i64 0, metadata !442, metadata !208), !dbg !441 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 0, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %.i177, i64 0, metadata !442, metadata !215), !dbg !441 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 32, 32) func:"ComputePointLight"
+  call void @llvm.dbg.value(metadata float %.i278, i64 0, metadata !442, metadata !216), !dbg !441 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 64, 32) func:"ComputePointLight"
+  %226 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !443 ; line:148 col:12
+  %227 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !443 ; line:148 col:12
+  call void @llvm.dbg.value(metadata float %.i019, i64 0, metadata !279, metadata !208), !dbg !444 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i120, i64 0, metadata !279, metadata !215), !dbg !444 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i221, i64 0, metadata !279, metadata !216), !dbg !444 ; var:"toEye" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i016, i64 0, metadata !281, metadata !208), !dbg !445 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i117, i64 0, metadata !281, metadata !215), !dbg !445 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i218, i64 0, metadata !281, metadata !216), !dbg !445 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i073, i64 0, metadata !283, metadata !208), !dbg !446 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i174, i64 0, metadata !283, metadata !215), !dbg !446 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i275, i64 0, metadata !283, metadata !216), !dbg !446 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i076, i64 0, metadata !285, metadata !208), !dbg !447 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i177, i64 0, metadata !285, metadata !215), !dbg !447 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i278, i64 0, metadata !285, metadata !216), !dbg !447 ; var:"lightStrength" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  %228 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 1), !dbg !448 ; line:116 col:33  ; CBufferLoadLegacy(handle,regIndex)
+  %229 = extractvalue %dx.types.CBufRet.f32 %228, 3, !dbg !448 ; line:116 col:33
+  %230 = fsub fast float 1.000000e+00, %229, !dbg !449 ; line:116 col:27
+  %231 = fmul fast float %230, 2.560000e+02, !dbg !450 ; line:116 col:44
+  %232 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !451 ; line:116 col:17
+  call void @llvm.dbg.value(metadata float %231, i64 0, metadata !291, metadata !234), !dbg !451 ; var:"m" !DIExpression() func:"BlinnPhong"
+  %.i079 = fadd fast float %.i019, %.i073, !dbg !452 ; line:117 col:38
+  %.i180 = fadd fast float %.i120, %.i174, !dbg !452 ; line:117 col:38
+  %.i281 = fadd fast float %.i221, %.i275, !dbg !452 ; line:117 col:38
+  %233 = call float @dx.op.dot3.f32(i32 55, float %.i079, float %.i180, float %.i281, float %.i079, float %.i180, float %.i281), !dbg !453 ; line:117 col:22  ; Dot3(ax,ay,az,bx,by,bz)
+  %Rsqrt = call float @dx.op.unary.f32(i32 25, float %233), !dbg !453 ; line:117 col:22  ; Rsqrt(value)
+  %.i082 = fmul fast float %.i079, %Rsqrt, !dbg !453 ; line:117 col:22
+  %.i183 = fmul fast float %.i180, %Rsqrt, !dbg !453 ; line:117 col:22
+  %.i284 = fmul fast float %.i281, %Rsqrt, !dbg !453 ; line:117 col:22
+  %234 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !454 ; line:117 col:12
+  call void @llvm.dbg.value(metadata float %.i082, i64 0, metadata !296, metadata !208), !dbg !454 ; var:"halfVec" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i183, i64 0, metadata !296, metadata !215), !dbg !454 ; var:"halfVec" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i284, i64 0, metadata !296, metadata !216), !dbg !454 ; var:"halfVec" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  %235 = call float @dx.op.dot3.f32(i32 55, float %.i016, float %.i117, float %.i218, float %.i082, float %.i183, float %.i284), !dbg !455 ; line:118 col:27  ; Dot3(ax,ay,az,bx,by,bz)
+  %Saturate8 = call float @dx.op.unary.f32(i32 7, float %235), !dbg !456 ; line:118 col:18  ; Saturate(value)
+  %236 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !457 ; line:118 col:11
+  call void @llvm.dbg.value(metadata float %Saturate8, i64 0, metadata !300, metadata !234), !dbg !457 ; var:"cosH" !DIExpression() func:"BlinnPhong"
+  %237 = fadd fast float %231, 8.000000e+00, !dbg !458 ; line:120 col:32
+  %238 = fdiv fast float %237, 8.000000e+00, !dbg !459 ; line:120 col:40
+  %Log = call float @dx.op.unary.f32(i32 23, float %Saturate8), !dbg !460 ; line:120 col:49  ; Log(value)
+  %239 = fmul fast float %Log, %231, !dbg !460 ; line:120 col:49
+  %Exp = call float @dx.op.unary.f32(i32 21, float %239), !dbg !460 ; line:120 col:49  ; Exp(value)
+  %240 = fmul fast float %238, %Exp, !dbg !461 ; line:120 col:47
+  %241 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !462 ; line:120 col:11
+  call void @llvm.dbg.value(metadata float %240, i64 0, metadata !306, metadata !234), !dbg !462 ; var:"roughnessFactor" !DIExpression() func:"BlinnPhong"
+  %242 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 1), !dbg !463 ; line:121 col:47  ; CBufferLoadLegacy(handle,regIndex)
+  %243 = extractvalue %dx.types.CBufRet.f32 %242, 0, !dbg !463 ; line:121 col:47
+  call void @llvm.dbg.value(metadata float %243, i64 0, metadata !308, metadata !208), !dbg !464 ; var:"r0" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
+  %244 = extractvalue %dx.types.CBufRet.f32 %242, 1, !dbg !463 ; line:121 col:47
+  call void @llvm.dbg.value(metadata float %244, i64 0, metadata !308, metadata !215), !dbg !464 ; var:"r0" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
+  %245 = extractvalue %dx.types.CBufRet.f32 %242, 2, !dbg !463 ; line:121 col:47
+  call void @llvm.dbg.value(metadata float %245, i64 0, metadata !308, metadata !216), !dbg !464 ; var:"r0" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
+  %246 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !466 ; line:121 col:28
+  call void @llvm.dbg.value(metadata float %.i073, i64 0, metadata !312, metadata !208), !dbg !467 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %.i174, i64 0, metadata !312, metadata !215), !dbg !467 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %.i275, i64 0, metadata !312, metadata !216), !dbg !467 ; var:"lightDir" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %.i016, i64 0, metadata !314, metadata !208), !dbg !468 ; var:"normal" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %.i117, i64 0, metadata !314, metadata !215), !dbg !468 ; var:"normal" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %.i218, i64 0, metadata !314, metadata !216), !dbg !468 ; var:"normal" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %243, i64 0, metadata !308, metadata !208), !dbg !464 ; var:"r0" !DIExpression(DW_OP_bit_piece, 0, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %244, i64 0, metadata !308, metadata !215), !dbg !464 ; var:"r0" !DIExpression(DW_OP_bit_piece, 32, 32) func:"SchlickFresnel"
+  call void @llvm.dbg.value(metadata float %245, i64 0, metadata !308, metadata !216), !dbg !464 ; var:"r0" !DIExpression(DW_OP_bit_piece, 64, 32) func:"SchlickFresnel"
+  %247 = call float @dx.op.dot3.f32(i32 55, float %.i016, float %.i117, float %.i218, float %.i073, float %.i174, float %.i275), !dbg !469 ; line:79 col:31  ; Dot3(ax,ay,az,bx,by,bz)
+  %Saturate = call float @dx.op.unary.f32(i32 7, float %247), !dbg !470 ; line:79 col:22  ; Saturate(value)
+  %248 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !471 ; line:79 col:11
+  call void @llvm.dbg.value(metadata float %Saturate, i64 0, metadata !319, metadata !234), !dbg !471 ; var:"cosTheta" !DIExpression() func:"SchlickFresnel"
+  %249 = fsub fast float 1.000000e+00, %Saturate, !dbg !472 ; line:80 col:20
+  %250 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !473 ; line:80 col:11
+  call void @llvm.dbg.value(metadata float %249, i64 0, metadata !322, metadata !234), !dbg !473 ; var:"t" !DIExpression() func:"SchlickFresnel"
+  %.i086 = fsub fast float 1.000000e+00, %243, !dbg !474 ; line:81 col:23
+  %.i188 = fsub fast float 1.000000e+00, %244, !dbg !474 ; line:81 col:23
+  %.i290 = fsub fast float 1.000000e+00, %245, !dbg !474 ; line:81 col:23
+  %251 = fmul fast float %249, %249, !dbg !475 ; line:81 col:34
+  %252 = fmul fast float %251, %249, !dbg !476 ; line:81 col:38
+  %253 = fmul fast float %252, %249, !dbg !477 ; line:81 col:42
+  %254 = fmul fast float %253, %249, !dbg !478 ; line:81 col:46
+  %.i091 = fmul fast float %.i086, %254, !dbg !479 ; line:81 col:29
+  %.i192 = fmul fast float %.i188, %254, !dbg !479 ; line:81 col:29
+  %.i293 = fmul fast float %.i290, %254, !dbg !479 ; line:81 col:29
+  %.i094 = fadd fast float %243, %.i091, !dbg !480 ; line:81 col:15
+  %.i195 = fadd fast float %244, %.i192, !dbg !480 ; line:81 col:15
+  %.i296 = fadd fast float %245, %.i293, !dbg !480 ; line:81 col:15
+  %255 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !481 ; line:81 col:5
+  %256 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !482 ; line:121 col:12
+  call void @llvm.dbg.value(metadata float %.i094, i64 0, metadata !332, metadata !208), !dbg !482 ; var:"fresnelFactor" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i195, i64 0, metadata !332, metadata !215), !dbg !482 ; var:"fresnelFactor" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i296, i64 0, metadata !332, metadata !216), !dbg !482 ; var:"fresnelFactor" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  %.i097 = fmul fast float %240, %.i094, !dbg !483 ; line:122 col:45
+  %.i198 = fmul fast float %240, %.i195, !dbg !483 ; line:122 col:45
+  %.i299 = fmul fast float %240, %.i296, !dbg !483 ; line:122 col:45
+  %257 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !484 ; line:122 col:12
+  call void @llvm.dbg.value(metadata float %.i097, i64 0, metadata !335, metadata !208), !dbg !484 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i198, i64 0, metadata !335, metadata !215), !dbg !484 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i299, i64 0, metadata !335, metadata !216), !dbg !484 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  %.i0101 = fadd fast float %.i097, 1.000000e+00, !dbg !485 ; line:123 col:55
+  %.i1103 = fadd fast float %.i198, 1.000000e+00, !dbg !485 ; line:123 col:55
+  %.i2105 = fadd fast float %.i299, 1.000000e+00, !dbg !485 ; line:123 col:55
+  %.i0106 = fdiv fast float %.i097, %.i0101, !dbg !486 ; line:123 col:37
+  %.i1107 = fdiv fast float %.i198, %.i1103, !dbg !486 ; line:123 col:37
+  %.i2108 = fdiv fast float %.i299, %.i2105, !dbg !486 ; line:123 col:37
+  %258 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !487 ; line:123 col:20
+  call void @llvm.dbg.value(metadata float %.i0106, i64 0, metadata !335, metadata !208), !dbg !484 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 0, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i1107, i64 0, metadata !335, metadata !215), !dbg !484 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 32, 32) func:"BlinnPhong"
+  call void @llvm.dbg.value(metadata float %.i2108, i64 0, metadata !335, metadata !216), !dbg !484 ; var:"specularAlbedo" !DIExpression(DW_OP_bit_piece, 64, 32) func:"BlinnPhong"
+  %259 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gMaterial_cbuffer, i32 0), !dbg !488 ; line:125 col:25  ; CBufferLoadLegacy(handle,regIndex)
+  %260 = extractvalue %dx.types.CBufRet.f32 %259, 0, !dbg !488 ; line:125 col:25
+  %261 = extractvalue %dx.types.CBufRet.f32 %259, 1, !dbg !488 ; line:125 col:25
+  %262 = extractvalue %dx.types.CBufRet.f32 %259, 2, !dbg !488 ; line:125 col:25
+  %263 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !489 ; line:125 col:13
+  %264 = getelementptr inbounds [3 x float], [3 x float]* %9, i32 0, i32 0, !dbg !489 ; line:125 col:13
+  store float %260, float* %264, align 4, !dbg !489 ; line:125 col:13
+  %265 = getelementptr inbounds [3 x float], [3 x float]* %9, i32 0, i32 1, !dbg !489 ; line:125 col:13
+  store float %261, float* %265, align 4, !dbg !489 ; line:125 col:13
+  %266 = getelementptr inbounds [3 x float], [3 x float]* %9, i32 0, i32 2, !dbg !489 ; line:125 col:13
+  store float %262, float* %266, align 4, !dbg !489 ; line:125 col:13
+  %267 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !490 ; line:87 col:14
+  call void @llvm.dbg.value(metadata i32 0, i64 0, metadata !343, metadata !234), !dbg !490 ; var:"i" !DIExpression() func:"ToonDiffuse"
+  br label %.lr.ph, !dbg !491 ; line:87 col:5
+
+.lr.ph:                                           ; preds = %196
+  br label %268, !dbg !491 ; line:87 col:5
+
+; <label>:268                                     ; preds = %286, %.lr.ph
+  %i.i.i.i.4.0 = phi i32 [ 0, %.lr.ph ], [ %287, %286 ]
+  call void @llvm.dbg.value(metadata i32 %i.i.i.i.4.0, i64 0, metadata !343, metadata !234), !dbg !490 ; var:"i" !DIExpression() func:"ToonDiffuse"
+  %269 = getelementptr [3 x float], [3 x float]* %9, i32 0, i32 %i.i.i.i.4.0, !dbg !492 ; line:89 col:13
+  %270 = load float, float* %269, !dbg !492 ; line:89 col:13
+  %271 = fcmp fast ole float %270, 0.000000e+00, !dbg !493 ; line:89 col:24
+  br i1 %271, label %272, label %275, !dbg !494 ; line:89 col:13
+
+; <label>:272                                     ; preds = %268
+  %273 = getelementptr [3 x float], [3 x float]* %10, i32 0, i32 %i.i.i.i.4.0, !dbg !495 ; line:90 col:13
+  %274 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !496 ; line:90 col:23
+  store float 0x3FD99999A0000000, float* %273, !dbg !496 ; line:90 col:23
+  br label %286, !dbg !495 ; line:90 col:13
+
+; <label>:275                                     ; preds = %268
+  %276 = getelementptr [3 x float], [3 x float]* %9, i32 0, i32 %i.i.i.i.4.0, !dbg !497 ; line:91 col:18
+  %277 = load float, float* %276, !dbg !497 ; line:91 col:18
+  %278 = fcmp fast ole float %277, 5.000000e-01, !dbg !498 ; line:91 col:29
+  br i1 %278, label %279, label %282, !dbg !499 ; line:91 col:18
+
+; <label>:279                                     ; preds = %275
+  %280 = getelementptr [3 x float], [3 x float]* %10, i32 0, i32 %i.i.i.i.4.0, !dbg !500 ; line:92 col:13
+  %281 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !501 ; line:92 col:23
+  store float 0x3FE3333340000000, float* %280, !dbg !501 ; line:92 col:23
+  br label %285, !dbg !500 ; line:92 col:13
+
+; <label>:282                                     ; preds = %275
+  %283 = getelementptr [3 x float], [3 x float]* %10, i32 0, i32 %i.i.i.i.4.0, !dbg !502 ; line:94 col:13
+  %284 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !503 ; line:94 col:23
+  store float 1.000000e+00, float* %283, !dbg !503 ; line:94 col:23
+  br label %285, !dbg !489 ; line:125 col:13
+
+; <label>:285                                     ; preds = %282, %279
+  br label %286, !dbg !489 ; line:125 col:13
+
+; <label>:286                                     ; preds = %285, %272
+  %287 = add nsw i32 %i.i.i.i.4.0, 1, !dbg !504 ; line:87 col:29
+  %288 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !504 ; line:87 col:29
+  call void @llvm.dbg.value(metadata i32 %287, i64 0, metadata !343, metadata !234), !dbg !490 ; var:"i" !DIExpression() func:"ToonDiffuse"
+  %289 = icmp slt i32 %287, 3, !dbg !505 ; line:87 col:23
+  br i1 %289, label %268, label %".\01?ToonDiffuse@@YA?AV?$vector@M$02@@V1@@Z.exit.i.i.16_crit_edge", !dbg !491 ; line:87 col:5
+
+".\01?ToonDiffuse@@YA?AV?$vector@M$02@@V1@@Z.exit.i.i.16_crit_edge": ; preds = %286
+  br label %"\01?ToonDiffuse@@YA?AV?$vector@M$02@@V1@@Z.exit.i.i.16", !dbg !491 ; line:87 col:5
+
+"\01?ToonDiffuse@@YA?AV?$vector@M$02@@V1@@Z.exit.i.i.16": ; preds = %".\01?ToonDiffuse@@YA?AV?$vector@M$02@@V1@@Z.exit.i.i.16_crit_edge"
+  %290 = getelementptr inbounds [3 x float], [3 x float]* %10, i32 0, i32 0, !dbg !506 ; line:96 col:12
+  %291 = load float, float* %290, align 4, !dbg !506 ; line:96 col:12
+  %292 = getelementptr inbounds [3 x float], [3 x float]* %10, i32 0, i32 1, !dbg !506 ; line:96 col:12
+  %293 = load float, float* %292, align 4, !dbg !506 ; line:96 col:12
+  %294 = getelementptr inbounds [3 x float], [3 x float]* %10, i32 0, i32 2, !dbg !506 ; line:96 col:12
+  %295 = load float, float* %294, align 4, !dbg !506 ; line:96 col:12
+  %296 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !507 ; line:96 col:5
+  %297 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !508 ; line:125 col:50
+  %298 = getelementptr inbounds [3 x float], [3 x float]* %7, i32 0, i32 0, !dbg !508 ; line:125 col:50
+  store float %.i0106, float* %298, align 4, !dbg !508 ; line:125 col:50
+  %299 = getelementptr inbounds [3 x float], [3 x float]* %7, i32 0, i32 1, !dbg !508 ; line:125 col:50
+  store float %.i1107, float* %299, align 4, !dbg !508 ; line:125 col:50
+  %300 = getelementptr inbounds [3 x float], [3 x float]* %7, i32 0, i32 2, !dbg !508 ; line:125 col:50
+  store float %.i2108, float* %300, align 4, !dbg !508 ; line:125 col:50
+  %301 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !509 ; line:102 col:14
+  call void @llvm.dbg.value(metadata i32 0, i64 0, metadata !368, metadata !234), !dbg !509 ; var:"i" !DIExpression() func:"ToonSpecular"
+  br label %.lr.ph1, !dbg !510 ; line:102 col:5
+
+.lr.ph1:                                          ; preds = %"\01?ToonDiffuse@@YA?AV?$vector@M$02@@V1@@Z.exit.i.i.16"
+  br label %302, !dbg !510 ; line:102 col:5
+
+; <label>:302                                     ; preds = %320, %.lr.ph1
+  %i.i.2.i.i.2.0 = phi i32 [ 0, %.lr.ph1 ], [ %321, %320 ]
+  call void @llvm.dbg.value(metadata i32 %i.i.2.i.i.2.0, i64 0, metadata !368, metadata !234), !dbg !509 ; var:"i" !DIExpression() func:"ToonSpecular"
+  %303 = getelementptr [3 x float], [3 x float]* %7, i32 0, i32 %i.i.2.i.i.2.0, !dbg !511 ; line:104 col:13
+  %304 = load float, float* %303, !dbg !511 ; line:104 col:13
+  %305 = fcmp fast ole float %304, 0x3FB99999A0000000, !dbg !512 ; line:104 col:25
+  br i1 %305, label %306, label %309, !dbg !513 ; line:104 col:13
+
+; <label>:306                                     ; preds = %302
+  %307 = getelementptr [3 x float], [3 x float]* %8, i32 0, i32 %i.i.2.i.i.2.0, !dbg !514 ; line:105 col:13
+  %308 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !515 ; line:105 col:23
+  store float 0.000000e+00, float* %307, !dbg !515 ; line:105 col:23
+  br label %320, !dbg !514 ; line:105 col:13
+
+; <label>:309                                     ; preds = %302
+  %310 = getelementptr [3 x float], [3 x float]* %7, i32 0, i32 %i.i.2.i.i.2.0, !dbg !516 ; line:106 col:18
+  %311 = load float, float* %310, !dbg !516 ; line:106 col:18
+  %312 = fcmp fast ole float %311, 0x3FE99999A0000000, !dbg !517 ; line:106 col:30
+  br i1 %312, label %313, label %316, !dbg !518 ; line:106 col:18
+
+; <label>:313                                     ; preds = %309
+  %314 = getelementptr [3 x float], [3 x float]* %8, i32 0, i32 %i.i.2.i.i.2.0, !dbg !519 ; line:107 col:13
+  %315 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !520 ; line:107 col:23
+  store float 5.000000e-01, float* %314, !dbg !520 ; line:107 col:23
+  br label %319, !dbg !519 ; line:107 col:13
+
+; <label>:316                                     ; preds = %309
+  %317 = getelementptr [3 x float], [3 x float]* %8, i32 0, i32 %i.i.2.i.i.2.0, !dbg !521 ; line:109 col:13
+  %318 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !522 ; line:109 col:23
+  store float 0x3FE99999A0000000, float* %317, !dbg !522 ; line:109 col:23
+  br label %319, !dbg !508 ; line:125 col:50
+
+; <label>:319                                     ; preds = %316, %313
+  br label %320, !dbg !508 ; line:125 col:50
+
+; <label>:320                                     ; preds = %319, %306
+  %321 = add nsw i32 %i.i.2.i.i.2.0, 1, !dbg !523 ; line:102 col:29
+  %322 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !523 ; line:102 col:29
+  call void @llvm.dbg.value(metadata i32 %321, i64 0, metadata !368, metadata !234), !dbg !509 ; var:"i" !DIExpression() func:"ToonSpecular"
+  %323 = icmp slt i32 %321, 3, !dbg !524 ; line:102 col:23
+  br i1 %323, label %302, label %".\01?BlinnPhong@@YA?AV?$vector@M$02@@V1@000UMaterial@@@Z.exit.i_crit_edge", !dbg !510 ; line:102 col:5
+
+".\01?BlinnPhong@@YA?AV?$vector@M$02@@V1@000UMaterial@@@Z.exit.i_crit_edge": ; preds = %320
+  br label %"\01?BlinnPhong@@YA?AV?$vector@M$02@@V1@000UMaterial@@@Z.exit.i", !dbg !510 ; line:102 col:5
+
+"\01?BlinnPhong@@YA?AV?$vector@M$02@@V1@000UMaterial@@@Z.exit.i": ; preds = %".\01?BlinnPhong@@YA?AV?$vector@M$02@@V1@000UMaterial@@@Z.exit.i_crit_edge"
+  %324 = getelementptr inbounds [3 x float], [3 x float]* %8, i32 0, i32 0, !dbg !525 ; line:111 col:12
+  %325 = load float, float* %324, align 4, !dbg !525 ; line:111 col:12
+  %326 = getelementptr inbounds [3 x float], [3 x float]* %8, i32 0, i32 1, !dbg !525 ; line:111 col:12
+  %327 = load float, float* %326, align 4, !dbg !525 ; line:111 col:12
+  %328 = getelementptr inbounds [3 x float], [3 x float]* %8, i32 0, i32 2, !dbg !525 ; line:111 col:12
+  %329 = load float, float* %328, align 4, !dbg !525 ; line:111 col:12
+  %330 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !526 ; line:111 col:5
+  %.i0109 = fadd fast float %291, %325, !dbg !527 ; line:125 col:48
+  %.i1110 = fadd fast float %293, %327, !dbg !527 ; line:125 col:48
+  %.i2111 = fadd fast float %295, %329, !dbg !527 ; line:125 col:48
+  %.i0112 = fmul fast float %.i0109, %.i076, !dbg !528 ; line:125 col:80
+  %.i1113 = fmul fast float %.i1110, %.i177, !dbg !528 ; line:125 col:80
+  %.i2114 = fmul fast float %.i2111, %.i278, !dbg !528 ; line:125 col:80
+  %331 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !529 ; line:125 col:5
+  br label %"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit", !dbg !530 ; line:148 col:5
+
+"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit": ; preds = %"\01?BlinnPhong@@YA?AV?$vector@M$02@@V1@000UMaterial@@@Z.exit.i", %195
+  %.0.i0 = phi float [ 0.000000e+00, %195 ], [ %.i0112, %"\01?BlinnPhong@@YA?AV?$vector@M$02@@V1@000UMaterial@@@Z.exit.i" ]
+  %.0.i1 = phi float [ 0.000000e+00, %195 ], [ %.i1113, %"\01?BlinnPhong@@YA?AV?$vector@M$02@@V1@000UMaterial@@@Z.exit.i" ]
+  %.0.i2 = phi float [ 0.000000e+00, %195 ], [ %.i2114, %"\01?BlinnPhong@@YA?AV?$vector@M$02@@V1@000UMaterial@@@Z.exit.i" ]
+  %332 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !531 ; line:149 col:1
+  %.i0115 = fadd fast float %color.0.i0, %.0.i0, !dbg !532 ; line:176 col:19
+  %.i1116 = fadd fast float %color.0.i1, %.0.i1, !dbg !532 ; line:176 col:19
+  %.i2117 = fadd fast float %color.0.i2, %.0.i2, !dbg !532 ; line:176 col:19
+  %333 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !532 ; line:176 col:19
+  call void @llvm.dbg.value(metadata float %.i0115, i64 0, metadata !224, metadata !208), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %.i1116, i64 0, metadata !224, metadata !215), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %.i2117, i64 0, metadata !224, metadata !216), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
+  br label %335, !dbg !533 ; line:177 col:13
+
+; <label>:334                                     ; preds = %35
+  br label %335, !dbg !534 ; line:179 col:13
+
+; <label>:335                                     ; preds = %334, %"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit", %"\01?ComputeDirectionalLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@2@Z.exit"
+  %color.1.i0 = phi float [ %color.0.i0, %334 ], [ %.i0115, %"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit" ], [ %.i067, %"\01?ComputeDirectionalLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@2@Z.exit" ]
+  %color.1.i1 = phi float [ %color.0.i1, %334 ], [ %.i1116, %"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit" ], [ %.i168, %"\01?ComputeDirectionalLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@2@Z.exit" ]
+  %color.1.i2 = phi float [ %color.0.i2, %334 ], [ %.i2117, %"\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z.exit" ], [ %.i269, %"\01?ComputeDirectionalLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@2@Z.exit" ]
+  call void @llvm.dbg.value(metadata float %color.1.i0, i64 0, metadata !224, metadata !208), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %color.1.i1, i64 0, metadata !224, metadata !215), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %color.1.i2, i64 0, metadata !224, metadata !216), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
+  br label %336, !dbg !535 ; line:181 col:5
+
+; <label>:336                                     ; preds = %335
+  %337 = add nsw i32 %i.0, 1, !dbg !536 ; line:167 col:53
+  %338 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !536 ; line:167 col:53
+  call void @llvm.dbg.value(metadata i32 %337, i64 0, metadata !233, metadata !234), !dbg !232 ; var:"i" !DIExpression() func:"PS"
+  %339 = call %dx.types.CBufRet.i32 @dx.op.cbufferLoadLegacy.i32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 92), !dbg !254 ; line:167 col:41  ; CBufferLoadLegacy(handle,regIndex)
+  %340 = extractvalue %dx.types.CBufRet.i32 %339, 0, !dbg !254 ; line:167 col:41
+  %341 = icmp slt i32 %337, %340, !dbg !255 ; line:167 col:23
+  %342 = icmp ne i1 %341, false, !dbg !255 ; line:167 col:23
+  %343 = icmp ne i1 %342, false, !dbg !256 ; line:167 col:5
+  br i1 %343, label %35, label %._crit_edge, !dbg !256 ; line:167 col:5
+
+._crit_edge:                                      ; preds = %336
+  br label %344, !dbg !256 ; line:167 col:5
+
+; <label>:344                                     ; preds = %._crit_edge, %0
   %color.2.i0 = phi float [ %color.1.i0, %._crit_edge ], [ %.i0, %0 ]
   %color.2.i1 = phi float [ %color.1.i1, %._crit_edge ], [ %.i1, %0 ]
   %color.2.i2 = phi float [ %color.1.i2, %._crit_edge ], [ %.i2, %0 ]
-  call void @llvm.dbg.value(metadata float %color.2.i0, i64 0, metadata !220, metadata !204), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %color.2.i1, i64 0, metadata !220, metadata !211), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
-  call void @llvm.dbg.value(metadata float %color.2.i2, i64 0, metadata !220, metadata !212), !dbg !219 ; var:"color" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
-  %201 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !429 ; line:152 col:5
-  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 0, float %color.2.i0), !dbg !429 ; line:152 col:5  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 1, float %color.2.i1), !dbg !429 ; line:152 col:5  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 2, float %color.2.i2), !dbg !429 ; line:152 col:5  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 3, float 1.000000e+00), !dbg !429 ; line:152 col:5  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  ret void, !dbg !429 ; line:152 col:5
+  call void @llvm.dbg.value(metadata float %color.2.i0, i64 0, metadata !224, metadata !208), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 0, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %color.2.i1, i64 0, metadata !224, metadata !215), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 32, 32) func:"PS"
+  call void @llvm.dbg.value(metadata float %color.2.i2, i64 0, metadata !224, metadata !216), !dbg !223 ; var:"color" !DIExpression(DW_OP_bit_piece, 64, 32) func:"PS"
+  %345 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !537 ; line:182 col:5
+  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 0, float %color.2.i0), !dbg !537 ; line:182 col:5  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 1, float %color.2.i1), !dbg !537 ; line:182 col:5  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 2, float %color.2.i2), !dbg !537 ; line:182 col:5  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 3, float 1.000000e+00), !dbg !537 ; line:182 col:5  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  ret void, !dbg !537 ; line:182 col:5
 }
 
 ; Function Attrs: nounwind readnone
@@ -700,21 +987,21 @@ attributes #1 = { nounwind }
 attributes #2 = { nounwind readonly }
 
 !llvm.dbg.cu = !{!0}
-!llvm.module.flags = !{!130, !131}
-!llvm.ident = !{!132}
-!dx.source.contents = !{!133}
+!llvm.module.flags = !{!134, !135}
+!llvm.ident = !{!136}
+!dx.source.contents = !{!137}
 !dx.source.defines = !{!2}
-!dx.source.mainFileName = !{!134}
-!dx.source.args = !{!135}
-!dx.version = !{!136}
-!dx.valver = !{!137}
-!dx.shaderModel = !{!138}
-!dx.resources = !{!139}
-!dx.typeAnnotations = !{!143, !179}
-!dx.viewIdState = !{!182}
-!dx.entryPoints = !{!183}
+!dx.source.mainFileName = !{!138}
+!dx.source.args = !{!139}
+!dx.version = !{!140}
+!dx.valver = !{!141}
+!dx.shaderModel = !{!142}
+!dx.resources = !{!143}
+!dx.typeAnnotations = !{!147, !183}
+!dx.viewIdState = !{!186}
+!dx.entryPoints = !{!187}
 
-!0 = distinct !DICompileUnit(language: DW_LANG_C_plus_plus, file: !1, producer: "dxcoob 1.8.2502.11 (239921522)", isOptimized: false, runtimeVersion: 0, emissionKind: 1, enums: !2, retainedTypes: !3, subprograms: !16, globals: !71)
+!0 = distinct !DICompileUnit(language: DW_LANG_C_plus_plus, file: !1, producer: "dxcoob 1.8.2502.11 (239921522)", isOptimized: false, runtimeVersion: 0, emissionKind: 1, enums: !2, retainedTypes: !3, subprograms: !16, globals: !75)
 !1 = !DIFile(filename: "Assets\5CShaders\5CBasic.hlsl", directory: "")
 !2 = !{}
 !3 = !{!4}
@@ -730,8 +1017,8 @@ attributes #2 = { nounwind readonly }
 !13 = !DITemplateTypeParameter(name: "element", type: !8)
 !14 = !DITemplateValueParameter(name: "element_count", type: !15, value: i32 4)
 !15 = !DIBasicType(name: "int", size: 32, align: 32, encoding: DW_ATE_signed)
-!16 = !{!17, !41, !59, !62, !65, !68}
-!17 = !DISubprogram(name: "PS", scope: !1, file: !1, line: 132, type: !18, isLocal: false, isDefinition: true, scopeLine: 133, flags: DIFlagPrototyped, isOptimized: false, function: void ()* @PS)
+!16 = !{!17, !41, !59, !62, !65, !68, !69, !72}
+!17 = !DISubprogram(name: "PS", scope: !1, file: !1, line: 162, type: !18, isLocal: false, isDefinition: true, scopeLine: 163, flags: DIFlagPrototyped, isOptimized: false, function: void ()* @PS)
 !18 = !DISubroutineType(types: !19)
 !19 = !{!4, !20}
 !20 = !DICompositeType(tag: DW_TAG_structure_type, name: "VertexOut", file: !1, line: 60, size: 384, align: 32, elements: !21)
@@ -755,7 +1042,7 @@ attributes #2 = { nounwind readonly }
 !38 = !DIDerivedType(tag: DW_TAG_member, name: "y", scope: !35, file: !1, baseType: !8, size: 32, align: 32, offset: 32, flags: DIFlagPublic)
 !39 = !{!13, !40}
 !40 = !DITemplateValueParameter(name: "element_count", type: !15, value: i32 2)
-!41 = !DISubprogram(name: "ComputeDirectionalLight", linkageName: "\01?ComputeDirectionalLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@2@Z", scope: !1, file: !1, line: 98, type: !42, isLocal: false, isDefinition: true, scopeLine: 99, flags: DIFlagPrototyped, isOptimized: false)
+!41 = !DISubprogram(name: "ComputeDirectionalLight", linkageName: "\01?ComputeDirectionalLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@2@Z", scope: !1, file: !1, line: 128, type: !42, isLocal: false, isDefinition: true, scopeLine: 129, flags: DIFlagPrototyped, isOptimized: false)
 !42 = !DISubroutineType(types: !43)
 !43 = !{!24, !44, !54, !24, !24}
 !44 = !DICompositeType(tag: DW_TAG_structure_type, name: "Light", file: !1, line: 8, size: 512, align: 32, elements: !45)
@@ -773,374 +1060,482 @@ attributes #2 = { nounwind readonly }
 !56 = !DIDerivedType(tag: DW_TAG_member, name: "diffuseAlbedo", scope: !54, file: !1, line: 27, baseType: !4, size: 128, align: 32)
 !57 = !DIDerivedType(tag: DW_TAG_member, name: "fresnelR0", scope: !54, file: !1, line: 28, baseType: !24, size: 96, align: 32, offset: 128)
 !58 = !DIDerivedType(tag: DW_TAG_member, name: "roughness", scope: !54, file: !1, line: 29, baseType: !8, size: 32, align: 32, offset: 224)
-!59 = !DISubprogram(name: "BlinnPhong", linkageName: "\01?BlinnPhong@@YA?AV?$vector@M$02@@V1@000UMaterial@@@Z", scope: !1, file: !1, line: 84, type: !60, isLocal: false, isDefinition: true, scopeLine: 85, flags: DIFlagPrototyped, isOptimized: false)
+!59 = !DISubprogram(name: "BlinnPhong", linkageName: "\01?BlinnPhong@@YA?AV?$vector@M$02@@V1@000UMaterial@@@Z", scope: !1, file: !1, line: 114, type: !60, isLocal: false, isDefinition: true, scopeLine: 115, flags: DIFlagPrototyped, isOptimized: false)
 !60 = !DISubroutineType(types: !61)
 !61 = !{!24, !24, !24, !24, !24, !54}
 !62 = !DISubprogram(name: "SchlickFresnel", linkageName: "\01?SchlickFresnel@@YA?AV?$vector@M$02@@V1@00@Z", scope: !1, file: !1, line: 77, type: !63, isLocal: false, isDefinition: true, scopeLine: 78, flags: DIFlagPrototyped, isOptimized: false)
 !63 = !DISubroutineType(types: !64)
 !64 = !{!24, !24, !24, !24}
-!65 = !DISubprogram(name: "ComputePointLight", linkageName: "\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z", scope: !1, file: !1, line: 106, type: !66, isLocal: false, isDefinition: true, scopeLine: 107, flags: DIFlagPrototyped, isOptimized: false)
+!65 = !DISubprogram(name: "ToonDiffuse", linkageName: "\01?ToonDiffuse@@YA?AV?$vector@M$02@@V1@@Z", scope: !1, file: !1, line: 84, type: !66, isLocal: false, isDefinition: true, scopeLine: 85, flags: DIFlagPrototyped, isOptimized: false)
 !66 = !DISubroutineType(types: !67)
-!67 = !{!24, !44, !54, !24, !24, !24}
-!68 = !DISubprogram(name: "CalculateAttenuation", linkageName: "\01?CalculateAttenuation@@YAMMMM@Z", scope: !1, file: !1, line: 72, type: !69, isLocal: false, isDefinition: true, scopeLine: 73, flags: DIFlagPrototyped, isOptimized: false)
-!69 = !DISubroutineType(types: !70)
-!70 = !{!8, !8, !8, !8}
-!71 = !{!72, !101, !105}
-!72 = !DIGlobalVariable(name: "gObjectConstants", linkageName: "\01?gObjectConstants@@3U?$ConstantBuffer@UObjectConstants@@@@A", scope: !0, file: !1, line: 68, type: !73, isLocal: false, isDefinition: true)
-!73 = !DICompositeType(tag: DW_TAG_structure_type, name: "ConstantBuffer<ObjectConstants>", file: !1, line: 68, size: 32, align: 32, elements: !2, templateParams: !74)
-!74 = !{!75}
-!75 = !DITemplateTypeParameter(name: "T", type: !76)
-!76 = !DICompositeType(tag: DW_TAG_structure_type, name: "ObjectConstants", file: !1, line: 20, size: 512, align: 32, elements: !77)
-!77 = !{!78}
-!78 = !DIDerivedType(tag: DW_TAG_member, name: "world", scope: !76, file: !1, line: 22, baseType: !79, size: 512, align: 32)
-!79 = !DIDerivedType(tag: DW_TAG_typedef, name: "float4x4", file: !1, line: 68, baseType: !80)
-!80 = !DICompositeType(tag: DW_TAG_class_type, name: "matrix<float, 4, 4>", file: !1, line: 68, size: 512, align: 32, elements: !81, templateParams: !98)
-!81 = !{!82, !83, !84, !85, !86, !87, !88, !89, !90, !91, !92, !93, !94, !95, !96, !97}
-!82 = !DIDerivedType(tag: DW_TAG_member, name: "_11", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, flags: DIFlagPublic)
-!83 = !DIDerivedType(tag: DW_TAG_member, name: "_12", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 32, flags: DIFlagPublic)
-!84 = !DIDerivedType(tag: DW_TAG_member, name: "_13", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 64, flags: DIFlagPublic)
-!85 = !DIDerivedType(tag: DW_TAG_member, name: "_14", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 96, flags: DIFlagPublic)
-!86 = !DIDerivedType(tag: DW_TAG_member, name: "_21", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 128, flags: DIFlagPublic)
-!87 = !DIDerivedType(tag: DW_TAG_member, name: "_22", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 160, flags: DIFlagPublic)
-!88 = !DIDerivedType(tag: DW_TAG_member, name: "_23", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 192, flags: DIFlagPublic)
-!89 = !DIDerivedType(tag: DW_TAG_member, name: "_24", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 224, flags: DIFlagPublic)
-!90 = !DIDerivedType(tag: DW_TAG_member, name: "_31", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 256, flags: DIFlagPublic)
-!91 = !DIDerivedType(tag: DW_TAG_member, name: "_32", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 288, flags: DIFlagPublic)
-!92 = !DIDerivedType(tag: DW_TAG_member, name: "_33", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 320, flags: DIFlagPublic)
-!93 = !DIDerivedType(tag: DW_TAG_member, name: "_34", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 352, flags: DIFlagPublic)
-!94 = !DIDerivedType(tag: DW_TAG_member, name: "_41", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 384, flags: DIFlagPublic)
-!95 = !DIDerivedType(tag: DW_TAG_member, name: "_42", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 416, flags: DIFlagPublic)
-!96 = !DIDerivedType(tag: DW_TAG_member, name: "_43", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 448, flags: DIFlagPublic)
-!97 = !DIDerivedType(tag: DW_TAG_member, name: "_44", scope: !80, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 480, flags: DIFlagPublic)
-!98 = !{!13, !99, !100}
-!99 = !DITemplateValueParameter(name: "row_count", type: !15, value: i32 4)
-!100 = !DITemplateValueParameter(name: "col_count", type: !15, value: i32 4)
-!101 = !DIGlobalVariable(name: "gMaterial", linkageName: "\01?gMaterial@@3U?$ConstantBuffer@UMaterial@@@@A", scope: !0, file: !1, line: 69, type: !102, isLocal: false, isDefinition: true)
-!102 = !DICompositeType(tag: DW_TAG_structure_type, name: "ConstantBuffer<Material>", file: !1, line: 69, size: 32, align: 32, elements: !2, templateParams: !103)
-!103 = !{!104}
-!104 = !DITemplateTypeParameter(name: "T", type: !54)
-!105 = !DIGlobalVariable(name: "gFrameConstants", linkageName: "\01?gFrameConstants@@3U?$ConstantBuffer@UFrameConstants@@@@A", scope: !0, file: !1, line: 70, type: !106, isLocal: false, isDefinition: true)
-!106 = !DICompositeType(tag: DW_TAG_structure_type, name: "ConstantBuffer<FrameConstants>", file: !1, line: 70, size: 32, align: 32, elements: !2, templateParams: !107)
+!67 = !{!24, !24}
+!68 = !DISubprogram(name: "ToonSpecular", linkageName: "\01?ToonSpecular@@YA?AV?$vector@M$02@@V1@@Z", scope: !1, file: !1, line: 99, type: !66, isLocal: false, isDefinition: true, scopeLine: 100, flags: DIFlagPrototyped, isOptimized: false)
+!69 = !DISubprogram(name: "ComputePointLight", linkageName: "\01?ComputePointLight@@YA?AV?$vector@M$02@@ULight@@UMaterial@@V1@22@Z", scope: !1, file: !1, line: 136, type: !70, isLocal: false, isDefinition: true, scopeLine: 137, flags: DIFlagPrototyped, isOptimized: false)
+!70 = !DISubroutineType(types: !71)
+!71 = !{!24, !44, !54, !24, !24, !24}
+!72 = !DISubprogram(name: "CalculateAttenuation", linkageName: "\01?CalculateAttenuation@@YAMMMM@Z", scope: !1, file: !1, line: 72, type: !73, isLocal: false, isDefinition: true, scopeLine: 73, flags: DIFlagPrototyped, isOptimized: false)
+!73 = !DISubroutineType(types: !74)
+!74 = !{!8, !8, !8, !8}
+!75 = !{!76, !105, !109}
+!76 = !DIGlobalVariable(name: "gObjectConstants", linkageName: "\01?gObjectConstants@@3U?$ConstantBuffer@UObjectConstants@@@@A", scope: !0, file: !1, line: 68, type: !77, isLocal: false, isDefinition: true)
+!77 = !DICompositeType(tag: DW_TAG_structure_type, name: "ConstantBuffer<ObjectConstants>", file: !1, line: 68, size: 32, align: 32, elements: !2, templateParams: !78)
+!78 = !{!79}
+!79 = !DITemplateTypeParameter(name: "T", type: !80)
+!80 = !DICompositeType(tag: DW_TAG_structure_type, name: "ObjectConstants", file: !1, line: 20, size: 512, align: 32, elements: !81)
+!81 = !{!82}
+!82 = !DIDerivedType(tag: DW_TAG_member, name: "world", scope: !80, file: !1, line: 22, baseType: !83, size: 512, align: 32)
+!83 = !DIDerivedType(tag: DW_TAG_typedef, name: "float4x4", file: !1, line: 68, baseType: !84)
+!84 = !DICompositeType(tag: DW_TAG_class_type, name: "matrix<float, 4, 4>", file: !1, line: 68, size: 512, align: 32, elements: !85, templateParams: !102)
+!85 = !{!86, !87, !88, !89, !90, !91, !92, !93, !94, !95, !96, !97, !98, !99, !100, !101}
+!86 = !DIDerivedType(tag: DW_TAG_member, name: "_11", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, flags: DIFlagPublic)
+!87 = !DIDerivedType(tag: DW_TAG_member, name: "_12", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 32, flags: DIFlagPublic)
+!88 = !DIDerivedType(tag: DW_TAG_member, name: "_13", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 64, flags: DIFlagPublic)
+!89 = !DIDerivedType(tag: DW_TAG_member, name: "_14", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 96, flags: DIFlagPublic)
+!90 = !DIDerivedType(tag: DW_TAG_member, name: "_21", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 128, flags: DIFlagPublic)
+!91 = !DIDerivedType(tag: DW_TAG_member, name: "_22", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 160, flags: DIFlagPublic)
+!92 = !DIDerivedType(tag: DW_TAG_member, name: "_23", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 192, flags: DIFlagPublic)
+!93 = !DIDerivedType(tag: DW_TAG_member, name: "_24", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 224, flags: DIFlagPublic)
+!94 = !DIDerivedType(tag: DW_TAG_member, name: "_31", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 256, flags: DIFlagPublic)
+!95 = !DIDerivedType(tag: DW_TAG_member, name: "_32", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 288, flags: DIFlagPublic)
+!96 = !DIDerivedType(tag: DW_TAG_member, name: "_33", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 320, flags: DIFlagPublic)
+!97 = !DIDerivedType(tag: DW_TAG_member, name: "_34", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 352, flags: DIFlagPublic)
+!98 = !DIDerivedType(tag: DW_TAG_member, name: "_41", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 384, flags: DIFlagPublic)
+!99 = !DIDerivedType(tag: DW_TAG_member, name: "_42", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 416, flags: DIFlagPublic)
+!100 = !DIDerivedType(tag: DW_TAG_member, name: "_43", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 448, flags: DIFlagPublic)
+!101 = !DIDerivedType(tag: DW_TAG_member, name: "_44", scope: !84, file: !1, line: 68, baseType: !8, size: 32, align: 32, offset: 480, flags: DIFlagPublic)
+!102 = !{!13, !103, !104}
+!103 = !DITemplateValueParameter(name: "row_count", type: !15, value: i32 4)
+!104 = !DITemplateValueParameter(name: "col_count", type: !15, value: i32 4)
+!105 = !DIGlobalVariable(name: "gMaterial", linkageName: "\01?gMaterial@@3U?$ConstantBuffer@UMaterial@@@@A", scope: !0, file: !1, line: 69, type: !106, isLocal: false, isDefinition: true)
+!106 = !DICompositeType(tag: DW_TAG_structure_type, name: "ConstantBuffer<Material>", file: !1, line: 69, size: 32, align: 32, elements: !2, templateParams: !107)
 !107 = !{!108}
-!108 = !DITemplateTypeParameter(name: "T", type: !109)
-!109 = !DICompositeType(tag: DW_TAG_structure_type, name: "FrameConstants", file: !1, line: 32, size: 11808, align: 32, elements: !110)
-!110 = !{!111, !112, !113, !114, !115, !116, !117, !118, !119, !120, !121, !122, !123, !124, !125, !129}
-!111 = !DIDerivedType(tag: DW_TAG_member, name: "view", scope: !109, file: !1, line: 34, baseType: !79, size: 512, align: 32)
-!112 = !DIDerivedType(tag: DW_TAG_member, name: "invView", scope: !109, file: !1, line: 35, baseType: !79, size: 512, align: 32, offset: 512)
-!113 = !DIDerivedType(tag: DW_TAG_member, name: "proj", scope: !109, file: !1, line: 36, baseType: !79, size: 512, align: 32, offset: 1024)
-!114 = !DIDerivedType(tag: DW_TAG_member, name: "invProj", scope: !109, file: !1, line: 37, baseType: !79, size: 512, align: 32, offset: 1536)
-!115 = !DIDerivedType(tag: DW_TAG_member, name: "viewProj", scope: !109, file: !1, line: 38, baseType: !79, size: 512, align: 32, offset: 2048)
-!116 = !DIDerivedType(tag: DW_TAG_member, name: "invViewProj", scope: !109, file: !1, line: 39, baseType: !79, size: 512, align: 32, offset: 2560)
-!117 = !DIDerivedType(tag: DW_TAG_member, name: "viewPos", scope: !109, file: !1, line: 40, baseType: !4, size: 128, align: 32, offset: 3072)
-!118 = !DIDerivedType(tag: DW_TAG_member, name: "renderTargetSize", scope: !109, file: !1, line: 41, baseType: !34, size: 64, align: 32, offset: 3200)
-!119 = !DIDerivedType(tag: DW_TAG_member, name: "invRenderTargetSize", scope: !109, file: !1, line: 42, baseType: !34, size: 64, align: 32, offset: 3264)
-!120 = !DIDerivedType(tag: DW_TAG_member, name: "nearZ", scope: !109, file: !1, line: 43, baseType: !8, size: 32, align: 32, offset: 3328)
-!121 = !DIDerivedType(tag: DW_TAG_member, name: "farZ", scope: !109, file: !1, line: 44, baseType: !8, size: 32, align: 32, offset: 3360)
-!122 = !DIDerivedType(tag: DW_TAG_member, name: "totalTime", scope: !109, file: !1, line: 45, baseType: !8, size: 32, align: 32, offset: 3392)
-!123 = !DIDerivedType(tag: DW_TAG_member, name: "deltaTime", scope: !109, file: !1, line: 46, baseType: !8, size: 32, align: 32, offset: 3424)
-!124 = !DIDerivedType(tag: DW_TAG_member, name: "ambientLight", scope: !109, file: !1, line: 47, baseType: !4, size: 128, align: 32, offset: 3456)
-!125 = !DIDerivedType(tag: DW_TAG_member, name: "lights", scope: !109, file: !1, line: 48, baseType: !126, size: 8192, align: 32, offset: 3584)
-!126 = !DICompositeType(tag: DW_TAG_array_type, baseType: !44, size: 8192, align: 32, elements: !127)
-!127 = !{!128}
-!128 = !DISubrange(count: 16)
-!129 = !DIDerivedType(tag: DW_TAG_member, name: "numLights", scope: !109, file: !1, line: 49, baseType: !15, size: 32, align: 32, offset: 11776)
-!130 = !{i32 2, !"Dwarf Version", i32 4}
-!131 = !{i32 2, !"Debug Info Version", i32 3}
-!132 = !{!"dxcoob 1.8.2502.11 (239921522)"}
-!133 = !{!"Assets\5CShaders\5CBasic.hlsl", !"#pragma pack_matrix(row_major)\0D\0A\0D\0A#define MAX_LIGHTS 16\0D\0A\0D\0A#define LIGHT_TYPE_DIRECTIONAL 0\0D\0A#define LIGHT_TYPE_POINT 1\0D\0A\0D\0Astruct Light\0D\0A{\0D\0A    int type;\0D\0A    float3 pad;\0D\0A    float3 strength;\0D\0A    float falloffStart;\0D\0A    float3 direction;\0D\0A    float falloffEnd;\0D\0A    float3 position;\0D\0A    float spotlightPower;\0D\0A};\0D\0A\0D\0Astruct ObjectConstants\0D\0A{\0D\0A    float4x4 world;\0D\0A};\0D\0A\0D\0Astruct Material\0D\0A{\0D\0A    float4 diffuseAlbedo;\0D\0A    float3 fresnelR0;\0D\0A    float roughness;\0D\0A};\0D\0A\0D\0Astruct FrameConstants\0D\0A{\0D\0A    float4x4 view;\0D\0A    float4x4 invView;\0D\0A    float4x4 proj;\0D\0A    float4x4 invProj;\0D\0A    float4x4 viewProj;\0D\0A    float4x4 invViewProj;\0D\0A    float4 viewPos;\0D\0A    float2 renderTargetSize;\0D\0A    float2 invRenderTargetSize;\0D\0A    float nearZ;\0D\0A    float farZ;\0D\0A    float totalTime;\0D\0A    float deltaTime;\0D\0A    float4 ambientLight;\0D\0A    Light lights[MAX_LIGHTS];\0D\0A    int numLights;\0D\0A};\0D\0A\0D\0A\0D\0Astruct VertexIn\0D\0A{\0D\0A    float3 pos : POSITION;\0D\0A    float3 normal : NORMAL;\0D\0A    float2 uv : UV;\0D\0A};\0D\0A\0D\0Astruct VertexOut\0D\0A{\0D\0A    float4 posH : SV_POSITION;\0D\0A    float3 posWorld : TEXCOORD0;\0D\0A    float3 normal : TEXCOORD1;\0D\0A    float2 uv : TEXCOORD2;\0D\0A};\0D\0A\0D\0AConstantBuffer<ObjectConstants> gObjectConstants : register(b0);\0D\0AConstantBuffer<Material> gMaterial : register(b1);\0D\0AConstantBuffer<FrameConstants> gFrameConstants : register(b2);\0D\0A\0D\0Afloat CalculateAttenuation(float distance, float falloffStart, float falloffEnd)\0D\0A{\0D\0A    return saturate((falloffEnd - distance) / (falloffEnd - falloffStart));\0D\0A}\0D\0A\0D\0Afloat3 SchlickFresnel(float3 r0, float3 normal, float3 lightDir)\0D\0A{\0D\0A    float cosTheta = saturate(dot(normal, lightDir));\0D\0A    float t = 1.0f - cosTheta;\0D\0A    return r0 + (1.0f - r0) * (t * t * t * t * t);\0D\0A}\0D\0A\0D\0Afloat3 BlinnPhong(float3 lightStrength, float3 lightDir, float3 normal, float3 toEye, Material mat)\0D\0A{\0D\0A    const float m = (1.0f - mat.roughness) * 256.0f;\0D\0A    float3 halfVec = normalize(toEye + lightDir);\0D\0A    float cosH = saturate(dot(normal, halfVec));\0D\0A\0D\0A    float roughnessFactor = (m + 8.0f) / 8.0f * pow(cosH, m);\0D\0A    float3 fresnelFactor = SchlickFresnel(mat.fresnelR0, normal, lightDir);\0D\0A    float3 specularAlbedo = roughnessFactor * fresnelFactor;\0D\0A    specularAlbedo = specularAlbedo / (specularAlbedo + 1.0f);\0D\0A\0D\0A    return (mat.diffuseAlbedo.rgb + specularAlbedo) * lightStrength;\0D\0A}\0D\0A\0D\0Afloat3 ComputeDirectionalLight(Light light, Material material, float3 normal, float3 toEye)\0D\0A{\0D\0A    float3 lightDir = -light.direction;\0D\0A    float cosTheta = saturate(dot(normal, lightDir));\0D\0A    float3 lightStrength = cosTheta * light.strength;\0D\0A    return BlinnPhong(lightStrength, lightDir, normal, toEye, material);\0D\0A}\0D\0A\0D\0Afloat3 ComputePointLight(Light light, Material material, float3 pos, float3 normal, float3 toEye)\0D\0A{\0D\0A    float3 lightVec = light.position - pos;\0D\0A    float distance = length(lightVec);\0D\0A\0D\0A    if (distance > light.falloffEnd)\0D\0A        return 0.0f;\0D\0A\0D\0A    float attenuation = CalculateAttenuation(distance, light.falloffStart, light.falloffEnd);\0D\0A    float3 lightDir = normalize(lightVec);\0D\0A    float cosTheta = saturate(dot(normal, lightDir));\0D\0A    float3 lightStrength = cosTheta * attenuation * light.strength;\0D\0A    return BlinnPhong(lightStrength, lightDir, normal, toEye, material);\0D\0A}\0D\0A\0D\0AVertexOut VS(VertexIn vin)\0D\0A{\0D\0A    VertexOut vout;\0D\0A    float4 posWorld = mul(float4(vin.pos, 1.0f), gObjectConstants.world);\0D\0A    vout.posH = mul(posWorld, gFrameConstants.viewProj);\0D\0A    vout.posWorld = posWorld.xyz;\0D\0A    vout.normal = mul(vin.normal, (float3x3) gObjectConstants.world);\0D\0A    vout.uv = vin.uv;\0D\0A    return vout;\0D\0A}\0D\0A\0D\0Afloat4 PS(VertexOut vout) : SV_TARGET\0D\0A{\0D\0A    float3 color = gFrameConstants.ambientLight.xyz * gMaterial.diffuseAlbedo.xyz;\0D\0A    float3 normal = normalize(vout.normal);\0D\0A    float3 toEye = gFrameConstants.viewPos.xyz - vout.posWorld;\0D\0A    for (int i = 0; i < gFrameConstants.numLights; i++)\0D\0A    {\0D\0A        Light light = gFrameConstants.lights[i];\0D\0A        switch (gFrameConstants.lights[i].type) \0D\0A        {\0D\0A        case LIGHT_TYPE_DIRECTIONAL:\0D\0A            color += ComputeDirectionalLight(light, gMaterial, normal, toEye);\0D\0A            break;\0D\0A        case LIGHT_TYPE_POINT:\0D\0A            color += ComputePointLight(light, gMaterial, vout.posWorld, normal, toEye);\0D\0A            break;\0D\0A        default:\0D\0A            break;\0D\0A        }\0D\0A    }\0D\0A    return float4(color, 1.0f);\0D\0A   //  return float4(0.0f, vout.uv.y, 0.0f, 1.0f);\0D\0A}\0D\0A"}
-!134 = !{!"Assets\5CShaders\5CBasic.hlsl"}
-!135 = !{!"-E", !"PS", !"-T", !"ps_6_0", !"/Od", !"/Zi", !"/Fo", !"Assets\5CShaders\5CBasic_ps.cso", !"-Qembed_debug"}
-!136 = !{i32 1, i32 0}
-!137 = !{i32 1, i32 8}
-!138 = !{!"ps", i32 6, i32 0}
-!139 = !{null, null, !140, null}
-!140 = !{!141, !142}
-!141 = !{i32 0, %gMaterial* undef, !"gMaterial", i32 0, i32 1, i32 1, i32 32, null}
-!142 = !{i32 1, %hostlayout.gFrameConstants* undef, !"gFrameConstants", i32 0, i32 2, i32 1, i32 1476, null}
-!143 = !{i32 0, %struct.Material undef, !144, %struct.Light undef, !148, %gMaterial undef, !157, %hostlayout.struct.FrameConstants undef, !159, %hostlayout.gFrameConstants undef, !177}
-!144 = !{i32 32, !145, !146, !147}
-!145 = !{i32 6, !"diffuseAlbedo", i32 3, i32 0, i32 7, i32 9}
-!146 = !{i32 6, !"fresnelR0", i32 3, i32 16, i32 7, i32 9}
-!147 = !{i32 6, !"roughness", i32 3, i32 28, i32 7, i32 9}
-!148 = !{i32 64, !149, !150, !151, !152, !153, !154, !155, !156}
-!149 = !{i32 6, !"type", i32 3, i32 0, i32 7, i32 4}
-!150 = !{i32 6, !"pad", i32 3, i32 4, i32 7, i32 9}
-!151 = !{i32 6, !"strength", i32 3, i32 16, i32 7, i32 9}
-!152 = !{i32 6, !"falloffStart", i32 3, i32 28, i32 7, i32 9}
-!153 = !{i32 6, !"direction", i32 3, i32 32, i32 7, i32 9}
-!154 = !{i32 6, !"falloffEnd", i32 3, i32 44, i32 7, i32 9}
-!155 = !{i32 6, !"position", i32 3, i32 48, i32 7, i32 9}
-!156 = !{i32 6, !"spotlightPower", i32 3, i32 60, i32 7, i32 9}
-!157 = !{i32 32, !158}
-!158 = !{i32 6, !"gMaterial", i32 3, i32 0}
-!159 = !{i32 1476, !160, !162, !163, !164, !165, !166, !167, !168, !169, !170, !171, !172, !173, !174, !175, !176}
-!160 = !{i32 6, !"view", i32 2, !161, i32 3, i32 0, i32 7, i32 9}
-!161 = !{i32 4, i32 4, i32 1}
-!162 = !{i32 6, !"invView", i32 2, !161, i32 3, i32 64, i32 7, i32 9}
-!163 = !{i32 6, !"proj", i32 2, !161, i32 3, i32 128, i32 7, i32 9}
-!164 = !{i32 6, !"invProj", i32 2, !161, i32 3, i32 192, i32 7, i32 9}
-!165 = !{i32 6, !"viewProj", i32 2, !161, i32 3, i32 256, i32 7, i32 9}
-!166 = !{i32 6, !"invViewProj", i32 2, !161, i32 3, i32 320, i32 7, i32 9}
-!167 = !{i32 6, !"viewPos", i32 3, i32 384, i32 7, i32 9}
-!168 = !{i32 6, !"renderTargetSize", i32 3, i32 400, i32 7, i32 9}
-!169 = !{i32 6, !"invRenderTargetSize", i32 3, i32 408, i32 7, i32 9}
-!170 = !{i32 6, !"nearZ", i32 3, i32 416, i32 7, i32 9}
-!171 = !{i32 6, !"farZ", i32 3, i32 420, i32 7, i32 9}
-!172 = !{i32 6, !"totalTime", i32 3, i32 424, i32 7, i32 9}
-!173 = !{i32 6, !"deltaTime", i32 3, i32 428, i32 7, i32 9}
-!174 = !{i32 6, !"ambientLight", i32 3, i32 432, i32 7, i32 9}
-!175 = !{i32 6, !"lights", i32 3, i32 448}
-!176 = !{i32 6, !"numLights", i32 3, i32 1472, i32 7, i32 4}
-!177 = !{i32 1476, !178}
-!178 = !{i32 6, !"gFrameConstants", i32 3, i32 0}
-!179 = !{i32 1, void ()* @PS, !180}
-!180 = !{!181}
-!181 = !{i32 0, !2, !2}
-!182 = !{[16 x i32] [i32 14, i32 4, i32 0, i32 0, i32 0, i32 0, i32 7, i32 7, i32 7, i32 0, i32 7, i32 7, i32 7, i32 0, i32 0, i32 0]}
-!183 = !{void ()* @PS, !"PS", !184, !139, !197}
-!184 = !{!185, !194, null}
-!185 = !{!186, !188, !190, !192}
-!186 = !{i32 0, !"SV_Position", i8 9, i8 3, !187, i8 4, i32 1, i8 4, i32 0, i8 0, null}
-!187 = !{i32 0}
-!188 = !{i32 1, !"TEXCOORD", i8 9, i8 0, !187, i8 2, i32 1, i8 3, i32 1, i8 0, !189}
-!189 = !{i32 3, i32 7}
-!190 = !{i32 2, !"TEXCOORD", i8 9, i8 0, !191, i8 2, i32 1, i8 3, i32 2, i8 0, !189}
-!191 = !{i32 1}
-!192 = !{i32 3, !"TEXCOORD", i8 9, i8 0, !193, i8 2, i32 1, i8 2, i32 3, i8 0, null}
-!193 = !{i32 2}
-!194 = !{!195}
-!195 = !{i32 0, !"SV_Target", i8 9, i8 16, !187, i8 0, i32 1, i8 4, i32 0, i8 0, !196}
-!196 = !{i32 3, i32 15}
-!197 = !{i32 0, i64 1}
-!198 = !DILocation(line: 132, column: 21, scope: !17)
-!199 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "vout", arg: 1, scope: !17, file: !1, line: 132, type: !20)
-!200 = !DIExpression(DW_OP_bit_piece, 224, 32)
-!201 = !DIExpression(DW_OP_bit_piece, 256, 32)
-!202 = !DIExpression(DW_OP_bit_piece, 288, 32)
-!203 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "pos", arg: 3, scope: !65, file: !1, line: 106, type: !24)
-!204 = !DIExpression(DW_OP_bit_piece, 0, 32)
-!205 = !DILocation(line: 106, column: 65, scope: !65, inlinedAt: !206)
-!206 = distinct !DILocation(line: 146, column: 22, scope: !207)
-!207 = distinct !DILexicalBlock(scope: !208, file: !1, line: 141, column: 9)
-!208 = distinct !DILexicalBlock(scope: !209, file: !1, line: 138, column: 5)
-!209 = distinct !DILexicalBlock(scope: !210, file: !1, line: 137, column: 5)
-!210 = distinct !DILexicalBlock(scope: !17, file: !1, line: 137, column: 5)
-!211 = !DIExpression(DW_OP_bit_piece, 32, 32)
-!212 = !DIExpression(DW_OP_bit_piece, 64, 32)
-!213 = !DIExpression(DW_OP_bit_piece, 128, 32)
-!214 = !DIExpression(DW_OP_bit_piece, 160, 32)
-!215 = !DIExpression(DW_OP_bit_piece, 192, 32)
-!216 = !DILocation(line: 134, column: 20, scope: !17)
-!217 = !DILocation(line: 134, column: 55, scope: !17)
-!218 = !DILocation(line: 134, column: 53, scope: !17)
-!219 = !DILocation(line: 134, column: 12, scope: !17)
-!220 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "color", scope: !17, file: !1, line: 134, type: !24)
-!221 = !DILocation(line: 135, column: 21, scope: !17)
-!222 = !DILocation(line: 135, column: 12, scope: !17)
-!223 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "normal", scope: !17, file: !1, line: 135, type: !24)
-!224 = !DILocation(line: 136, column: 20, scope: !17)
-!225 = !DILocation(line: 136, column: 48, scope: !17)
-!226 = !DILocation(line: 136, column: 12, scope: !17)
-!227 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "toEye", scope: !17, file: !1, line: 136, type: !24)
-!228 = !DILocation(line: 137, column: 14, scope: !210)
-!229 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "i", scope: !210, file: !1, line: 137, type: !15)
-!230 = !DIExpression()
-!231 = !DILocation(line: 137, column: 41, scope: !209)
-!232 = !DILocation(line: 137, column: 23, scope: !209)
-!233 = !DILocation(line: 137, column: 5, scope: !210)
-!234 = !DILocation(line: 139, column: 23, scope: !208)
-!235 = !DILocation(line: 140, column: 43, scope: !208)
-!236 = !DILocation(line: 140, column: 9, scope: !208)
-!237 = !DILocation(line: 143, column: 53, scope: !207)
-!238 = !DILocation(line: 143, column: 22, scope: !207)
-!239 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "toEye", arg: 4, scope: !41, file: !1, line: 98, type: !24)
-!240 = !DILocation(line: 98, column: 86, scope: !41, inlinedAt: !241)
-!241 = distinct !DILocation(line: 143, column: 22, scope: !207)
-!242 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "normal", arg: 3, scope: !41, file: !1, line: 98, type: !24)
-!243 = !DILocation(line: 98, column: 71, scope: !41, inlinedAt: !241)
-!244 = !DILocation(line: 100, column: 30, scope: !41, inlinedAt: !241)
-!245 = !DILocation(line: 100, column: 23, scope: !41, inlinedAt: !241)
-!246 = !DILocation(line: 100, column: 12, scope: !41, inlinedAt: !241)
-!247 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "lightDir", scope: !41, file: !1, line: 100, type: !24)
-!248 = !DILocation(line: 101, column: 31, scope: !41, inlinedAt: !241)
-!249 = !DILocation(line: 101, column: 22, scope: !41, inlinedAt: !241)
-!250 = !DILocation(line: 101, column: 11, scope: !41, inlinedAt: !241)
-!251 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "cosTheta", scope: !41, file: !1, line: 101, type: !8)
-!252 = !DILocation(line: 102, column: 45, scope: !41, inlinedAt: !241)
-!253 = !DILocation(line: 102, column: 37, scope: !41, inlinedAt: !241)
-!254 = !DILocation(line: 102, column: 12, scope: !41, inlinedAt: !241)
-!255 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "lightStrength", scope: !41, file: !1, line: 102, type: !24)
-!256 = !DILocation(line: 103, column: 12, scope: !41, inlinedAt: !241)
-!257 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "toEye", arg: 4, scope: !59, file: !1, line: 84, type: !24)
-!258 = !DILocation(line: 84, column: 80, scope: !59, inlinedAt: !259)
-!259 = distinct !DILocation(line: 103, column: 12, scope: !41, inlinedAt: !241)
-!260 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "normal", arg: 3, scope: !59, file: !1, line: 84, type: !24)
-!261 = !DILocation(line: 84, column: 65, scope: !59, inlinedAt: !259)
-!262 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "lightDir", arg: 2, scope: !59, file: !1, line: 84, type: !24)
-!263 = !DILocation(line: 84, column: 48, scope: !59, inlinedAt: !259)
-!264 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "lightStrength", arg: 1, scope: !59, file: !1, line: 84, type: !24)
-!265 = !DILocation(line: 84, column: 26, scope: !59, inlinedAt: !259)
-!266 = !DILocation(line: 86, column: 33, scope: !59, inlinedAt: !259)
-!267 = !DILocation(line: 86, column: 27, scope: !59, inlinedAt: !259)
-!268 = !DILocation(line: 86, column: 44, scope: !59, inlinedAt: !259)
-!269 = !DILocation(line: 86, column: 17, scope: !59, inlinedAt: !259)
-!270 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "m", scope: !59, file: !1, line: 86, type: !271)
-!271 = !DIDerivedType(tag: DW_TAG_const_type, baseType: !8)
-!272 = !DILocation(line: 87, column: 38, scope: !59, inlinedAt: !259)
-!273 = !DILocation(line: 87, column: 22, scope: !59, inlinedAt: !259)
-!274 = !DILocation(line: 87, column: 12, scope: !59, inlinedAt: !259)
-!275 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "halfVec", scope: !59, file: !1, line: 87, type: !24)
-!276 = !DILocation(line: 88, column: 27, scope: !59, inlinedAt: !259)
-!277 = !DILocation(line: 88, column: 18, scope: !59, inlinedAt: !259)
-!278 = !DILocation(line: 88, column: 11, scope: !59, inlinedAt: !259)
-!279 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "cosH", scope: !59, file: !1, line: 88, type: !8)
-!280 = !DILocation(line: 90, column: 32, scope: !59, inlinedAt: !259)
-!281 = !DILocation(line: 90, column: 40, scope: !59, inlinedAt: !259)
-!282 = !DILocation(line: 90, column: 49, scope: !59, inlinedAt: !259)
-!283 = !DILocation(line: 90, column: 47, scope: !59, inlinedAt: !259)
-!284 = !DILocation(line: 90, column: 11, scope: !59, inlinedAt: !259)
-!285 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "roughnessFactor", scope: !59, file: !1, line: 90, type: !8)
-!286 = !DILocation(line: 91, column: 47, scope: !59, inlinedAt: !259)
-!287 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "r0", arg: 1, scope: !62, file: !1, line: 77, type: !24)
-!288 = !DILocation(line: 77, column: 30, scope: !62, inlinedAt: !289)
-!289 = distinct !DILocation(line: 91, column: 28, scope: !59, inlinedAt: !259)
-!290 = !DILocation(line: 91, column: 28, scope: !59, inlinedAt: !259)
-!291 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "lightDir", arg: 3, scope: !62, file: !1, line: 77, type: !24)
-!292 = !DILocation(line: 77, column: 56, scope: !62, inlinedAt: !289)
-!293 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "normal", arg: 2, scope: !62, file: !1, line: 77, type: !24)
-!294 = !DILocation(line: 77, column: 41, scope: !62, inlinedAt: !289)
-!295 = !DILocation(line: 79, column: 31, scope: !62, inlinedAt: !289)
-!296 = !DILocation(line: 79, column: 22, scope: !62, inlinedAt: !289)
-!297 = !DILocation(line: 79, column: 11, scope: !62, inlinedAt: !289)
-!298 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "cosTheta", scope: !62, file: !1, line: 79, type: !8)
-!299 = !DILocation(line: 80, column: 20, scope: !62, inlinedAt: !289)
-!300 = !DILocation(line: 80, column: 11, scope: !62, inlinedAt: !289)
-!301 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "t", scope: !62, file: !1, line: 80, type: !8)
-!302 = !DILocation(line: 81, column: 23, scope: !62, inlinedAt: !289)
-!303 = !DILocation(line: 81, column: 34, scope: !62, inlinedAt: !289)
-!304 = !DILocation(line: 81, column: 38, scope: !62, inlinedAt: !289)
-!305 = !DILocation(line: 81, column: 42, scope: !62, inlinedAt: !289)
-!306 = !DILocation(line: 81, column: 46, scope: !62, inlinedAt: !289)
-!307 = !DILocation(line: 81, column: 29, scope: !62, inlinedAt: !289)
-!308 = !DILocation(line: 81, column: 15, scope: !62, inlinedAt: !289)
-!309 = !DILocation(line: 81, column: 5, scope: !62, inlinedAt: !289)
-!310 = !DILocation(line: 91, column: 12, scope: !59, inlinedAt: !259)
-!311 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "fresnelFactor", scope: !59, file: !1, line: 91, type: !24)
-!312 = !DILocation(line: 92, column: 45, scope: !59, inlinedAt: !259)
-!313 = !DILocation(line: 92, column: 12, scope: !59, inlinedAt: !259)
-!314 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "specularAlbedo", scope: !59, file: !1, line: 92, type: !24)
-!315 = !DILocation(line: 93, column: 55, scope: !59, inlinedAt: !259)
-!316 = !DILocation(line: 93, column: 37, scope: !59, inlinedAt: !259)
-!317 = !DILocation(line: 93, column: 20, scope: !59, inlinedAt: !259)
-!318 = !DILocation(line: 95, column: 13, scope: !59, inlinedAt: !259)
-!319 = !DILocation(line: 95, column: 35, scope: !59, inlinedAt: !259)
-!320 = !DILocation(line: 95, column: 53, scope: !59, inlinedAt: !259)
-!321 = !DILocation(line: 95, column: 5, scope: !59, inlinedAt: !259)
-!322 = !DILocation(line: 103, column: 5, scope: !41, inlinedAt: !241)
-!323 = !DILocation(line: 143, column: 19, scope: !207)
-!324 = !DILocation(line: 144, column: 13, scope: !207)
-!325 = !DILocation(line: 146, column: 47, scope: !207)
-!326 = !DILocation(line: 146, column: 22, scope: !207)
-!327 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "toEye", arg: 5, scope: !65, file: !1, line: 106, type: !24)
-!328 = !DILocation(line: 106, column: 92, scope: !65, inlinedAt: !206)
-!329 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "normal", arg: 4, scope: !65, file: !1, line: 106, type: !24)
-!330 = !DILocation(line: 106, column: 77, scope: !65, inlinedAt: !206)
-!331 = !DILocation(line: 108, column: 29, scope: !65, inlinedAt: !206)
-!332 = !DILocation(line: 108, column: 38, scope: !65, inlinedAt: !206)
-!333 = !DILocation(line: 108, column: 12, scope: !65, inlinedAt: !206)
-!334 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "lightVec", scope: !65, file: !1, line: 108, type: !24)
-!335 = !DILocation(line: 109, column: 22, scope: !65, inlinedAt: !206)
-!336 = !DILocation(line: 109, column: 11, scope: !65, inlinedAt: !206)
-!337 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "distance", scope: !65, file: !1, line: 109, type: !8)
-!338 = !DILocation(line: 111, column: 26, scope: !339, inlinedAt: !206)
-!339 = distinct !DILexicalBlock(scope: !65, file: !1, line: 111, column: 9)
-!340 = !DILocation(line: 111, column: 18, scope: !339, inlinedAt: !206)
-!341 = !DILocation(line: 111, column: 9, scope: !65, inlinedAt: !206)
-!342 = !DILocation(line: 112, column: 9, scope: !339, inlinedAt: !206)
-!343 = !DILocation(line: 114, column: 82, scope: !65, inlinedAt: !206)
-!344 = !DILocation(line: 114, column: 62, scope: !65, inlinedAt: !206)
-!345 = !DILocation(line: 114, column: 25, scope: !65, inlinedAt: !206)
-!346 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "falloffEnd", arg: 3, scope: !68, file: !1, line: 72, type: !8)
-!347 = !DILocation(line: 72, column: 70, scope: !68, inlinedAt: !348)
-!348 = distinct !DILocation(line: 114, column: 25, scope: !65, inlinedAt: !206)
-!349 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "falloffStart", arg: 2, scope: !68, file: !1, line: 72, type: !8)
-!350 = !DILocation(line: 72, column: 50, scope: !68, inlinedAt: !348)
-!351 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "distance", arg: 1, scope: !68, file: !1, line: 72, type: !8)
-!352 = !DILocation(line: 72, column: 34, scope: !68, inlinedAt: !348)
-!353 = !DILocation(line: 74, column: 33, scope: !68, inlinedAt: !348)
-!354 = !DILocation(line: 74, column: 59, scope: !68, inlinedAt: !348)
-!355 = !DILocation(line: 74, column: 45, scope: !68, inlinedAt: !348)
-!356 = !DILocation(line: 74, column: 12, scope: !68, inlinedAt: !348)
-!357 = !DILocation(line: 74, column: 5, scope: !68, inlinedAt: !348)
-!358 = !DILocation(line: 114, column: 11, scope: !65, inlinedAt: !206)
-!359 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "attenuation", scope: !65, file: !1, line: 114, type: !8)
-!360 = !DILocation(line: 115, column: 23, scope: !65, inlinedAt: !206)
-!361 = !DILocation(line: 115, column: 12, scope: !65, inlinedAt: !206)
-!362 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "lightDir", scope: !65, file: !1, line: 115, type: !24)
-!363 = !DILocation(line: 116, column: 31, scope: !65, inlinedAt: !206)
-!364 = !DILocation(line: 116, column: 22, scope: !65, inlinedAt: !206)
-!365 = !DILocation(line: 116, column: 11, scope: !65, inlinedAt: !206)
-!366 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "cosTheta", scope: !65, file: !1, line: 116, type: !8)
-!367 = !DILocation(line: 117, column: 37, scope: !65, inlinedAt: !206)
-!368 = !DILocation(line: 117, column: 59, scope: !65, inlinedAt: !206)
-!369 = !DILocation(line: 117, column: 51, scope: !65, inlinedAt: !206)
-!370 = !DILocation(line: 117, column: 12, scope: !65, inlinedAt: !206)
-!371 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "lightStrength", scope: !65, file: !1, line: 117, type: !24)
-!372 = !DILocation(line: 118, column: 12, scope: !65, inlinedAt: !206)
-!373 = !DILocation(line: 84, column: 80, scope: !59, inlinedAt: !374)
-!374 = distinct !DILocation(line: 118, column: 12, scope: !65, inlinedAt: !206)
-!375 = !DILocation(line: 84, column: 65, scope: !59, inlinedAt: !374)
-!376 = !DILocation(line: 84, column: 48, scope: !59, inlinedAt: !374)
-!377 = !DILocation(line: 84, column: 26, scope: !59, inlinedAt: !374)
-!378 = !DILocation(line: 86, column: 33, scope: !59, inlinedAt: !374)
-!379 = !DILocation(line: 86, column: 27, scope: !59, inlinedAt: !374)
-!380 = !DILocation(line: 86, column: 44, scope: !59, inlinedAt: !374)
-!381 = !DILocation(line: 86, column: 17, scope: !59, inlinedAt: !374)
-!382 = !DILocation(line: 87, column: 38, scope: !59, inlinedAt: !374)
-!383 = !DILocation(line: 87, column: 22, scope: !59, inlinedAt: !374)
-!384 = !DILocation(line: 87, column: 12, scope: !59, inlinedAt: !374)
-!385 = !DILocation(line: 88, column: 27, scope: !59, inlinedAt: !374)
-!386 = !DILocation(line: 88, column: 18, scope: !59, inlinedAt: !374)
-!387 = !DILocation(line: 88, column: 11, scope: !59, inlinedAt: !374)
-!388 = !DILocation(line: 90, column: 32, scope: !59, inlinedAt: !374)
-!389 = !DILocation(line: 90, column: 40, scope: !59, inlinedAt: !374)
-!390 = !DILocation(line: 90, column: 49, scope: !59, inlinedAt: !374)
-!391 = !DILocation(line: 90, column: 47, scope: !59, inlinedAt: !374)
-!392 = !DILocation(line: 90, column: 11, scope: !59, inlinedAt: !374)
-!393 = !DILocation(line: 91, column: 47, scope: !59, inlinedAt: !374)
-!394 = !DILocation(line: 77, column: 30, scope: !62, inlinedAt: !395)
-!395 = distinct !DILocation(line: 91, column: 28, scope: !59, inlinedAt: !374)
-!396 = !DILocation(line: 91, column: 28, scope: !59, inlinedAt: !374)
-!397 = !DILocation(line: 77, column: 56, scope: !62, inlinedAt: !395)
-!398 = !DILocation(line: 77, column: 41, scope: !62, inlinedAt: !395)
-!399 = !DILocation(line: 79, column: 31, scope: !62, inlinedAt: !395)
-!400 = !DILocation(line: 79, column: 22, scope: !62, inlinedAt: !395)
-!401 = !DILocation(line: 79, column: 11, scope: !62, inlinedAt: !395)
-!402 = !DILocation(line: 80, column: 20, scope: !62, inlinedAt: !395)
-!403 = !DILocation(line: 80, column: 11, scope: !62, inlinedAt: !395)
-!404 = !DILocation(line: 81, column: 23, scope: !62, inlinedAt: !395)
-!405 = !DILocation(line: 81, column: 34, scope: !62, inlinedAt: !395)
-!406 = !DILocation(line: 81, column: 38, scope: !62, inlinedAt: !395)
-!407 = !DILocation(line: 81, column: 42, scope: !62, inlinedAt: !395)
-!408 = !DILocation(line: 81, column: 46, scope: !62, inlinedAt: !395)
-!409 = !DILocation(line: 81, column: 29, scope: !62, inlinedAt: !395)
-!410 = !DILocation(line: 81, column: 15, scope: !62, inlinedAt: !395)
-!411 = !DILocation(line: 81, column: 5, scope: !62, inlinedAt: !395)
-!412 = !DILocation(line: 91, column: 12, scope: !59, inlinedAt: !374)
-!413 = !DILocation(line: 92, column: 45, scope: !59, inlinedAt: !374)
-!414 = !DILocation(line: 92, column: 12, scope: !59, inlinedAt: !374)
-!415 = !DILocation(line: 93, column: 55, scope: !59, inlinedAt: !374)
-!416 = !DILocation(line: 93, column: 37, scope: !59, inlinedAt: !374)
-!417 = !DILocation(line: 93, column: 20, scope: !59, inlinedAt: !374)
-!418 = !DILocation(line: 95, column: 13, scope: !59, inlinedAt: !374)
-!419 = !DILocation(line: 95, column: 35, scope: !59, inlinedAt: !374)
-!420 = !DILocation(line: 95, column: 53, scope: !59, inlinedAt: !374)
-!421 = !DILocation(line: 95, column: 5, scope: !59, inlinedAt: !374)
-!422 = !DILocation(line: 118, column: 5, scope: !65, inlinedAt: !206)
-!423 = !DILocation(line: 119, column: 1, scope: !65, inlinedAt: !206)
-!424 = !DILocation(line: 146, column: 19, scope: !207)
-!425 = !DILocation(line: 147, column: 13, scope: !207)
-!426 = !DILocation(line: 149, column: 13, scope: !207)
-!427 = !DILocation(line: 151, column: 5, scope: !208)
-!428 = !DILocation(line: 137, column: 53, scope: !209)
-!429 = !DILocation(line: 152, column: 5, scope: !17)
+!108 = !DITemplateTypeParameter(name: "T", type: !54)
+!109 = !DIGlobalVariable(name: "gFrameConstants", linkageName: "\01?gFrameConstants@@3U?$ConstantBuffer@UFrameConstants@@@@A", scope: !0, file: !1, line: 70, type: !110, isLocal: false, isDefinition: true)
+!110 = !DICompositeType(tag: DW_TAG_structure_type, name: "ConstantBuffer<FrameConstants>", file: !1, line: 70, size: 32, align: 32, elements: !2, templateParams: !111)
+!111 = !{!112}
+!112 = !DITemplateTypeParameter(name: "T", type: !113)
+!113 = !DICompositeType(tag: DW_TAG_structure_type, name: "FrameConstants", file: !1, line: 32, size: 11808, align: 32, elements: !114)
+!114 = !{!115, !116, !117, !118, !119, !120, !121, !122, !123, !124, !125, !126, !127, !128, !129, !133}
+!115 = !DIDerivedType(tag: DW_TAG_member, name: "view", scope: !113, file: !1, line: 34, baseType: !83, size: 512, align: 32)
+!116 = !DIDerivedType(tag: DW_TAG_member, name: "invView", scope: !113, file: !1, line: 35, baseType: !83, size: 512, align: 32, offset: 512)
+!117 = !DIDerivedType(tag: DW_TAG_member, name: "proj", scope: !113, file: !1, line: 36, baseType: !83, size: 512, align: 32, offset: 1024)
+!118 = !DIDerivedType(tag: DW_TAG_member, name: "invProj", scope: !113, file: !1, line: 37, baseType: !83, size: 512, align: 32, offset: 1536)
+!119 = !DIDerivedType(tag: DW_TAG_member, name: "viewProj", scope: !113, file: !1, line: 38, baseType: !83, size: 512, align: 32, offset: 2048)
+!120 = !DIDerivedType(tag: DW_TAG_member, name: "invViewProj", scope: !113, file: !1, line: 39, baseType: !83, size: 512, align: 32, offset: 2560)
+!121 = !DIDerivedType(tag: DW_TAG_member, name: "viewPos", scope: !113, file: !1, line: 40, baseType: !4, size: 128, align: 32, offset: 3072)
+!122 = !DIDerivedType(tag: DW_TAG_member, name: "renderTargetSize", scope: !113, file: !1, line: 41, baseType: !34, size: 64, align: 32, offset: 3200)
+!123 = !DIDerivedType(tag: DW_TAG_member, name: "invRenderTargetSize", scope: !113, file: !1, line: 42, baseType: !34, size: 64, align: 32, offset: 3264)
+!124 = !DIDerivedType(tag: DW_TAG_member, name: "nearZ", scope: !113, file: !1, line: 43, baseType: !8, size: 32, align: 32, offset: 3328)
+!125 = !DIDerivedType(tag: DW_TAG_member, name: "farZ", scope: !113, file: !1, line: 44, baseType: !8, size: 32, align: 32, offset: 3360)
+!126 = !DIDerivedType(tag: DW_TAG_member, name: "totalTime", scope: !113, file: !1, line: 45, baseType: !8, size: 32, align: 32, offset: 3392)
+!127 = !DIDerivedType(tag: DW_TAG_member, name: "deltaTime", scope: !113, file: !1, line: 46, baseType: !8, size: 32, align: 32, offset: 3424)
+!128 = !DIDerivedType(tag: DW_TAG_member, name: "ambientLight", scope: !113, file: !1, line: 47, baseType: !4, size: 128, align: 32, offset: 3456)
+!129 = !DIDerivedType(tag: DW_TAG_member, name: "lights", scope: !113, file: !1, line: 48, baseType: !130, size: 8192, align: 32, offset: 3584)
+!130 = !DICompositeType(tag: DW_TAG_array_type, baseType: !44, size: 8192, align: 32, elements: !131)
+!131 = !{!132}
+!132 = !DISubrange(count: 16)
+!133 = !DIDerivedType(tag: DW_TAG_member, name: "numLights", scope: !113, file: !1, line: 49, baseType: !15, size: 32, align: 32, offset: 11776)
+!134 = !{i32 2, !"Dwarf Version", i32 4}
+!135 = !{i32 2, !"Debug Info Version", i32 3}
+!136 = !{!"dxcoob 1.8.2502.11 (239921522)"}
+!137 = !{!"Assets\5CShaders\5CBasic.hlsl", !"#pragma pack_matrix(row_major)\0D\0A\0D\0A#define MAX_LIGHTS 16\0D\0A\0D\0A#define LIGHT_TYPE_DIRECTIONAL 0\0D\0A#define LIGHT_TYPE_POINT 1\0D\0A\0D\0Astruct Light\0D\0A{\0D\0A    int type;\0D\0A    float3 pad;\0D\0A    float3 strength;\0D\0A    float falloffStart;\0D\0A    float3 direction;\0D\0A    float falloffEnd;\0D\0A    float3 position;\0D\0A    float spotlightPower;\0D\0A};\0D\0A\0D\0Astruct ObjectConstants\0D\0A{\0D\0A    float4x4 world;\0D\0A};\0D\0A\0D\0Astruct Material\0D\0A{\0D\0A    float4 diffuseAlbedo;\0D\0A    float3 fresnelR0;\0D\0A    float roughness;\0D\0A};\0D\0A\0D\0Astruct FrameConstants\0D\0A{\0D\0A    float4x4 view;\0D\0A    float4x4 invView;\0D\0A    float4x4 proj;\0D\0A    float4x4 invProj;\0D\0A    float4x4 viewProj;\0D\0A    float4x4 invViewProj;\0D\0A    float4 viewPos;\0D\0A    float2 renderTargetSize;\0D\0A    float2 invRenderTargetSize;\0D\0A    float nearZ;\0D\0A    float farZ;\0D\0A    float totalTime;\0D\0A    float deltaTime;\0D\0A    float4 ambientLight;\0D\0A    Light lights[MAX_LIGHTS];\0D\0A    int numLights;\0D\0A};\0D\0A\0D\0A\0D\0Astruct VertexIn\0D\0A{\0D\0A    float3 pos : POSITION;\0D\0A    float3 normal : NORMAL;\0D\0A    float2 uv : UV;\0D\0A};\0D\0A\0D\0Astruct VertexOut\0D\0A{\0D\0A    float4 posH : SV_POSITION;\0D\0A    float3 posWorld : TEXCOORD0;\0D\0A    float3 normal : TEXCOORD1;\0D\0A    float2 uv : TEXCOORD2;\0D\0A};\0D\0A\0D\0AConstantBuffer<ObjectConstants> gObjectConstants : register(b0);\0D\0AConstantBuffer<Material> gMaterial : register(b1);\0D\0AConstantBuffer<FrameConstants> gFrameConstants : register(b2);\0D\0A\0D\0Afloat CalculateAttenuation(float distance, float falloffStart, float falloffEnd)\0D\0A{\0D\0A    return saturate((falloffEnd - distance) / (falloffEnd - falloffStart));\0D\0A}\0D\0A\0D\0Afloat3 SchlickFresnel(float3 r0, float3 normal, float3 lightDir)\0D\0A{\0D\0A    float cosTheta = saturate(dot(normal, lightDir));\0D\0A    float t = 1.0f - cosTheta;\0D\0A    return r0 + (1.0f - r0) * (t * t * t * t * t);\0D\0A}\0D\0A\0D\0Afloat3 ToonDiffuse(float3 diffuse)\0D\0A{\0D\0A    float3 result;\0D\0A    for (int i = 0; i < 3; i++)\0D\0A    {\0D\0A        if (diffuse[i] <= 0.0f)\0D\0A            result[i] = 0.4f;\0D\0A        else if (diffuse[i] <= 0.5)\0D\0A            result[i] = 0.6f;\0D\0A        else\0D\0A            result[i] = 1.0f;\0D\0A    }\0D\0A    return result;\0D\0A}\0D\0A\0D\0Afloat3 ToonSpecular(float3 specular)\0D\0A{\0D\0A    float3 result;\0D\0A    for (int i = 0; i < 3; i++)\0D\0A    {\0D\0A        if (specular[i] <= 0.1f)\0D\0A            result[i] = 0.0f;\0D\0A        else if (specular[i] <= 0.8f)\0D\0A            result[i] = 0.5f;\0D\0A        else\0D\0A            result[i] = 0.8f;\0D\0A    }\0D\0A    return result;\0D\0A}\0D\0A\0D\0Afloat3 BlinnPhong(float3 lightStrength, float3 lightDir, float3 normal, float3 toEye, Material mat)\0D\0A{\0D\0A    const float m = (1.0f - mat.roughness) * 256.0f;\0D\0A    float3 halfVec = normalize(toEye + lightDir);\0D\0A    float cosH = saturate(dot(normal, halfVec));\0D\0A\0D\0A    float roughnessFactor = (m + 8.0f) / 8.0f * pow(cosH, m);\0D\0A    float3 fresnelFactor = SchlickFresnel(mat.fresnelR0, normal, lightDir);\0D\0A    float3 specularAlbedo = roughnessFactor * fresnelFactor;\0D\0A    specularAlbedo = specularAlbedo / (specularAlbedo + 1.0f);\0D\0A\0D\0A    return (ToonDiffuse(mat.diffuseAlbedo.rgb) + ToonSpecular(specularAlbedo)) * lightStrength;\0D\0A}\0D\0A\0D\0Afloat3 ComputeDirectionalLight(Light light, Material material, float3 normal, float3 toEye)\0D\0A{\0D\0A    float3 lightDir = -light.direction;\0D\0A    float cosTheta = saturate(dot(normal, lightDir));\0D\0A    float3 lightStrength = cosTheta * light.strength;\0D\0A    return BlinnPhong(lightStrength, lightDir, normal, toEye, material);\0D\0A}\0D\0A\0D\0Afloat3 ComputePointLight(Light light, Material material, float3 pos, float3 normal, float3 toEye)\0D\0A{\0D\0A    float3 lightVec = light.position - pos;\0D\0A    float distance = length(lightVec);\0D\0A\0D\0A    if (distance > light.falloffEnd)\0D\0A        return 0.0f;\0D\0A\0D\0A    float attenuation = CalculateAttenuation(distance, light.falloffStart, light.falloffEnd);\0D\0A    float3 lightDir = normalize(lightVec);\0D\0A    float cosTheta = saturate(dot(normal, lightDir));\0D\0A    float3 lightStrength = cosTheta * attenuation * light.strength;\0D\0A    return BlinnPhong(lightStrength, lightDir, normal, toEye, material);\0D\0A}\0D\0A\0D\0AVertexOut VS(VertexIn vin)\0D\0A{\0D\0A    VertexOut vout;\0D\0A    float4 posWorld = mul(float4(vin.pos, 1.0f), gObjectConstants.world);\0D\0A    vout.posH = mul(posWorld, gFrameConstants.viewProj);\0D\0A    vout.posWorld = posWorld.xyz;\0D\0A    vout.normal = mul(vin.normal, (float3x3) gObjectConstants.world);\0D\0A    vout.uv = vin.uv;\0D\0A    return vout;\0D\0A}\0D\0A\0D\0Afloat4 PS(VertexOut vout) : SV_TARGET\0D\0A{\0D\0A    float3 color = gFrameConstants.ambientLight.xyz * gMaterial.diffuseAlbedo.xyz;\0D\0A    float3 normal = normalize(vout.normal);\0D\0A    float3 toEye = gFrameConstants.viewPos.xyz - vout.posWorld;\0D\0A    for (int i = 0; i < gFrameConstants.numLights; i++)\0D\0A    {\0D\0A        Light light = gFrameConstants.lights[i];\0D\0A        switch (gFrameConstants.lights[i].type) \0D\0A        {\0D\0A        case LIGHT_TYPE_DIRECTIONAL:\0D\0A            color += ComputeDirectionalLight(light, gMaterial, normal, toEye);\0D\0A            break;\0D\0A        case LIGHT_TYPE_POINT:\0D\0A            color += ComputePointLight(light, gMaterial, vout.posWorld, normal, toEye);\0D\0A            break;\0D\0A        default:\0D\0A            break;\0D\0A        }\0D\0A    }\0D\0A    return float4(color, 1.0f);\0D\0A    //  return float4(0.0f, vout.uv.y, 0.0f, 1.0f);\0D\0A}\0D\0A"}
+!138 = !{!"Assets\5CShaders\5CBasic.hlsl"}
+!139 = !{!"-E", !"PS", !"-T", !"ps_6_0", !"/Od", !"/Zi", !"/Fo", !"Assets\5CShaders\5CBasic_ps.cso", !"-Qembed_debug"}
+!140 = !{i32 1, i32 0}
+!141 = !{i32 1, i32 8}
+!142 = !{!"ps", i32 6, i32 0}
+!143 = !{null, null, !144, null}
+!144 = !{!145, !146}
+!145 = !{i32 0, %gMaterial* undef, !"gMaterial", i32 0, i32 1, i32 1, i32 32, null}
+!146 = !{i32 1, %hostlayout.gFrameConstants* undef, !"gFrameConstants", i32 0, i32 2, i32 1, i32 1476, null}
+!147 = !{i32 0, %struct.Material undef, !148, %struct.Light undef, !152, %gMaterial undef, !161, %hostlayout.struct.FrameConstants undef, !163, %hostlayout.gFrameConstants undef, !181}
+!148 = !{i32 32, !149, !150, !151}
+!149 = !{i32 6, !"diffuseAlbedo", i32 3, i32 0, i32 7, i32 9}
+!150 = !{i32 6, !"fresnelR0", i32 3, i32 16, i32 7, i32 9}
+!151 = !{i32 6, !"roughness", i32 3, i32 28, i32 7, i32 9}
+!152 = !{i32 64, !153, !154, !155, !156, !157, !158, !159, !160}
+!153 = !{i32 6, !"type", i32 3, i32 0, i32 7, i32 4}
+!154 = !{i32 6, !"pad", i32 3, i32 4, i32 7, i32 9}
+!155 = !{i32 6, !"strength", i32 3, i32 16, i32 7, i32 9}
+!156 = !{i32 6, !"falloffStart", i32 3, i32 28, i32 7, i32 9}
+!157 = !{i32 6, !"direction", i32 3, i32 32, i32 7, i32 9}
+!158 = !{i32 6, !"falloffEnd", i32 3, i32 44, i32 7, i32 9}
+!159 = !{i32 6, !"position", i32 3, i32 48, i32 7, i32 9}
+!160 = !{i32 6, !"spotlightPower", i32 3, i32 60, i32 7, i32 9}
+!161 = !{i32 32, !162}
+!162 = !{i32 6, !"gMaterial", i32 3, i32 0}
+!163 = !{i32 1476, !164, !166, !167, !168, !169, !170, !171, !172, !173, !174, !175, !176, !177, !178, !179, !180}
+!164 = !{i32 6, !"view", i32 2, !165, i32 3, i32 0, i32 7, i32 9}
+!165 = !{i32 4, i32 4, i32 1}
+!166 = !{i32 6, !"invView", i32 2, !165, i32 3, i32 64, i32 7, i32 9}
+!167 = !{i32 6, !"proj", i32 2, !165, i32 3, i32 128, i32 7, i32 9}
+!168 = !{i32 6, !"invProj", i32 2, !165, i32 3, i32 192, i32 7, i32 9}
+!169 = !{i32 6, !"viewProj", i32 2, !165, i32 3, i32 256, i32 7, i32 9}
+!170 = !{i32 6, !"invViewProj", i32 2, !165, i32 3, i32 320, i32 7, i32 9}
+!171 = !{i32 6, !"viewPos", i32 3, i32 384, i32 7, i32 9}
+!172 = !{i32 6, !"renderTargetSize", i32 3, i32 400, i32 7, i32 9}
+!173 = !{i32 6, !"invRenderTargetSize", i32 3, i32 408, i32 7, i32 9}
+!174 = !{i32 6, !"nearZ", i32 3, i32 416, i32 7, i32 9}
+!175 = !{i32 6, !"farZ", i32 3, i32 420, i32 7, i32 9}
+!176 = !{i32 6, !"totalTime", i32 3, i32 424, i32 7, i32 9}
+!177 = !{i32 6, !"deltaTime", i32 3, i32 428, i32 7, i32 9}
+!178 = !{i32 6, !"ambientLight", i32 3, i32 432, i32 7, i32 9}
+!179 = !{i32 6, !"lights", i32 3, i32 448}
+!180 = !{i32 6, !"numLights", i32 3, i32 1472, i32 7, i32 4}
+!181 = !{i32 1476, !182}
+!182 = !{i32 6, !"gFrameConstants", i32 3, i32 0}
+!183 = !{i32 1, void ()* @PS, !184}
+!184 = !{!185}
+!185 = !{i32 0, !2, !2}
+!186 = !{[16 x i32] [i32 14, i32 4, i32 0, i32 0, i32 0, i32 0, i32 7, i32 7, i32 7, i32 0, i32 7, i32 7, i32 7, i32 0, i32 0, i32 0]}
+!187 = !{void ()* @PS, !"PS", !188, !143, !201}
+!188 = !{!189, !198, null}
+!189 = !{!190, !192, !194, !196}
+!190 = !{i32 0, !"SV_Position", i8 9, i8 3, !191, i8 4, i32 1, i8 4, i32 0, i8 0, null}
+!191 = !{i32 0}
+!192 = !{i32 1, !"TEXCOORD", i8 9, i8 0, !191, i8 2, i32 1, i8 3, i32 1, i8 0, !193}
+!193 = !{i32 3, i32 7}
+!194 = !{i32 2, !"TEXCOORD", i8 9, i8 0, !195, i8 2, i32 1, i8 3, i32 2, i8 0, !193}
+!195 = !{i32 1}
+!196 = !{i32 3, !"TEXCOORD", i8 9, i8 0, !197, i8 2, i32 1, i8 2, i32 3, i8 0, null}
+!197 = !{i32 2}
+!198 = !{!199}
+!199 = !{i32 0, !"SV_Target", i8 9, i8 16, !191, i8 0, i32 1, i8 4, i32 0, i8 0, !200}
+!200 = !{i32 3, i32 15}
+!201 = !{i32 0, i64 1}
+!202 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "vout", arg: 1, scope: !17, file: !1, line: 162, type: !20)
+!203 = !DIExpression(DW_OP_bit_piece, 224, 32)
+!204 = !DILocation(line: 162, column: 21, scope: !17)
+!205 = !DIExpression(DW_OP_bit_piece, 256, 32)
+!206 = !DIExpression(DW_OP_bit_piece, 288, 32)
+!207 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "pos", arg: 3, scope: !69, file: !1, line: 136, type: !24)
+!208 = !DIExpression(DW_OP_bit_piece, 0, 32)
+!209 = !DILocation(line: 136, column: 65, scope: !69, inlinedAt: !210)
+!210 = distinct !DILocation(line: 176, column: 22, scope: !211)
+!211 = distinct !DILexicalBlock(scope: !212, file: !1, line: 171, column: 9)
+!212 = distinct !DILexicalBlock(scope: !213, file: !1, line: 168, column: 5)
+!213 = distinct !DILexicalBlock(scope: !214, file: !1, line: 167, column: 5)
+!214 = distinct !DILexicalBlock(scope: !17, file: !1, line: 167, column: 5)
+!215 = !DIExpression(DW_OP_bit_piece, 32, 32)
+!216 = !DIExpression(DW_OP_bit_piece, 64, 32)
+!217 = !DIExpression(DW_OP_bit_piece, 128, 32)
+!218 = !DIExpression(DW_OP_bit_piece, 160, 32)
+!219 = !DIExpression(DW_OP_bit_piece, 192, 32)
+!220 = !DILocation(line: 164, column: 20, scope: !17)
+!221 = !DILocation(line: 164, column: 55, scope: !17)
+!222 = !DILocation(line: 164, column: 53, scope: !17)
+!223 = !DILocation(line: 164, column: 12, scope: !17)
+!224 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "color", scope: !17, file: !1, line: 164, type: !24)
+!225 = !DILocation(line: 165, column: 21, scope: !17)
+!226 = !DILocation(line: 165, column: 12, scope: !17)
+!227 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "normal", scope: !17, file: !1, line: 165, type: !24)
+!228 = !DILocation(line: 166, column: 20, scope: !17)
+!229 = !DILocation(line: 166, column: 48, scope: !17)
+!230 = !DILocation(line: 166, column: 12, scope: !17)
+!231 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "toEye", scope: !17, file: !1, line: 166, type: !24)
+!232 = !DILocation(line: 167, column: 14, scope: !214)
+!233 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "i", scope: !214, file: !1, line: 167, type: !15)
+!234 = !DIExpression()
+!235 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "specular", arg: 1, scope: !68, file: !1, line: 99, type: !24)
+!236 = !DILocation(line: 99, column: 28, scope: !68, inlinedAt: !237)
+!237 = distinct !DILocation(line: 125, column: 50, scope: !59, inlinedAt: !238)
+!238 = distinct !DILocation(line: 133, column: 12, scope: !41, inlinedAt: !239)
+!239 = distinct !DILocation(line: 173, column: 22, scope: !211)
+!240 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "result", scope: !68, file: !1, line: 101, type: !24)
+!241 = !DILocation(line: 101, column: 12, scope: !68, inlinedAt: !237)
+!242 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "diffuse", arg: 1, scope: !65, file: !1, line: 84, type: !24)
+!243 = !DILocation(line: 84, column: 27, scope: !65, inlinedAt: !244)
+!244 = distinct !DILocation(line: 125, column: 13, scope: !59, inlinedAt: !238)
+!245 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "result", scope: !65, file: !1, line: 86, type: !24)
+!246 = !DILocation(line: 86, column: 12, scope: !65, inlinedAt: !244)
+!247 = !DILocation(line: 99, column: 28, scope: !68, inlinedAt: !248)
+!248 = distinct !DILocation(line: 125, column: 50, scope: !59, inlinedAt: !249)
+!249 = distinct !DILocation(line: 148, column: 12, scope: !69, inlinedAt: !210)
+!250 = !DILocation(line: 101, column: 12, scope: !68, inlinedAt: !248)
+!251 = !DILocation(line: 84, column: 27, scope: !65, inlinedAt: !252)
+!252 = distinct !DILocation(line: 125, column: 13, scope: !59, inlinedAt: !249)
+!253 = !DILocation(line: 86, column: 12, scope: !65, inlinedAt: !252)
+!254 = !DILocation(line: 167, column: 41, scope: !213)
+!255 = !DILocation(line: 167, column: 23, scope: !213)
+!256 = !DILocation(line: 167, column: 5, scope: !214)
+!257 = !DILocation(line: 169, column: 23, scope: !212)
+!258 = !DILocation(line: 170, column: 43, scope: !212)
+!259 = !DILocation(line: 170, column: 9, scope: !212)
+!260 = !DILocation(line: 173, column: 53, scope: !211)
+!261 = !DILocation(line: 173, column: 22, scope: !211)
+!262 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "toEye", arg: 4, scope: !41, file: !1, line: 128, type: !24)
+!263 = !DILocation(line: 128, column: 86, scope: !41, inlinedAt: !239)
+!264 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "normal", arg: 3, scope: !41, file: !1, line: 128, type: !24)
+!265 = !DILocation(line: 128, column: 71, scope: !41, inlinedAt: !239)
+!266 = !DILocation(line: 130, column: 30, scope: !41, inlinedAt: !239)
+!267 = !DILocation(line: 130, column: 23, scope: !41, inlinedAt: !239)
+!268 = !DILocation(line: 130, column: 12, scope: !41, inlinedAt: !239)
+!269 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "lightDir", scope: !41, file: !1, line: 130, type: !24)
+!270 = !DILocation(line: 131, column: 31, scope: !41, inlinedAt: !239)
+!271 = !DILocation(line: 131, column: 22, scope: !41, inlinedAt: !239)
+!272 = !DILocation(line: 131, column: 11, scope: !41, inlinedAt: !239)
+!273 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "cosTheta", scope: !41, file: !1, line: 131, type: !8)
+!274 = !DILocation(line: 132, column: 45, scope: !41, inlinedAt: !239)
+!275 = !DILocation(line: 132, column: 37, scope: !41, inlinedAt: !239)
+!276 = !DILocation(line: 132, column: 12, scope: !41, inlinedAt: !239)
+!277 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "lightStrength", scope: !41, file: !1, line: 132, type: !24)
+!278 = !DILocation(line: 133, column: 12, scope: !41, inlinedAt: !239)
+!279 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "toEye", arg: 4, scope: !59, file: !1, line: 114, type: !24)
+!280 = !DILocation(line: 114, column: 80, scope: !59, inlinedAt: !238)
+!281 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "normal", arg: 3, scope: !59, file: !1, line: 114, type: !24)
+!282 = !DILocation(line: 114, column: 65, scope: !59, inlinedAt: !238)
+!283 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "lightDir", arg: 2, scope: !59, file: !1, line: 114, type: !24)
+!284 = !DILocation(line: 114, column: 48, scope: !59, inlinedAt: !238)
+!285 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "lightStrength", arg: 1, scope: !59, file: !1, line: 114, type: !24)
+!286 = !DILocation(line: 114, column: 26, scope: !59, inlinedAt: !238)
+!287 = !DILocation(line: 116, column: 33, scope: !59, inlinedAt: !238)
+!288 = !DILocation(line: 116, column: 27, scope: !59, inlinedAt: !238)
+!289 = !DILocation(line: 116, column: 44, scope: !59, inlinedAt: !238)
+!290 = !DILocation(line: 116, column: 17, scope: !59, inlinedAt: !238)
+!291 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "m", scope: !59, file: !1, line: 116, type: !292)
+!292 = !DIDerivedType(tag: DW_TAG_const_type, baseType: !8)
+!293 = !DILocation(line: 117, column: 38, scope: !59, inlinedAt: !238)
+!294 = !DILocation(line: 117, column: 22, scope: !59, inlinedAt: !238)
+!295 = !DILocation(line: 117, column: 12, scope: !59, inlinedAt: !238)
+!296 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "halfVec", scope: !59, file: !1, line: 117, type: !24)
+!297 = !DILocation(line: 118, column: 27, scope: !59, inlinedAt: !238)
+!298 = !DILocation(line: 118, column: 18, scope: !59, inlinedAt: !238)
+!299 = !DILocation(line: 118, column: 11, scope: !59, inlinedAt: !238)
+!300 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "cosH", scope: !59, file: !1, line: 118, type: !8)
+!301 = !DILocation(line: 120, column: 32, scope: !59, inlinedAt: !238)
+!302 = !DILocation(line: 120, column: 40, scope: !59, inlinedAt: !238)
+!303 = !DILocation(line: 120, column: 49, scope: !59, inlinedAt: !238)
+!304 = !DILocation(line: 120, column: 47, scope: !59, inlinedAt: !238)
+!305 = !DILocation(line: 120, column: 11, scope: !59, inlinedAt: !238)
+!306 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "roughnessFactor", scope: !59, file: !1, line: 120, type: !8)
+!307 = !DILocation(line: 121, column: 47, scope: !59, inlinedAt: !238)
+!308 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "r0", arg: 1, scope: !62, file: !1, line: 77, type: !24)
+!309 = !DILocation(line: 77, column: 30, scope: !62, inlinedAt: !310)
+!310 = distinct !DILocation(line: 121, column: 28, scope: !59, inlinedAt: !238)
+!311 = !DILocation(line: 121, column: 28, scope: !59, inlinedAt: !238)
+!312 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "lightDir", arg: 3, scope: !62, file: !1, line: 77, type: !24)
+!313 = !DILocation(line: 77, column: 56, scope: !62, inlinedAt: !310)
+!314 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "normal", arg: 2, scope: !62, file: !1, line: 77, type: !24)
+!315 = !DILocation(line: 77, column: 41, scope: !62, inlinedAt: !310)
+!316 = !DILocation(line: 79, column: 31, scope: !62, inlinedAt: !310)
+!317 = !DILocation(line: 79, column: 22, scope: !62, inlinedAt: !310)
+!318 = !DILocation(line: 79, column: 11, scope: !62, inlinedAt: !310)
+!319 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "cosTheta", scope: !62, file: !1, line: 79, type: !8)
+!320 = !DILocation(line: 80, column: 20, scope: !62, inlinedAt: !310)
+!321 = !DILocation(line: 80, column: 11, scope: !62, inlinedAt: !310)
+!322 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "t", scope: !62, file: !1, line: 80, type: !8)
+!323 = !DILocation(line: 81, column: 23, scope: !62, inlinedAt: !310)
+!324 = !DILocation(line: 81, column: 34, scope: !62, inlinedAt: !310)
+!325 = !DILocation(line: 81, column: 38, scope: !62, inlinedAt: !310)
+!326 = !DILocation(line: 81, column: 42, scope: !62, inlinedAt: !310)
+!327 = !DILocation(line: 81, column: 46, scope: !62, inlinedAt: !310)
+!328 = !DILocation(line: 81, column: 29, scope: !62, inlinedAt: !310)
+!329 = !DILocation(line: 81, column: 15, scope: !62, inlinedAt: !310)
+!330 = !DILocation(line: 81, column: 5, scope: !62, inlinedAt: !310)
+!331 = !DILocation(line: 121, column: 12, scope: !59, inlinedAt: !238)
+!332 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "fresnelFactor", scope: !59, file: !1, line: 121, type: !24)
+!333 = !DILocation(line: 122, column: 45, scope: !59, inlinedAt: !238)
+!334 = !DILocation(line: 122, column: 12, scope: !59, inlinedAt: !238)
+!335 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "specularAlbedo", scope: !59, file: !1, line: 122, type: !24)
+!336 = !DILocation(line: 123, column: 55, scope: !59, inlinedAt: !238)
+!337 = !DILocation(line: 123, column: 37, scope: !59, inlinedAt: !238)
+!338 = !DILocation(line: 123, column: 20, scope: !59, inlinedAt: !238)
+!339 = !DILocation(line: 125, column: 25, scope: !59, inlinedAt: !238)
+!340 = !DILocation(line: 125, column: 13, scope: !59, inlinedAt: !238)
+!341 = !DILocation(line: 87, column: 14, scope: !342, inlinedAt: !244)
+!342 = distinct !DILexicalBlock(scope: !65, file: !1, line: 87, column: 5)
+!343 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "i", scope: !342, file: !1, line: 87, type: !15)
+!344 = !DILocation(line: 87, column: 5, scope: !342, inlinedAt: !244)
+!345 = !DILocation(line: 89, column: 13, scope: !346, inlinedAt: !244)
+!346 = distinct !DILexicalBlock(scope: !347, file: !1, line: 89, column: 13)
+!347 = distinct !DILexicalBlock(scope: !348, file: !1, line: 88, column: 5)
+!348 = distinct !DILexicalBlock(scope: !342, file: !1, line: 87, column: 5)
+!349 = !DILocation(line: 89, column: 24, scope: !346, inlinedAt: !244)
+!350 = !DILocation(line: 89, column: 13, scope: !347, inlinedAt: !244)
+!351 = !DILocation(line: 90, column: 13, scope: !346, inlinedAt: !244)
+!352 = !DILocation(line: 90, column: 23, scope: !346, inlinedAt: !244)
+!353 = !DILocation(line: 91, column: 18, scope: !354, inlinedAt: !244)
+!354 = distinct !DILexicalBlock(scope: !346, file: !1, line: 91, column: 18)
+!355 = !DILocation(line: 91, column: 29, scope: !354, inlinedAt: !244)
+!356 = !DILocation(line: 91, column: 18, scope: !346, inlinedAt: !244)
+!357 = !DILocation(line: 92, column: 13, scope: !354, inlinedAt: !244)
+!358 = !DILocation(line: 92, column: 23, scope: !354, inlinedAt: !244)
+!359 = !DILocation(line: 94, column: 13, scope: !354, inlinedAt: !244)
+!360 = !DILocation(line: 94, column: 23, scope: !354, inlinedAt: !244)
+!361 = !DILocation(line: 87, column: 29, scope: !348, inlinedAt: !244)
+!362 = !DILocation(line: 87, column: 23, scope: !348, inlinedAt: !244)
+!363 = !DILocation(line: 96, column: 12, scope: !65, inlinedAt: !244)
+!364 = !DILocation(line: 96, column: 5, scope: !65, inlinedAt: !244)
+!365 = !DILocation(line: 125, column: 50, scope: !59, inlinedAt: !238)
+!366 = !DILocation(line: 102, column: 14, scope: !367, inlinedAt: !237)
+!367 = distinct !DILexicalBlock(scope: !68, file: !1, line: 102, column: 5)
+!368 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "i", scope: !367, file: !1, line: 102, type: !15)
+!369 = !DILocation(line: 102, column: 5, scope: !367, inlinedAt: !237)
+!370 = !DILocation(line: 104, column: 13, scope: !371, inlinedAt: !237)
+!371 = distinct !DILexicalBlock(scope: !372, file: !1, line: 104, column: 13)
+!372 = distinct !DILexicalBlock(scope: !373, file: !1, line: 103, column: 5)
+!373 = distinct !DILexicalBlock(scope: !367, file: !1, line: 102, column: 5)
+!374 = !DILocation(line: 104, column: 25, scope: !371, inlinedAt: !237)
+!375 = !DILocation(line: 104, column: 13, scope: !372, inlinedAt: !237)
+!376 = !DILocation(line: 105, column: 13, scope: !371, inlinedAt: !237)
+!377 = !DILocation(line: 105, column: 23, scope: !371, inlinedAt: !237)
+!378 = !DILocation(line: 106, column: 18, scope: !379, inlinedAt: !237)
+!379 = distinct !DILexicalBlock(scope: !371, file: !1, line: 106, column: 18)
+!380 = !DILocation(line: 106, column: 30, scope: !379, inlinedAt: !237)
+!381 = !DILocation(line: 106, column: 18, scope: !371, inlinedAt: !237)
+!382 = !DILocation(line: 107, column: 13, scope: !379, inlinedAt: !237)
+!383 = !DILocation(line: 107, column: 23, scope: !379, inlinedAt: !237)
+!384 = !DILocation(line: 109, column: 13, scope: !379, inlinedAt: !237)
+!385 = !DILocation(line: 109, column: 23, scope: !379, inlinedAt: !237)
+!386 = !DILocation(line: 102, column: 29, scope: !373, inlinedAt: !237)
+!387 = !DILocation(line: 102, column: 23, scope: !373, inlinedAt: !237)
+!388 = !DILocation(line: 111, column: 12, scope: !68, inlinedAt: !237)
+!389 = !DILocation(line: 111, column: 5, scope: !68, inlinedAt: !237)
+!390 = !DILocation(line: 125, column: 48, scope: !59, inlinedAt: !238)
+!391 = !DILocation(line: 125, column: 80, scope: !59, inlinedAt: !238)
+!392 = !DILocation(line: 125, column: 5, scope: !59, inlinedAt: !238)
+!393 = !DILocation(line: 133, column: 5, scope: !41, inlinedAt: !239)
+!394 = !DILocation(line: 173, column: 19, scope: !211)
+!395 = !DILocation(line: 174, column: 13, scope: !211)
+!396 = !DILocation(line: 176, column: 47, scope: !211)
+!397 = !DILocation(line: 176, column: 22, scope: !211)
+!398 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "toEye", arg: 5, scope: !69, file: !1, line: 136, type: !24)
+!399 = !DILocation(line: 136, column: 92, scope: !69, inlinedAt: !210)
+!400 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "normal", arg: 4, scope: !69, file: !1, line: 136, type: !24)
+!401 = !DILocation(line: 136, column: 77, scope: !69, inlinedAt: !210)
+!402 = !DILocation(line: 138, column: 29, scope: !69, inlinedAt: !210)
+!403 = !DILocation(line: 138, column: 38, scope: !69, inlinedAt: !210)
+!404 = !DILocation(line: 138, column: 12, scope: !69, inlinedAt: !210)
+!405 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "lightVec", scope: !69, file: !1, line: 138, type: !24)
+!406 = !DILocation(line: 139, column: 22, scope: !69, inlinedAt: !210)
+!407 = !DILocation(line: 139, column: 11, scope: !69, inlinedAt: !210)
+!408 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "distance", scope: !69, file: !1, line: 139, type: !8)
+!409 = !DILocation(line: 141, column: 26, scope: !410, inlinedAt: !210)
+!410 = distinct !DILexicalBlock(scope: !69, file: !1, line: 141, column: 9)
+!411 = !DILocation(line: 141, column: 18, scope: !410, inlinedAt: !210)
+!412 = !DILocation(line: 141, column: 9, scope: !69, inlinedAt: !210)
+!413 = !DILocation(line: 142, column: 9, scope: !410, inlinedAt: !210)
+!414 = !DILocation(line: 144, column: 82, scope: !69, inlinedAt: !210)
+!415 = !DILocation(line: 144, column: 62, scope: !69, inlinedAt: !210)
+!416 = !DILocation(line: 144, column: 25, scope: !69, inlinedAt: !210)
+!417 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "falloffEnd", arg: 3, scope: !72, file: !1, line: 72, type: !8)
+!418 = !DILocation(line: 72, column: 70, scope: !72, inlinedAt: !419)
+!419 = distinct !DILocation(line: 144, column: 25, scope: !69, inlinedAt: !210)
+!420 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "falloffStart", arg: 2, scope: !72, file: !1, line: 72, type: !8)
+!421 = !DILocation(line: 72, column: 50, scope: !72, inlinedAt: !419)
+!422 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "distance", arg: 1, scope: !72, file: !1, line: 72, type: !8)
+!423 = !DILocation(line: 72, column: 34, scope: !72, inlinedAt: !419)
+!424 = !DILocation(line: 74, column: 33, scope: !72, inlinedAt: !419)
+!425 = !DILocation(line: 74, column: 59, scope: !72, inlinedAt: !419)
+!426 = !DILocation(line: 74, column: 45, scope: !72, inlinedAt: !419)
+!427 = !DILocation(line: 74, column: 12, scope: !72, inlinedAt: !419)
+!428 = !DILocation(line: 74, column: 5, scope: !72, inlinedAt: !419)
+!429 = !DILocation(line: 144, column: 11, scope: !69, inlinedAt: !210)
+!430 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "attenuation", scope: !69, file: !1, line: 144, type: !8)
+!431 = !DILocation(line: 145, column: 23, scope: !69, inlinedAt: !210)
+!432 = !DILocation(line: 145, column: 12, scope: !69, inlinedAt: !210)
+!433 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "lightDir", scope: !69, file: !1, line: 145, type: !24)
+!434 = !DILocation(line: 146, column: 31, scope: !69, inlinedAt: !210)
+!435 = !DILocation(line: 146, column: 22, scope: !69, inlinedAt: !210)
+!436 = !DILocation(line: 146, column: 11, scope: !69, inlinedAt: !210)
+!437 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "cosTheta", scope: !69, file: !1, line: 146, type: !8)
+!438 = !DILocation(line: 147, column: 37, scope: !69, inlinedAt: !210)
+!439 = !DILocation(line: 147, column: 59, scope: !69, inlinedAt: !210)
+!440 = !DILocation(line: 147, column: 51, scope: !69, inlinedAt: !210)
+!441 = !DILocation(line: 147, column: 12, scope: !69, inlinedAt: !210)
+!442 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "lightStrength", scope: !69, file: !1, line: 147, type: !24)
+!443 = !DILocation(line: 148, column: 12, scope: !69, inlinedAt: !210)
+!444 = !DILocation(line: 114, column: 80, scope: !59, inlinedAt: !249)
+!445 = !DILocation(line: 114, column: 65, scope: !59, inlinedAt: !249)
+!446 = !DILocation(line: 114, column: 48, scope: !59, inlinedAt: !249)
+!447 = !DILocation(line: 114, column: 26, scope: !59, inlinedAt: !249)
+!448 = !DILocation(line: 116, column: 33, scope: !59, inlinedAt: !249)
+!449 = !DILocation(line: 116, column: 27, scope: !59, inlinedAt: !249)
+!450 = !DILocation(line: 116, column: 44, scope: !59, inlinedAt: !249)
+!451 = !DILocation(line: 116, column: 17, scope: !59, inlinedAt: !249)
+!452 = !DILocation(line: 117, column: 38, scope: !59, inlinedAt: !249)
+!453 = !DILocation(line: 117, column: 22, scope: !59, inlinedAt: !249)
+!454 = !DILocation(line: 117, column: 12, scope: !59, inlinedAt: !249)
+!455 = !DILocation(line: 118, column: 27, scope: !59, inlinedAt: !249)
+!456 = !DILocation(line: 118, column: 18, scope: !59, inlinedAt: !249)
+!457 = !DILocation(line: 118, column: 11, scope: !59, inlinedAt: !249)
+!458 = !DILocation(line: 120, column: 32, scope: !59, inlinedAt: !249)
+!459 = !DILocation(line: 120, column: 40, scope: !59, inlinedAt: !249)
+!460 = !DILocation(line: 120, column: 49, scope: !59, inlinedAt: !249)
+!461 = !DILocation(line: 120, column: 47, scope: !59, inlinedAt: !249)
+!462 = !DILocation(line: 120, column: 11, scope: !59, inlinedAt: !249)
+!463 = !DILocation(line: 121, column: 47, scope: !59, inlinedAt: !249)
+!464 = !DILocation(line: 77, column: 30, scope: !62, inlinedAt: !465)
+!465 = distinct !DILocation(line: 121, column: 28, scope: !59, inlinedAt: !249)
+!466 = !DILocation(line: 121, column: 28, scope: !59, inlinedAt: !249)
+!467 = !DILocation(line: 77, column: 56, scope: !62, inlinedAt: !465)
+!468 = !DILocation(line: 77, column: 41, scope: !62, inlinedAt: !465)
+!469 = !DILocation(line: 79, column: 31, scope: !62, inlinedAt: !465)
+!470 = !DILocation(line: 79, column: 22, scope: !62, inlinedAt: !465)
+!471 = !DILocation(line: 79, column: 11, scope: !62, inlinedAt: !465)
+!472 = !DILocation(line: 80, column: 20, scope: !62, inlinedAt: !465)
+!473 = !DILocation(line: 80, column: 11, scope: !62, inlinedAt: !465)
+!474 = !DILocation(line: 81, column: 23, scope: !62, inlinedAt: !465)
+!475 = !DILocation(line: 81, column: 34, scope: !62, inlinedAt: !465)
+!476 = !DILocation(line: 81, column: 38, scope: !62, inlinedAt: !465)
+!477 = !DILocation(line: 81, column: 42, scope: !62, inlinedAt: !465)
+!478 = !DILocation(line: 81, column: 46, scope: !62, inlinedAt: !465)
+!479 = !DILocation(line: 81, column: 29, scope: !62, inlinedAt: !465)
+!480 = !DILocation(line: 81, column: 15, scope: !62, inlinedAt: !465)
+!481 = !DILocation(line: 81, column: 5, scope: !62, inlinedAt: !465)
+!482 = !DILocation(line: 121, column: 12, scope: !59, inlinedAt: !249)
+!483 = !DILocation(line: 122, column: 45, scope: !59, inlinedAt: !249)
+!484 = !DILocation(line: 122, column: 12, scope: !59, inlinedAt: !249)
+!485 = !DILocation(line: 123, column: 55, scope: !59, inlinedAt: !249)
+!486 = !DILocation(line: 123, column: 37, scope: !59, inlinedAt: !249)
+!487 = !DILocation(line: 123, column: 20, scope: !59, inlinedAt: !249)
+!488 = !DILocation(line: 125, column: 25, scope: !59, inlinedAt: !249)
+!489 = !DILocation(line: 125, column: 13, scope: !59, inlinedAt: !249)
+!490 = !DILocation(line: 87, column: 14, scope: !342, inlinedAt: !252)
+!491 = !DILocation(line: 87, column: 5, scope: !342, inlinedAt: !252)
+!492 = !DILocation(line: 89, column: 13, scope: !346, inlinedAt: !252)
+!493 = !DILocation(line: 89, column: 24, scope: !346, inlinedAt: !252)
+!494 = !DILocation(line: 89, column: 13, scope: !347, inlinedAt: !252)
+!495 = !DILocation(line: 90, column: 13, scope: !346, inlinedAt: !252)
+!496 = !DILocation(line: 90, column: 23, scope: !346, inlinedAt: !252)
+!497 = !DILocation(line: 91, column: 18, scope: !354, inlinedAt: !252)
+!498 = !DILocation(line: 91, column: 29, scope: !354, inlinedAt: !252)
+!499 = !DILocation(line: 91, column: 18, scope: !346, inlinedAt: !252)
+!500 = !DILocation(line: 92, column: 13, scope: !354, inlinedAt: !252)
+!501 = !DILocation(line: 92, column: 23, scope: !354, inlinedAt: !252)
+!502 = !DILocation(line: 94, column: 13, scope: !354, inlinedAt: !252)
+!503 = !DILocation(line: 94, column: 23, scope: !354, inlinedAt: !252)
+!504 = !DILocation(line: 87, column: 29, scope: !348, inlinedAt: !252)
+!505 = !DILocation(line: 87, column: 23, scope: !348, inlinedAt: !252)
+!506 = !DILocation(line: 96, column: 12, scope: !65, inlinedAt: !252)
+!507 = !DILocation(line: 96, column: 5, scope: !65, inlinedAt: !252)
+!508 = !DILocation(line: 125, column: 50, scope: !59, inlinedAt: !249)
+!509 = !DILocation(line: 102, column: 14, scope: !367, inlinedAt: !248)
+!510 = !DILocation(line: 102, column: 5, scope: !367, inlinedAt: !248)
+!511 = !DILocation(line: 104, column: 13, scope: !371, inlinedAt: !248)
+!512 = !DILocation(line: 104, column: 25, scope: !371, inlinedAt: !248)
+!513 = !DILocation(line: 104, column: 13, scope: !372, inlinedAt: !248)
+!514 = !DILocation(line: 105, column: 13, scope: !371, inlinedAt: !248)
+!515 = !DILocation(line: 105, column: 23, scope: !371, inlinedAt: !248)
+!516 = !DILocation(line: 106, column: 18, scope: !379, inlinedAt: !248)
+!517 = !DILocation(line: 106, column: 30, scope: !379, inlinedAt: !248)
+!518 = !DILocation(line: 106, column: 18, scope: !371, inlinedAt: !248)
+!519 = !DILocation(line: 107, column: 13, scope: !379, inlinedAt: !248)
+!520 = !DILocation(line: 107, column: 23, scope: !379, inlinedAt: !248)
+!521 = !DILocation(line: 109, column: 13, scope: !379, inlinedAt: !248)
+!522 = !DILocation(line: 109, column: 23, scope: !379, inlinedAt: !248)
+!523 = !DILocation(line: 102, column: 29, scope: !373, inlinedAt: !248)
+!524 = !DILocation(line: 102, column: 23, scope: !373, inlinedAt: !248)
+!525 = !DILocation(line: 111, column: 12, scope: !68, inlinedAt: !248)
+!526 = !DILocation(line: 111, column: 5, scope: !68, inlinedAt: !248)
+!527 = !DILocation(line: 125, column: 48, scope: !59, inlinedAt: !249)
+!528 = !DILocation(line: 125, column: 80, scope: !59, inlinedAt: !249)
+!529 = !DILocation(line: 125, column: 5, scope: !59, inlinedAt: !249)
+!530 = !DILocation(line: 148, column: 5, scope: !69, inlinedAt: !210)
+!531 = !DILocation(line: 149, column: 1, scope: !69, inlinedAt: !210)
+!532 = !DILocation(line: 176, column: 19, scope: !211)
+!533 = !DILocation(line: 177, column: 13, scope: !211)
+!534 = !DILocation(line: 179, column: 13, scope: !211)
+!535 = !DILocation(line: 181, column: 5, scope: !212)
+!536 = !DILocation(line: 167, column: 53, scope: !213)
+!537 = !DILocation(line: 182, column: 5, scope: !17)

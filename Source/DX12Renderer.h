@@ -1,7 +1,9 @@
 #pragma once
 
+#include "Array.h"
 #include "DX12Common.h"
 #include <dxgi1_6.h>
+#include "ResourceHeap.h"
 #include "TempBuffer.h"
 #include "UploadBuffer.h"
 #include "DescriptorHeap.h"
@@ -27,7 +29,11 @@ struct FrameResource
 class Renderer
 {
   public:
-    static Renderer& Get() { return *sInstance; }
+    static Renderer& Get()
+    {
+        extern Renderer gRenderSystem;
+        return gRenderSystem;
+    }
 
     void Init();
 
@@ -45,7 +51,11 @@ class Renderer
 
     ID3D12Device* GetDevice() { return mDevice; }
 
+    UploadBuffer& GetUploadBuffer() { return mUploadBuffer; }
+
     ID3D12CommandQueue* GetGraphicsQueue() { return mCmdQueue; }
+
+    ResourceHeap& GetResourceHeap() { return mResourceHeap; }
 
     usize GetFrameIndex() const { return mFrameIndex; }
 
@@ -81,7 +91,6 @@ class Renderer
     void EndFrame();
 
   private:
-    static Renderer* sInstance;
 #ifdef _DEBUG
     ID3D12Debug1* mDebugController;
 #endif
@@ -92,7 +101,7 @@ class Renderer
     ID3D12CommandAllocator* mDirectCmdAlloc;
     ID3D12GraphicsCommandList* mCmdList;
     IDXGISwapChain4* mSwapChain;
-    ID3D12Resource* mSwapchainBuffers[SwapchainLength];
+    Array<ID3D12Resource*, SwapchainLength> mSwapchainBuffers;
     ID3D12Resource* mDepthStencilBuffer;
     ID3D12RootSignature* mRootSignature;
     ID3D12PipelineState* mPipelineState;
@@ -101,7 +110,9 @@ class Renderer
     LinearConstantBuffer mStaticConstantBuffer;
     DescriptorHeap mRtvHeap;
     DescriptorHeap mDsvHeap;
-    DescriptorHeap mCbvHeap;
+    ResourceHeap mResourceHeap;
+
+    DescriptorIndex mFrameDescriptorIndex;
 
     ID3D12Resource* mVertexBuffer;
     ID3D12Resource* mIndexBuffer;

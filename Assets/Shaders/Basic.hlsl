@@ -81,6 +81,36 @@ float3 SchlickFresnel(float3 r0, float3 normal, float3 lightDir)
     return r0 + (1.0f - r0) * (t * t * t * t * t);
 }
 
+float3 ToonDiffuse(float3 diffuse)
+{
+    float3 result;
+    for (int i = 0; i < 3; i++)
+    {
+        if (diffuse[i] <= 0.0f)
+            result[i] = 0.4f;
+        else if (diffuse[i] <= 0.5)
+            result[i] = 0.6f;
+        else
+            result[i] = 1.0f;
+    }
+    return result;
+}
+
+float3 ToonSpecular(float3 specular)
+{
+    float3 result;
+    for (int i = 0; i < 3; i++)
+    {
+        if (specular[i] <= 0.1f)
+            result[i] = 0.0f;
+        else if (specular[i] <= 0.8f)
+            result[i] = 0.5f;
+        else
+            result[i] = 0.8f;
+    }
+    return result;
+}
+
 float3 BlinnPhong(float3 lightStrength, float3 lightDir, float3 normal, float3 toEye, Material mat)
 {
     const float m = (1.0f - mat.roughness) * 256.0f;
@@ -92,7 +122,7 @@ float3 BlinnPhong(float3 lightStrength, float3 lightDir, float3 normal, float3 t
     float3 specularAlbedo = roughnessFactor * fresnelFactor;
     specularAlbedo = specularAlbedo / (specularAlbedo + 1.0f);
 
-    return (mat.diffuseAlbedo.rgb + specularAlbedo) * lightStrength;
+    return (ToonDiffuse(mat.diffuseAlbedo.rgb) + ToonSpecular(specularAlbedo)) * lightStrength;
 }
 
 float3 ComputeDirectionalLight(Light light, Material material, float3 normal, float3 toEye)

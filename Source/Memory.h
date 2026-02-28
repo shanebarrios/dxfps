@@ -36,6 +36,18 @@ class ArenaAllocator
     ArenaAllocator& operator=(const ArenaAllocator&) = delete;
     ArenaAllocator& operator=(ArenaAllocator&&);
 
+    template <typename T>
+    T* Allocate()
+    {
+        return static_cast<T*>(Allocate(sizeof(T), alignof(T)));
+    }
+
+    template <typename T>
+    T* AllocateArr(usize count)
+    {
+        return static_cast<T*>(Allocate(sizeof(T) * count, alignof(T)));
+    }
+
     void* Allocate(size_t numBytes) { return Allocate(numBytes, 8); }
 
     void* Allocate(size_t numBytes, size_t align);
@@ -66,6 +78,18 @@ class ArenaScope
     }
 
     ~ArenaScope() { mAlloc.RestoreMarker(mMarker); }
+
+    template <typename T>
+    T* Allocate()
+    {
+        return mAlloc.Allocate<T>();
+    }
+
+    template <typename T>
+    T* AllocateArr(usize count)
+    {
+        return mAlloc.AllocateArr<T>(count);
+    }
 
     void* Allocate(size_t numBytes) { return mAlloc.Allocate(numBytes); }
 

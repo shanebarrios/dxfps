@@ -7,6 +7,7 @@
 #include "Input.h"
 #include "Events.h"
 #include "Scene.h"
+#include "File.h"
 #include <stdio.h>
 
 struct FrameStats
@@ -27,6 +28,7 @@ static void BigInit()
     gPermanentAllocator.Init(4_MB, 512_MB);
     gSingleFrameAllocator.Init(4_MB, 512_MB);
     gScratchAllocator.Init(4_MB, 512_MB);
+    gFileSystem.Init();
     gMainWindow.Init("Stuff", 1920, 1080);
     gMainWindow.SetCursorMode(CursorMode::Hidden);
     gEventSystem.Init();
@@ -39,9 +41,10 @@ static void BigShutdown()
     gSceneManager.Shutdown();
     gRenderSystem.Shutdown();
     gEventSystem.Shutdown();
+    gFileSystem.Shutdown();
     gMainWindow.Shutdown();
-    gPermanentAllocator.Free();
     gSingleFrameAllocator.Free();
+    gPermanentAllocator.Free();
     Platform::Shutdown();
 }
 

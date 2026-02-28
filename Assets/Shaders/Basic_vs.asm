@@ -163,23 +163,23 @@ target triple = "dxil-ms-dx"
 @dx.nothing.a = internal constant [1 x i32] zeroinitializer
 
 define void @VS() {
-  %gFrameConstants_cbuffer = call %dx.types.Handle @dx.op.createHandle(i32 57, i8 2, i32 1, i32 2, i1 false), !dbg !204 ; line:121 col:23  ; CreateHandle(resourceClass,rangeId,index,nonUniformIndex)
-  %gObjectConstants_cbuffer = call %dx.types.Handle @dx.op.createHandle(i32 57, i8 2, i32 0, i32 0, i1 false), !dbg !204 ; line:121 col:23  ; CreateHandle(resourceClass,rangeId,index,nonUniformIndex)
-  %1 = call float @dx.op.loadInput.f32(i32 4, i32 2, i32 0, i8 0, i32 undef), !dbg !204 ; line:121 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  %gFrameConstants_cbuffer = call %dx.types.Handle @dx.op.createHandle(i32 57, i8 2, i32 1, i32 2, i1 false), !dbg !204 ; line:151 col:23  ; CreateHandle(resourceClass,rangeId,index,nonUniformIndex)
+  %gObjectConstants_cbuffer = call %dx.types.Handle @dx.op.createHandle(i32 57, i8 2, i32 0, i32 0, i1 false), !dbg !204 ; line:151 col:23  ; CreateHandle(resourceClass,rangeId,index,nonUniformIndex)
+  %1 = call float @dx.op.loadInput.f32(i32 4, i32 2, i32 0, i8 0, i32 undef), !dbg !204 ; line:151 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
   call void @llvm.dbg.value(metadata float %1, i64 0, metadata !205, metadata !206), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 320, 32) func:"VS"
-  %2 = call float @dx.op.loadInput.f32(i32 4, i32 2, i32 0, i8 1, i32 undef), !dbg !204 ; line:121 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  %2 = call float @dx.op.loadInput.f32(i32 4, i32 2, i32 0, i8 1, i32 undef), !dbg !204 ; line:151 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
   call void @llvm.dbg.value(metadata float %2, i64 0, metadata !205, metadata !208), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 352, 32) func:"VS"
-  %3 = call float @dx.op.loadInput.f32(i32 4, i32 1, i32 0, i8 0, i32 undef), !dbg !204 ; line:121 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  %3 = call float @dx.op.loadInput.f32(i32 4, i32 1, i32 0, i8 0, i32 undef), !dbg !204 ; line:151 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
   call void @llvm.dbg.value(metadata float %3, i64 0, metadata !209, metadata !210), !dbg !204 ; var:"vin" !DIExpression(DW_OP_bit_piece, 96, 32) func:"VS"
-  %4 = call float @dx.op.loadInput.f32(i32 4, i32 1, i32 0, i8 1, i32 undef), !dbg !204 ; line:121 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  %4 = call float @dx.op.loadInput.f32(i32 4, i32 1, i32 0, i8 1, i32 undef), !dbg !204 ; line:151 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
   call void @llvm.dbg.value(metadata float %4, i64 0, metadata !209, metadata !211), !dbg !204 ; var:"vin" !DIExpression(DW_OP_bit_piece, 128, 32) func:"VS"
-  %5 = call float @dx.op.loadInput.f32(i32 4, i32 1, i32 0, i8 2, i32 undef), !dbg !204 ; line:121 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  %5 = call float @dx.op.loadInput.f32(i32 4, i32 1, i32 0, i8 2, i32 undef), !dbg !204 ; line:151 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
   call void @llvm.dbg.value(metadata float %5, i64 0, metadata !209, metadata !212), !dbg !204 ; var:"vin" !DIExpression(DW_OP_bit_piece, 160, 32) func:"VS"
-  %6 = call float @dx.op.loadInput.f32(i32 4, i32 0, i32 0, i8 0, i32 undef), !dbg !204 ; line:121 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  %6 = call float @dx.op.loadInput.f32(i32 4, i32 0, i32 0, i8 0, i32 undef), !dbg !204 ; line:151 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
   call void @llvm.dbg.value(metadata float %6, i64 0, metadata !209, metadata !213), !dbg !204 ; var:"vin" !DIExpression(DW_OP_bit_piece, 0, 32) func:"VS"
-  %7 = call float @dx.op.loadInput.f32(i32 4, i32 0, i32 0, i8 1, i32 undef), !dbg !204 ; line:121 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  %7 = call float @dx.op.loadInput.f32(i32 4, i32 0, i32 0, i8 1, i32 undef), !dbg !204 ; line:151 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
   call void @llvm.dbg.value(metadata float %7, i64 0, metadata !209, metadata !214), !dbg !204 ; var:"vin" !DIExpression(DW_OP_bit_piece, 32, 32) func:"VS"
-  %8 = call float @dx.op.loadInput.f32(i32 4, i32 0, i32 0, i8 2, i32 undef), !dbg !204 ; line:121 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
+  %8 = call float @dx.op.loadInput.f32(i32 4, i32 0, i32 0, i8 2, i32 undef), !dbg !204 ; line:151 col:23  ; LoadInput(inputSigId,rowIndex,colIndex,gsVertexAxis)
   call void @llvm.dbg.value(metadata float %1, i64 0, metadata !209, metadata !215), !dbg !204 ; var:"vin" !DIExpression(DW_OP_bit_piece, 192, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %2, i64 0, metadata !209, metadata !216), !dbg !204 ; var:"vin" !DIExpression(DW_OP_bit_piece, 224, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %3, i64 0, metadata !209, metadata !210), !dbg !204 ; var:"vin" !DIExpression(DW_OP_bit_piece, 96, 32) func:"VS"
@@ -188,135 +188,135 @@ define void @VS() {
   call void @llvm.dbg.value(metadata float %6, i64 0, metadata !209, metadata !213), !dbg !204 ; var:"vin" !DIExpression(DW_OP_bit_piece, 0, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %7, i64 0, metadata !209, metadata !214), !dbg !204 ; var:"vin" !DIExpression(DW_OP_bit_piece, 32, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %8, i64 0, metadata !209, metadata !217), !dbg !204 ; var:"vin" !DIExpression(DW_OP_bit_piece, 64, 32) func:"VS"
-  %9 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 0), !dbg !218 ; line:124 col:67  ; CBufferLoadLegacy(handle,regIndex)
-  %10 = extractvalue %dx.types.CBufRet.f32 %9, 0, !dbg !218 ; line:124 col:67
-  %11 = extractvalue %dx.types.CBufRet.f32 %9, 1, !dbg !218 ; line:124 col:67
-  %12 = extractvalue %dx.types.CBufRet.f32 %9, 2, !dbg !218 ; line:124 col:67
-  %13 = extractvalue %dx.types.CBufRet.f32 %9, 3, !dbg !218 ; line:124 col:67
-  %14 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 1), !dbg !218 ; line:124 col:67  ; CBufferLoadLegacy(handle,regIndex)
-  %15 = extractvalue %dx.types.CBufRet.f32 %14, 0, !dbg !218 ; line:124 col:67
-  %16 = extractvalue %dx.types.CBufRet.f32 %14, 1, !dbg !218 ; line:124 col:67
-  %17 = extractvalue %dx.types.CBufRet.f32 %14, 2, !dbg !218 ; line:124 col:67
-  %18 = extractvalue %dx.types.CBufRet.f32 %14, 3, !dbg !218 ; line:124 col:67
-  %19 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 2), !dbg !218 ; line:124 col:67  ; CBufferLoadLegacy(handle,regIndex)
-  %20 = extractvalue %dx.types.CBufRet.f32 %19, 0, !dbg !218 ; line:124 col:67
-  %21 = extractvalue %dx.types.CBufRet.f32 %19, 1, !dbg !218 ; line:124 col:67
-  %22 = extractvalue %dx.types.CBufRet.f32 %19, 2, !dbg !218 ; line:124 col:67
-  %23 = extractvalue %dx.types.CBufRet.f32 %19, 3, !dbg !218 ; line:124 col:67
-  %24 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 3), !dbg !218 ; line:124 col:67  ; CBufferLoadLegacy(handle,regIndex)
-  %25 = extractvalue %dx.types.CBufRet.f32 %24, 0, !dbg !218 ; line:124 col:67
-  %26 = extractvalue %dx.types.CBufRet.f32 %24, 1, !dbg !218 ; line:124 col:67
-  %27 = extractvalue %dx.types.CBufRet.f32 %24, 2, !dbg !218 ; line:124 col:67
-  %28 = extractvalue %dx.types.CBufRet.f32 %24, 3, !dbg !218 ; line:124 col:67
-  %29 = fmul fast float %6, %10, !dbg !219 ; line:124 col:23
-  %FMad29 = call float @dx.op.tertiary.f32(i32 46, float %7, float %15, float %29), !dbg !219 ; line:124 col:23  ; FMad(a,b,c)
-  %FMad28 = call float @dx.op.tertiary.f32(i32 46, float %8, float %20, float %FMad29), !dbg !219 ; line:124 col:23  ; FMad(a,b,c)
-  %FMad27 = call float @dx.op.tertiary.f32(i32 46, float 1.000000e+00, float %25, float %FMad28), !dbg !219 ; line:124 col:23  ; FMad(a,b,c)
-  %30 = fmul fast float %6, %11, !dbg !219 ; line:124 col:23
-  %FMad26 = call float @dx.op.tertiary.f32(i32 46, float %7, float %16, float %30), !dbg !219 ; line:124 col:23  ; FMad(a,b,c)
-  %FMad25 = call float @dx.op.tertiary.f32(i32 46, float %8, float %21, float %FMad26), !dbg !219 ; line:124 col:23  ; FMad(a,b,c)
-  %FMad24 = call float @dx.op.tertiary.f32(i32 46, float 1.000000e+00, float %26, float %FMad25), !dbg !219 ; line:124 col:23  ; FMad(a,b,c)
-  %31 = fmul fast float %6, %12, !dbg !219 ; line:124 col:23
-  %FMad23 = call float @dx.op.tertiary.f32(i32 46, float %7, float %17, float %31), !dbg !219 ; line:124 col:23  ; FMad(a,b,c)
-  %FMad22 = call float @dx.op.tertiary.f32(i32 46, float %8, float %22, float %FMad23), !dbg !219 ; line:124 col:23  ; FMad(a,b,c)
-  %FMad21 = call float @dx.op.tertiary.f32(i32 46, float 1.000000e+00, float %27, float %FMad22), !dbg !219 ; line:124 col:23  ; FMad(a,b,c)
-  %32 = fmul fast float %6, %13, !dbg !219 ; line:124 col:23
-  %FMad20 = call float @dx.op.tertiary.f32(i32 46, float %7, float %18, float %32), !dbg !219 ; line:124 col:23  ; FMad(a,b,c)
-  %FMad19 = call float @dx.op.tertiary.f32(i32 46, float %8, float %23, float %FMad20), !dbg !219 ; line:124 col:23  ; FMad(a,b,c)
-  %FMad18 = call float @dx.op.tertiary.f32(i32 46, float 1.000000e+00, float %28, float %FMad19), !dbg !219 ; line:124 col:23  ; FMad(a,b,c)
-  %33 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !220 ; line:124 col:12
+  %9 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 0), !dbg !218 ; line:154 col:67  ; CBufferLoadLegacy(handle,regIndex)
+  %10 = extractvalue %dx.types.CBufRet.f32 %9, 0, !dbg !218 ; line:154 col:67
+  %11 = extractvalue %dx.types.CBufRet.f32 %9, 1, !dbg !218 ; line:154 col:67
+  %12 = extractvalue %dx.types.CBufRet.f32 %9, 2, !dbg !218 ; line:154 col:67
+  %13 = extractvalue %dx.types.CBufRet.f32 %9, 3, !dbg !218 ; line:154 col:67
+  %14 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 1), !dbg !218 ; line:154 col:67  ; CBufferLoadLegacy(handle,regIndex)
+  %15 = extractvalue %dx.types.CBufRet.f32 %14, 0, !dbg !218 ; line:154 col:67
+  %16 = extractvalue %dx.types.CBufRet.f32 %14, 1, !dbg !218 ; line:154 col:67
+  %17 = extractvalue %dx.types.CBufRet.f32 %14, 2, !dbg !218 ; line:154 col:67
+  %18 = extractvalue %dx.types.CBufRet.f32 %14, 3, !dbg !218 ; line:154 col:67
+  %19 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 2), !dbg !218 ; line:154 col:67  ; CBufferLoadLegacy(handle,regIndex)
+  %20 = extractvalue %dx.types.CBufRet.f32 %19, 0, !dbg !218 ; line:154 col:67
+  %21 = extractvalue %dx.types.CBufRet.f32 %19, 1, !dbg !218 ; line:154 col:67
+  %22 = extractvalue %dx.types.CBufRet.f32 %19, 2, !dbg !218 ; line:154 col:67
+  %23 = extractvalue %dx.types.CBufRet.f32 %19, 3, !dbg !218 ; line:154 col:67
+  %24 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 3), !dbg !218 ; line:154 col:67  ; CBufferLoadLegacy(handle,regIndex)
+  %25 = extractvalue %dx.types.CBufRet.f32 %24, 0, !dbg !218 ; line:154 col:67
+  %26 = extractvalue %dx.types.CBufRet.f32 %24, 1, !dbg !218 ; line:154 col:67
+  %27 = extractvalue %dx.types.CBufRet.f32 %24, 2, !dbg !218 ; line:154 col:67
+  %28 = extractvalue %dx.types.CBufRet.f32 %24, 3, !dbg !218 ; line:154 col:67
+  %29 = fmul fast float %6, %10, !dbg !219 ; line:154 col:23
+  %FMad29 = call float @dx.op.tertiary.f32(i32 46, float %7, float %15, float %29), !dbg !219 ; line:154 col:23  ; FMad(a,b,c)
+  %FMad28 = call float @dx.op.tertiary.f32(i32 46, float %8, float %20, float %FMad29), !dbg !219 ; line:154 col:23  ; FMad(a,b,c)
+  %FMad27 = call float @dx.op.tertiary.f32(i32 46, float 1.000000e+00, float %25, float %FMad28), !dbg !219 ; line:154 col:23  ; FMad(a,b,c)
+  %30 = fmul fast float %6, %11, !dbg !219 ; line:154 col:23
+  %FMad26 = call float @dx.op.tertiary.f32(i32 46, float %7, float %16, float %30), !dbg !219 ; line:154 col:23  ; FMad(a,b,c)
+  %FMad25 = call float @dx.op.tertiary.f32(i32 46, float %8, float %21, float %FMad26), !dbg !219 ; line:154 col:23  ; FMad(a,b,c)
+  %FMad24 = call float @dx.op.tertiary.f32(i32 46, float 1.000000e+00, float %26, float %FMad25), !dbg !219 ; line:154 col:23  ; FMad(a,b,c)
+  %31 = fmul fast float %6, %12, !dbg !219 ; line:154 col:23
+  %FMad23 = call float @dx.op.tertiary.f32(i32 46, float %7, float %17, float %31), !dbg !219 ; line:154 col:23  ; FMad(a,b,c)
+  %FMad22 = call float @dx.op.tertiary.f32(i32 46, float %8, float %22, float %FMad23), !dbg !219 ; line:154 col:23  ; FMad(a,b,c)
+  %FMad21 = call float @dx.op.tertiary.f32(i32 46, float 1.000000e+00, float %27, float %FMad22), !dbg !219 ; line:154 col:23  ; FMad(a,b,c)
+  %32 = fmul fast float %6, %13, !dbg !219 ; line:154 col:23
+  %FMad20 = call float @dx.op.tertiary.f32(i32 46, float %7, float %18, float %32), !dbg !219 ; line:154 col:23  ; FMad(a,b,c)
+  %FMad19 = call float @dx.op.tertiary.f32(i32 46, float %8, float %23, float %FMad20), !dbg !219 ; line:154 col:23  ; FMad(a,b,c)
+  %FMad18 = call float @dx.op.tertiary.f32(i32 46, float 1.000000e+00, float %28, float %FMad19), !dbg !219 ; line:154 col:23  ; FMad(a,b,c)
+  %33 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !220 ; line:154 col:12
   call void @llvm.dbg.value(metadata float %FMad27, i64 0, metadata !221, metadata !213), !dbg !220 ; var:"posWorld" !DIExpression(DW_OP_bit_piece, 0, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %FMad24, i64 0, metadata !221, metadata !214), !dbg !220 ; var:"posWorld" !DIExpression(DW_OP_bit_piece, 32, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %FMad21, i64 0, metadata !221, metadata !217), !dbg !220 ; var:"posWorld" !DIExpression(DW_OP_bit_piece, 64, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %FMad18, i64 0, metadata !221, metadata !210), !dbg !220 ; var:"posWorld" !DIExpression(DW_OP_bit_piece, 96, 32) func:"VS"
-  %34 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 16), !dbg !222 ; line:125 col:47  ; CBufferLoadLegacy(handle,regIndex)
-  %35 = extractvalue %dx.types.CBufRet.f32 %34, 0, !dbg !222 ; line:125 col:47
-  %36 = extractvalue %dx.types.CBufRet.f32 %34, 1, !dbg !222 ; line:125 col:47
-  %37 = extractvalue %dx.types.CBufRet.f32 %34, 2, !dbg !222 ; line:125 col:47
-  %38 = extractvalue %dx.types.CBufRet.f32 %34, 3, !dbg !222 ; line:125 col:47
-  %39 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 17), !dbg !222 ; line:125 col:47  ; CBufferLoadLegacy(handle,regIndex)
-  %40 = extractvalue %dx.types.CBufRet.f32 %39, 0, !dbg !222 ; line:125 col:47
-  %41 = extractvalue %dx.types.CBufRet.f32 %39, 1, !dbg !222 ; line:125 col:47
-  %42 = extractvalue %dx.types.CBufRet.f32 %39, 2, !dbg !222 ; line:125 col:47
-  %43 = extractvalue %dx.types.CBufRet.f32 %39, 3, !dbg !222 ; line:125 col:47
-  %44 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 18), !dbg !222 ; line:125 col:47  ; CBufferLoadLegacy(handle,regIndex)
-  %45 = extractvalue %dx.types.CBufRet.f32 %44, 0, !dbg !222 ; line:125 col:47
-  %46 = extractvalue %dx.types.CBufRet.f32 %44, 1, !dbg !222 ; line:125 col:47
-  %47 = extractvalue %dx.types.CBufRet.f32 %44, 2, !dbg !222 ; line:125 col:47
-  %48 = extractvalue %dx.types.CBufRet.f32 %44, 3, !dbg !222 ; line:125 col:47
-  %49 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 19), !dbg !222 ; line:125 col:47  ; CBufferLoadLegacy(handle,regIndex)
-  %50 = extractvalue %dx.types.CBufRet.f32 %49, 0, !dbg !222 ; line:125 col:47
-  %51 = extractvalue %dx.types.CBufRet.f32 %49, 1, !dbg !222 ; line:125 col:47
-  %52 = extractvalue %dx.types.CBufRet.f32 %49, 2, !dbg !222 ; line:125 col:47
-  %53 = extractvalue %dx.types.CBufRet.f32 %49, 3, !dbg !222 ; line:125 col:47
-  %54 = fmul fast float %FMad27, %35, !dbg !223 ; line:125 col:17
-  %FMad17 = call float @dx.op.tertiary.f32(i32 46, float %FMad24, float %40, float %54), !dbg !223 ; line:125 col:17  ; FMad(a,b,c)
-  %FMad16 = call float @dx.op.tertiary.f32(i32 46, float %FMad21, float %45, float %FMad17), !dbg !223 ; line:125 col:17  ; FMad(a,b,c)
-  %FMad15 = call float @dx.op.tertiary.f32(i32 46, float %FMad18, float %50, float %FMad16), !dbg !223 ; line:125 col:17  ; FMad(a,b,c)
-  %55 = fmul fast float %FMad27, %36, !dbg !223 ; line:125 col:17
-  %FMad14 = call float @dx.op.tertiary.f32(i32 46, float %FMad24, float %41, float %55), !dbg !223 ; line:125 col:17  ; FMad(a,b,c)
-  %FMad13 = call float @dx.op.tertiary.f32(i32 46, float %FMad21, float %46, float %FMad14), !dbg !223 ; line:125 col:17  ; FMad(a,b,c)
-  %FMad12 = call float @dx.op.tertiary.f32(i32 46, float %FMad18, float %51, float %FMad13), !dbg !223 ; line:125 col:17  ; FMad(a,b,c)
-  %56 = fmul fast float %FMad27, %37, !dbg !223 ; line:125 col:17
-  %FMad11 = call float @dx.op.tertiary.f32(i32 46, float %FMad24, float %42, float %56), !dbg !223 ; line:125 col:17  ; FMad(a,b,c)
-  %FMad10 = call float @dx.op.tertiary.f32(i32 46, float %FMad21, float %47, float %FMad11), !dbg !223 ; line:125 col:17  ; FMad(a,b,c)
-  %FMad9 = call float @dx.op.tertiary.f32(i32 46, float %FMad18, float %52, float %FMad10), !dbg !223 ; line:125 col:17  ; FMad(a,b,c)
-  %57 = fmul fast float %FMad27, %38, !dbg !223 ; line:125 col:17
-  %FMad8 = call float @dx.op.tertiary.f32(i32 46, float %FMad24, float %43, float %57), !dbg !223 ; line:125 col:17  ; FMad(a,b,c)
-  %FMad7 = call float @dx.op.tertiary.f32(i32 46, float %FMad21, float %48, float %FMad8), !dbg !223 ; line:125 col:17  ; FMad(a,b,c)
-  %FMad6 = call float @dx.op.tertiary.f32(i32 46, float %FMad18, float %53, float %FMad7), !dbg !223 ; line:125 col:17  ; FMad(a,b,c)
-  %58 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !224 ; line:125 col:15
+  %34 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 16), !dbg !222 ; line:155 col:47  ; CBufferLoadLegacy(handle,regIndex)
+  %35 = extractvalue %dx.types.CBufRet.f32 %34, 0, !dbg !222 ; line:155 col:47
+  %36 = extractvalue %dx.types.CBufRet.f32 %34, 1, !dbg !222 ; line:155 col:47
+  %37 = extractvalue %dx.types.CBufRet.f32 %34, 2, !dbg !222 ; line:155 col:47
+  %38 = extractvalue %dx.types.CBufRet.f32 %34, 3, !dbg !222 ; line:155 col:47
+  %39 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 17), !dbg !222 ; line:155 col:47  ; CBufferLoadLegacy(handle,regIndex)
+  %40 = extractvalue %dx.types.CBufRet.f32 %39, 0, !dbg !222 ; line:155 col:47
+  %41 = extractvalue %dx.types.CBufRet.f32 %39, 1, !dbg !222 ; line:155 col:47
+  %42 = extractvalue %dx.types.CBufRet.f32 %39, 2, !dbg !222 ; line:155 col:47
+  %43 = extractvalue %dx.types.CBufRet.f32 %39, 3, !dbg !222 ; line:155 col:47
+  %44 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 18), !dbg !222 ; line:155 col:47  ; CBufferLoadLegacy(handle,regIndex)
+  %45 = extractvalue %dx.types.CBufRet.f32 %44, 0, !dbg !222 ; line:155 col:47
+  %46 = extractvalue %dx.types.CBufRet.f32 %44, 1, !dbg !222 ; line:155 col:47
+  %47 = extractvalue %dx.types.CBufRet.f32 %44, 2, !dbg !222 ; line:155 col:47
+  %48 = extractvalue %dx.types.CBufRet.f32 %44, 3, !dbg !222 ; line:155 col:47
+  %49 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gFrameConstants_cbuffer, i32 19), !dbg !222 ; line:155 col:47  ; CBufferLoadLegacy(handle,regIndex)
+  %50 = extractvalue %dx.types.CBufRet.f32 %49, 0, !dbg !222 ; line:155 col:47
+  %51 = extractvalue %dx.types.CBufRet.f32 %49, 1, !dbg !222 ; line:155 col:47
+  %52 = extractvalue %dx.types.CBufRet.f32 %49, 2, !dbg !222 ; line:155 col:47
+  %53 = extractvalue %dx.types.CBufRet.f32 %49, 3, !dbg !222 ; line:155 col:47
+  %54 = fmul fast float %FMad27, %35, !dbg !223 ; line:155 col:17
+  %FMad17 = call float @dx.op.tertiary.f32(i32 46, float %FMad24, float %40, float %54), !dbg !223 ; line:155 col:17  ; FMad(a,b,c)
+  %FMad16 = call float @dx.op.tertiary.f32(i32 46, float %FMad21, float %45, float %FMad17), !dbg !223 ; line:155 col:17  ; FMad(a,b,c)
+  %FMad15 = call float @dx.op.tertiary.f32(i32 46, float %FMad18, float %50, float %FMad16), !dbg !223 ; line:155 col:17  ; FMad(a,b,c)
+  %55 = fmul fast float %FMad27, %36, !dbg !223 ; line:155 col:17
+  %FMad14 = call float @dx.op.tertiary.f32(i32 46, float %FMad24, float %41, float %55), !dbg !223 ; line:155 col:17  ; FMad(a,b,c)
+  %FMad13 = call float @dx.op.tertiary.f32(i32 46, float %FMad21, float %46, float %FMad14), !dbg !223 ; line:155 col:17  ; FMad(a,b,c)
+  %FMad12 = call float @dx.op.tertiary.f32(i32 46, float %FMad18, float %51, float %FMad13), !dbg !223 ; line:155 col:17  ; FMad(a,b,c)
+  %56 = fmul fast float %FMad27, %37, !dbg !223 ; line:155 col:17
+  %FMad11 = call float @dx.op.tertiary.f32(i32 46, float %FMad24, float %42, float %56), !dbg !223 ; line:155 col:17  ; FMad(a,b,c)
+  %FMad10 = call float @dx.op.tertiary.f32(i32 46, float %FMad21, float %47, float %FMad11), !dbg !223 ; line:155 col:17  ; FMad(a,b,c)
+  %FMad9 = call float @dx.op.tertiary.f32(i32 46, float %FMad18, float %52, float %FMad10), !dbg !223 ; line:155 col:17  ; FMad(a,b,c)
+  %57 = fmul fast float %FMad27, %38, !dbg !223 ; line:155 col:17
+  %FMad8 = call float @dx.op.tertiary.f32(i32 46, float %FMad24, float %43, float %57), !dbg !223 ; line:155 col:17  ; FMad(a,b,c)
+  %FMad7 = call float @dx.op.tertiary.f32(i32 46, float %FMad21, float %48, float %FMad8), !dbg !223 ; line:155 col:17  ; FMad(a,b,c)
+  %FMad6 = call float @dx.op.tertiary.f32(i32 46, float %FMad18, float %53, float %FMad7), !dbg !223 ; line:155 col:17  ; FMad(a,b,c)
+  %58 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !224 ; line:155 col:15
   call void @llvm.dbg.value(metadata float %FMad15, i64 0, metadata !205, metadata !213), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 0, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %FMad12, i64 0, metadata !205, metadata !214), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 32, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %FMad9, i64 0, metadata !205, metadata !217), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 64, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %FMad6, i64 0, metadata !205, metadata !210), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 96, 32) func:"VS"
-  %59 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !225 ; line:126 col:19
+  %59 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !225 ; line:156 col:19
   call void @llvm.dbg.value(metadata float %FMad27, i64 0, metadata !205, metadata !211), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 128, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %FMad24, i64 0, metadata !205, metadata !212), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 160, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %FMad21, i64 0, metadata !205, metadata !215), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 192, 32) func:"VS"
-  %60 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 0), !dbg !226 ; line:127 col:63  ; CBufferLoadLegacy(handle,regIndex)
-  %61 = extractvalue %dx.types.CBufRet.f32 %60, 0, !dbg !226 ; line:127 col:63
-  %62 = extractvalue %dx.types.CBufRet.f32 %60, 1, !dbg !226 ; line:127 col:63
-  %63 = extractvalue %dx.types.CBufRet.f32 %60, 2, !dbg !226 ; line:127 col:63
-  %64 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 1), !dbg !226 ; line:127 col:63  ; CBufferLoadLegacy(handle,regIndex)
-  %65 = extractvalue %dx.types.CBufRet.f32 %64, 0, !dbg !226 ; line:127 col:63
-  %66 = extractvalue %dx.types.CBufRet.f32 %64, 1, !dbg !226 ; line:127 col:63
-  %67 = extractvalue %dx.types.CBufRet.f32 %64, 2, !dbg !226 ; line:127 col:63
-  %68 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 2), !dbg !226 ; line:127 col:63  ; CBufferLoadLegacy(handle,regIndex)
-  %69 = extractvalue %dx.types.CBufRet.f32 %68, 0, !dbg !226 ; line:127 col:63
-  %70 = extractvalue %dx.types.CBufRet.f32 %68, 1, !dbg !226 ; line:127 col:63
-  %71 = extractvalue %dx.types.CBufRet.f32 %68, 2, !dbg !226 ; line:127 col:63
-  %72 = fmul fast float %3, %61, !dbg !227 ; line:127 col:19
-  %FMad5 = call float @dx.op.tertiary.f32(i32 46, float %4, float %65, float %72), !dbg !227 ; line:127 col:19  ; FMad(a,b,c)
-  %FMad4 = call float @dx.op.tertiary.f32(i32 46, float %5, float %69, float %FMad5), !dbg !227 ; line:127 col:19  ; FMad(a,b,c)
-  %73 = fmul fast float %3, %62, !dbg !227 ; line:127 col:19
-  %FMad3 = call float @dx.op.tertiary.f32(i32 46, float %4, float %66, float %73), !dbg !227 ; line:127 col:19  ; FMad(a,b,c)
-  %FMad2 = call float @dx.op.tertiary.f32(i32 46, float %5, float %70, float %FMad3), !dbg !227 ; line:127 col:19  ; FMad(a,b,c)
-  %74 = fmul fast float %3, %63, !dbg !227 ; line:127 col:19
-  %FMad1 = call float @dx.op.tertiary.f32(i32 46, float %4, float %67, float %74), !dbg !227 ; line:127 col:19  ; FMad(a,b,c)
-  %FMad = call float @dx.op.tertiary.f32(i32 46, float %5, float %71, float %FMad1), !dbg !227 ; line:127 col:19  ; FMad(a,b,c)
-  %75 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !228 ; line:127 col:17
+  %60 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 0), !dbg !226 ; line:157 col:63  ; CBufferLoadLegacy(handle,regIndex)
+  %61 = extractvalue %dx.types.CBufRet.f32 %60, 0, !dbg !226 ; line:157 col:63
+  %62 = extractvalue %dx.types.CBufRet.f32 %60, 1, !dbg !226 ; line:157 col:63
+  %63 = extractvalue %dx.types.CBufRet.f32 %60, 2, !dbg !226 ; line:157 col:63
+  %64 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 1), !dbg !226 ; line:157 col:63  ; CBufferLoadLegacy(handle,regIndex)
+  %65 = extractvalue %dx.types.CBufRet.f32 %64, 0, !dbg !226 ; line:157 col:63
+  %66 = extractvalue %dx.types.CBufRet.f32 %64, 1, !dbg !226 ; line:157 col:63
+  %67 = extractvalue %dx.types.CBufRet.f32 %64, 2, !dbg !226 ; line:157 col:63
+  %68 = call %dx.types.CBufRet.f32 @dx.op.cbufferLoadLegacy.f32(i32 59, %dx.types.Handle %gObjectConstants_cbuffer, i32 2), !dbg !226 ; line:157 col:63  ; CBufferLoadLegacy(handle,regIndex)
+  %69 = extractvalue %dx.types.CBufRet.f32 %68, 0, !dbg !226 ; line:157 col:63
+  %70 = extractvalue %dx.types.CBufRet.f32 %68, 1, !dbg !226 ; line:157 col:63
+  %71 = extractvalue %dx.types.CBufRet.f32 %68, 2, !dbg !226 ; line:157 col:63
+  %72 = fmul fast float %3, %61, !dbg !227 ; line:157 col:19
+  %FMad5 = call float @dx.op.tertiary.f32(i32 46, float %4, float %65, float %72), !dbg !227 ; line:157 col:19  ; FMad(a,b,c)
+  %FMad4 = call float @dx.op.tertiary.f32(i32 46, float %5, float %69, float %FMad5), !dbg !227 ; line:157 col:19  ; FMad(a,b,c)
+  %73 = fmul fast float %3, %62, !dbg !227 ; line:157 col:19
+  %FMad3 = call float @dx.op.tertiary.f32(i32 46, float %4, float %66, float %73), !dbg !227 ; line:157 col:19  ; FMad(a,b,c)
+  %FMad2 = call float @dx.op.tertiary.f32(i32 46, float %5, float %70, float %FMad3), !dbg !227 ; line:157 col:19  ; FMad(a,b,c)
+  %74 = fmul fast float %3, %63, !dbg !227 ; line:157 col:19
+  %FMad1 = call float @dx.op.tertiary.f32(i32 46, float %4, float %67, float %74), !dbg !227 ; line:157 col:19  ; FMad(a,b,c)
+  %FMad = call float @dx.op.tertiary.f32(i32 46, float %5, float %71, float %FMad1), !dbg !227 ; line:157 col:19  ; FMad(a,b,c)
+  %75 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !228 ; line:157 col:17
   call void @llvm.dbg.value(metadata float %FMad4, i64 0, metadata !205, metadata !216), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 224, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %FMad2, i64 0, metadata !205, metadata !229), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 256, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %FMad, i64 0, metadata !205, metadata !230), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 288, 32) func:"VS"
-  %76 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !231 ; line:128 col:13
+  %76 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !231 ; line:158 col:13
   call void @llvm.dbg.value(metadata float %1, i64 0, metadata !205, metadata !206), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 320, 32) func:"VS"
   call void @llvm.dbg.value(metadata float %2, i64 0, metadata !205, metadata !208), !dbg !207 ; var:"vout" !DIExpression(DW_OP_bit_piece, 352, 32) func:"VS"
-  %77 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !232 ; line:129 col:12
-  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 0, float %FMad15), !dbg !232 ; line:129 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 1, float %FMad12), !dbg !232 ; line:129 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 2, float %FMad9), !dbg !232 ; line:129 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 3, float %FMad6), !dbg !232 ; line:129 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 1, i32 0, i8 0, float %FMad27), !dbg !232 ; line:129 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 1, i32 0, i8 1, float %FMad24), !dbg !232 ; line:129 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 1, i32 0, i8 2, float %FMad21), !dbg !232 ; line:129 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 2, i32 0, i8 0, float %FMad4), !dbg !232 ; line:129 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 2, i32 0, i8 1, float %FMad2), !dbg !232 ; line:129 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 2, i32 0, i8 2, float %FMad), !dbg !232 ; line:129 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 3, i32 0, i8 0, float %1), !dbg !232 ; line:129 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  call void @dx.op.storeOutput.f32(i32 5, i32 3, i32 0, i8 1, float %2), !dbg !232 ; line:129 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
-  %78 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !233 ; line:129 col:5
-  ret void, !dbg !233 ; line:129 col:5
+  %77 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !232 ; line:159 col:12
+  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 0, float %FMad15), !dbg !232 ; line:159 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 1, float %FMad12), !dbg !232 ; line:159 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 2, float %FMad9), !dbg !232 ; line:159 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 0, i32 0, i8 3, float %FMad6), !dbg !232 ; line:159 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 1, i32 0, i8 0, float %FMad27), !dbg !232 ; line:159 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 1, i32 0, i8 1, float %FMad24), !dbg !232 ; line:159 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 1, i32 0, i8 2, float %FMad21), !dbg !232 ; line:159 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 2, i32 0, i8 0, float %FMad4), !dbg !232 ; line:159 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 2, i32 0, i8 1, float %FMad2), !dbg !232 ; line:159 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 2, i32 0, i8 2, float %FMad), !dbg !232 ; line:159 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 3, i32 0, i8 0, float %1), !dbg !232 ; line:159 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  call void @dx.op.storeOutput.f32(i32 5, i32 3, i32 0, i8 1, float %2), !dbg !232 ; line:159 col:12  ; StoreOutput(outputSigId,rowIndex,colIndex,value)
+  %78 = load i32, i32* getelementptr inbounds ([1 x i32], [1 x i32]* @dx.nothing.a, i32 0, i32 0), !dbg !233 ; line:159 col:5
+  ret void, !dbg !233 ; line:159 col:5
 }
 
 ; Function Attrs: nounwind readnone
@@ -372,23 +372,23 @@ attributes #2 = { nounwind readonly }
 !13 = !DITemplateTypeParameter(name: "element", type: !8)
 !14 = !DITemplateValueParameter(name: "element_count", type: !15, value: i32 4)
 !15 = !DIBasicType(name: "int", size: 32, align: 32, encoding: DW_ATE_signed)
-!16 = !DIDerivedType(tag: DW_TAG_typedef, name: "float3x3", file: !1, line: 127, baseType: !17)
-!17 = !DICompositeType(tag: DW_TAG_class_type, name: "matrix<float, 3, 3>", file: !1, line: 127, size: 288, align: 32, elements: !18, templateParams: !28)
+!16 = !DIDerivedType(tag: DW_TAG_typedef, name: "float3x3", file: !1, line: 157, baseType: !17)
+!17 = !DICompositeType(tag: DW_TAG_class_type, name: "matrix<float, 3, 3>", file: !1, line: 157, size: 288, align: 32, elements: !18, templateParams: !28)
 !18 = !{!19, !20, !21, !22, !23, !24, !25, !26, !27}
-!19 = !DIDerivedType(tag: DW_TAG_member, name: "_11", scope: !17, file: !1, line: 127, baseType: !8, size: 32, align: 32, flags: DIFlagPublic)
-!20 = !DIDerivedType(tag: DW_TAG_member, name: "_12", scope: !17, file: !1, line: 127, baseType: !8, size: 32, align: 32, offset: 32, flags: DIFlagPublic)
-!21 = !DIDerivedType(tag: DW_TAG_member, name: "_13", scope: !17, file: !1, line: 127, baseType: !8, size: 32, align: 32, offset: 64, flags: DIFlagPublic)
-!22 = !DIDerivedType(tag: DW_TAG_member, name: "_21", scope: !17, file: !1, line: 127, baseType: !8, size: 32, align: 32, offset: 96, flags: DIFlagPublic)
-!23 = !DIDerivedType(tag: DW_TAG_member, name: "_22", scope: !17, file: !1, line: 127, baseType: !8, size: 32, align: 32, offset: 128, flags: DIFlagPublic)
-!24 = !DIDerivedType(tag: DW_TAG_member, name: "_23", scope: !17, file: !1, line: 127, baseType: !8, size: 32, align: 32, offset: 160, flags: DIFlagPublic)
-!25 = !DIDerivedType(tag: DW_TAG_member, name: "_31", scope: !17, file: !1, line: 127, baseType: !8, size: 32, align: 32, offset: 192, flags: DIFlagPublic)
-!26 = !DIDerivedType(tag: DW_TAG_member, name: "_32", scope: !17, file: !1, line: 127, baseType: !8, size: 32, align: 32, offset: 224, flags: DIFlagPublic)
-!27 = !DIDerivedType(tag: DW_TAG_member, name: "_33", scope: !17, file: !1, line: 127, baseType: !8, size: 32, align: 32, offset: 256, flags: DIFlagPublic)
+!19 = !DIDerivedType(tag: DW_TAG_member, name: "_11", scope: !17, file: !1, line: 157, baseType: !8, size: 32, align: 32, flags: DIFlagPublic)
+!20 = !DIDerivedType(tag: DW_TAG_member, name: "_12", scope: !17, file: !1, line: 157, baseType: !8, size: 32, align: 32, offset: 32, flags: DIFlagPublic)
+!21 = !DIDerivedType(tag: DW_TAG_member, name: "_13", scope: !17, file: !1, line: 157, baseType: !8, size: 32, align: 32, offset: 64, flags: DIFlagPublic)
+!22 = !DIDerivedType(tag: DW_TAG_member, name: "_21", scope: !17, file: !1, line: 157, baseType: !8, size: 32, align: 32, offset: 96, flags: DIFlagPublic)
+!23 = !DIDerivedType(tag: DW_TAG_member, name: "_22", scope: !17, file: !1, line: 157, baseType: !8, size: 32, align: 32, offset: 128, flags: DIFlagPublic)
+!24 = !DIDerivedType(tag: DW_TAG_member, name: "_23", scope: !17, file: !1, line: 157, baseType: !8, size: 32, align: 32, offset: 160, flags: DIFlagPublic)
+!25 = !DIDerivedType(tag: DW_TAG_member, name: "_31", scope: !17, file: !1, line: 157, baseType: !8, size: 32, align: 32, offset: 192, flags: DIFlagPublic)
+!26 = !DIDerivedType(tag: DW_TAG_member, name: "_32", scope: !17, file: !1, line: 157, baseType: !8, size: 32, align: 32, offset: 224, flags: DIFlagPublic)
+!27 = !DIDerivedType(tag: DW_TAG_member, name: "_33", scope: !17, file: !1, line: 157, baseType: !8, size: 32, align: 32, offset: 256, flags: DIFlagPublic)
 !28 = !{!13, !29, !30}
 !29 = !DITemplateValueParameter(name: "row_count", type: !15, value: i32 3)
 !30 = !DITemplateValueParameter(name: "col_count", type: !15, value: i32 3)
 !31 = !{!32}
-!32 = !DISubprogram(name: "VS", scope: !1, file: !1, line: 121, type: !33, isLocal: false, isDefinition: true, scopeLine: 122, flags: DIFlagPrototyped, isOptimized: false, function: void ()* @VS)
+!32 = !DISubprogram(name: "VS", scope: !1, file: !1, line: 151, type: !33, isLocal: false, isDefinition: true, scopeLine: 152, flags: DIFlagPrototyped, isOptimized: false, function: void ()* @VS)
 !33 = !DISubroutineType(types: !34)
 !34 = !{!35, !56}
 !35 = !DICompositeType(tag: DW_TAG_structure_type, name: "VertexOut", file: !1, line: 60, size: 384, align: 32, elements: !36)
@@ -494,7 +494,7 @@ attributes #2 = { nounwind readonly }
 !135 = !{i32 2, !"Dwarf Version", i32 4}
 !136 = !{i32 2, !"Debug Info Version", i32 3}
 !137 = !{!"dxcoob 1.8.2502.11 (239921522)"}
-!138 = !{!"Assets\5CShaders\5CBasic.hlsl", !"#pragma pack_matrix(row_major)\0D\0A\0D\0A#define MAX_LIGHTS 16\0D\0A\0D\0A#define LIGHT_TYPE_DIRECTIONAL 0\0D\0A#define LIGHT_TYPE_POINT 1\0D\0A\0D\0Astruct Light\0D\0A{\0D\0A    int type;\0D\0A    float3 pad;\0D\0A    float3 strength;\0D\0A    float falloffStart;\0D\0A    float3 direction;\0D\0A    float falloffEnd;\0D\0A    float3 position;\0D\0A    float spotlightPower;\0D\0A};\0D\0A\0D\0Astruct ObjectConstants\0D\0A{\0D\0A    float4x4 world;\0D\0A};\0D\0A\0D\0Astruct Material\0D\0A{\0D\0A    float4 diffuseAlbedo;\0D\0A    float3 fresnelR0;\0D\0A    float roughness;\0D\0A};\0D\0A\0D\0Astruct FrameConstants\0D\0A{\0D\0A    float4x4 view;\0D\0A    float4x4 invView;\0D\0A    float4x4 proj;\0D\0A    float4x4 invProj;\0D\0A    float4x4 viewProj;\0D\0A    float4x4 invViewProj;\0D\0A    float4 viewPos;\0D\0A    float2 renderTargetSize;\0D\0A    float2 invRenderTargetSize;\0D\0A    float nearZ;\0D\0A    float farZ;\0D\0A    float totalTime;\0D\0A    float deltaTime;\0D\0A    float4 ambientLight;\0D\0A    Light lights[MAX_LIGHTS];\0D\0A    int numLights;\0D\0A};\0D\0A\0D\0A\0D\0Astruct VertexIn\0D\0A{\0D\0A    float3 pos : POSITION;\0D\0A    float3 normal : NORMAL;\0D\0A    float2 uv : UV;\0D\0A};\0D\0A\0D\0Astruct VertexOut\0D\0A{\0D\0A    float4 posH : SV_POSITION;\0D\0A    float3 posWorld : TEXCOORD0;\0D\0A    float3 normal : TEXCOORD1;\0D\0A    float2 uv : TEXCOORD2;\0D\0A};\0D\0A\0D\0AConstantBuffer<ObjectConstants> gObjectConstants : register(b0);\0D\0AConstantBuffer<Material> gMaterial : register(b1);\0D\0AConstantBuffer<FrameConstants> gFrameConstants : register(b2);\0D\0A\0D\0Afloat CalculateAttenuation(float distance, float falloffStart, float falloffEnd)\0D\0A{\0D\0A    return saturate((falloffEnd - distance) / (falloffEnd - falloffStart));\0D\0A}\0D\0A\0D\0Afloat3 SchlickFresnel(float3 r0, float3 normal, float3 lightDir)\0D\0A{\0D\0A    float cosTheta = saturate(dot(normal, lightDir));\0D\0A    float t = 1.0f - cosTheta;\0D\0A    return r0 + (1.0f - r0) * (t * t * t * t * t);\0D\0A}\0D\0A\0D\0Afloat3 BlinnPhong(float3 lightStrength, float3 lightDir, float3 normal, float3 toEye, Material mat)\0D\0A{\0D\0A    const float m = (1.0f - mat.roughness) * 256.0f;\0D\0A    float3 halfVec = normalize(toEye + lightDir);\0D\0A    float cosH = saturate(dot(normal, halfVec));\0D\0A\0D\0A    float roughnessFactor = (m + 8.0f) / 8.0f * pow(cosH, m);\0D\0A    float3 fresnelFactor = SchlickFresnel(mat.fresnelR0, normal, lightDir);\0D\0A    float3 specularAlbedo = roughnessFactor * fresnelFactor;\0D\0A    specularAlbedo = specularAlbedo / (specularAlbedo + 1.0f);\0D\0A\0D\0A    return (mat.diffuseAlbedo.rgb + specularAlbedo) * lightStrength;\0D\0A}\0D\0A\0D\0Afloat3 ComputeDirectionalLight(Light light, Material material, float3 normal, float3 toEye)\0D\0A{\0D\0A    float3 lightDir = -light.direction;\0D\0A    float cosTheta = saturate(dot(normal, lightDir));\0D\0A    float3 lightStrength = cosTheta * light.strength;\0D\0A    return BlinnPhong(lightStrength, lightDir, normal, toEye, material);\0D\0A}\0D\0A\0D\0Afloat3 ComputePointLight(Light light, Material material, float3 pos, float3 normal, float3 toEye)\0D\0A{\0D\0A    float3 lightVec = light.position - pos;\0D\0A    float distance = length(lightVec);\0D\0A\0D\0A    if (distance > light.falloffEnd)\0D\0A        return 0.0f;\0D\0A\0D\0A    float attenuation = CalculateAttenuation(distance, light.falloffStart, light.falloffEnd);\0D\0A    float3 lightDir = normalize(lightVec);\0D\0A    float cosTheta = saturate(dot(normal, lightDir));\0D\0A    float3 lightStrength = cosTheta * attenuation * light.strength;\0D\0A    return BlinnPhong(lightStrength, lightDir, normal, toEye, material);\0D\0A}\0D\0A\0D\0AVertexOut VS(VertexIn vin)\0D\0A{\0D\0A    VertexOut vout;\0D\0A    float4 posWorld = mul(float4(vin.pos, 1.0f), gObjectConstants.world);\0D\0A    vout.posH = mul(posWorld, gFrameConstants.viewProj);\0D\0A    vout.posWorld = posWorld.xyz;\0D\0A    vout.normal = mul(vin.normal, (float3x3) gObjectConstants.world);\0D\0A    vout.uv = vin.uv;\0D\0A    return vout;\0D\0A}\0D\0A\0D\0Afloat4 PS(VertexOut vout) : SV_TARGET\0D\0A{\0D\0A    float3 color = gFrameConstants.ambientLight.xyz * gMaterial.diffuseAlbedo.xyz;\0D\0A    return float4(gMaterial.roughness, 0.0f, 0.0f, 1.0f);\0D\0A    float3 normal = normalize(vout.normal);\0D\0A    float3 toEye = gFrameConstants.viewPos.xyz - vout.posWorld;\0D\0A    for (int i = 0; i < gFrameConstants.numLights; i++)\0D\0A    {\0D\0A        Light light = gFrameConstants.lights[i];\0D\0A        switch (gFrameConstants.lights[i].type) \0D\0A        {\0D\0A        case LIGHT_TYPE_DIRECTIONAL:\0D\0A            color += ComputeDirectionalLight(light, gMaterial, normal, toEye);\0D\0A            break;\0D\0A        case LIGHT_TYPE_POINT:\0D\0A            color += ComputePointLight(light, gMaterial, vout.posWorld, normal, toEye);\0D\0A            break;\0D\0A        default:\0D\0A            break;\0D\0A        }\0D\0A    }\0D\0A    return float4(color, 1.0f);\0D\0A   //  return float4(0.0f, vout.uv.y, 0.0f, 1.0f);\0D\0A}\0D\0A"}
+!138 = !{!"Assets\5CShaders\5CBasic.hlsl", !"#pragma pack_matrix(row_major)\0D\0A\0D\0A#define MAX_LIGHTS 16\0D\0A\0D\0A#define LIGHT_TYPE_DIRECTIONAL 0\0D\0A#define LIGHT_TYPE_POINT 1\0D\0A\0D\0Astruct Light\0D\0A{\0D\0A    int type;\0D\0A    float3 pad;\0D\0A    float3 strength;\0D\0A    float falloffStart;\0D\0A    float3 direction;\0D\0A    float falloffEnd;\0D\0A    float3 position;\0D\0A    float spotlightPower;\0D\0A};\0D\0A\0D\0Astruct ObjectConstants\0D\0A{\0D\0A    float4x4 world;\0D\0A};\0D\0A\0D\0Astruct Material\0D\0A{\0D\0A    float4 diffuseAlbedo;\0D\0A    float3 fresnelR0;\0D\0A    float roughness;\0D\0A};\0D\0A\0D\0Astruct FrameConstants\0D\0A{\0D\0A    float4x4 view;\0D\0A    float4x4 invView;\0D\0A    float4x4 proj;\0D\0A    float4x4 invProj;\0D\0A    float4x4 viewProj;\0D\0A    float4x4 invViewProj;\0D\0A    float4 viewPos;\0D\0A    float2 renderTargetSize;\0D\0A    float2 invRenderTargetSize;\0D\0A    float nearZ;\0D\0A    float farZ;\0D\0A    float totalTime;\0D\0A    float deltaTime;\0D\0A    float4 ambientLight;\0D\0A    Light lights[MAX_LIGHTS];\0D\0A    int numLights;\0D\0A};\0D\0A\0D\0A\0D\0Astruct VertexIn\0D\0A{\0D\0A    float3 pos : POSITION;\0D\0A    float3 normal : NORMAL;\0D\0A    float2 uv : UV;\0D\0A};\0D\0A\0D\0Astruct VertexOut\0D\0A{\0D\0A    float4 posH : SV_POSITION;\0D\0A    float3 posWorld : TEXCOORD0;\0D\0A    float3 normal : TEXCOORD1;\0D\0A    float2 uv : TEXCOORD2;\0D\0A};\0D\0A\0D\0AConstantBuffer<ObjectConstants> gObjectConstants : register(b0);\0D\0AConstantBuffer<Material> gMaterial : register(b1);\0D\0AConstantBuffer<FrameConstants> gFrameConstants : register(b2);\0D\0A\0D\0Afloat CalculateAttenuation(float distance, float falloffStart, float falloffEnd)\0D\0A{\0D\0A    return saturate((falloffEnd - distance) / (falloffEnd - falloffStart));\0D\0A}\0D\0A\0D\0Afloat3 SchlickFresnel(float3 r0, float3 normal, float3 lightDir)\0D\0A{\0D\0A    float cosTheta = saturate(dot(normal, lightDir));\0D\0A    float t = 1.0f - cosTheta;\0D\0A    return r0 + (1.0f - r0) * (t * t * t * t * t);\0D\0A}\0D\0A\0D\0Afloat3 ToonDiffuse(float3 diffuse)\0D\0A{\0D\0A    float3 result;\0D\0A    for (int i = 0; i < 3; i++)\0D\0A    {\0D\0A        if (diffuse[i] <= 0.0f)\0D\0A            result[i] = 0.4f;\0D\0A        else if (diffuse[i] <= 0.5)\0D\0A            result[i] = 0.6f;\0D\0A        else\0D\0A            result[i] = 1.0f;\0D\0A    }\0D\0A    return result;\0D\0A}\0D\0A\0D\0Afloat3 ToonSpecular(float3 specular)\0D\0A{\0D\0A    float3 result;\0D\0A    for (int i = 0; i < 3; i++)\0D\0A    {\0D\0A        if (specular[i] <= 0.1f)\0D\0A            result[i] = 0.0f;\0D\0A        else if (specular[i] <= 0.8f)\0D\0A            result[i] = 0.5f;\0D\0A        else\0D\0A            result[i] = 0.8f;\0D\0A    }\0D\0A    return result;\0D\0A}\0D\0A\0D\0Afloat3 BlinnPhong(float3 lightStrength, float3 lightDir, float3 normal, float3 toEye, Material mat)\0D\0A{\0D\0A    const float m = (1.0f - mat.roughness) * 256.0f;\0D\0A    float3 halfVec = normalize(toEye + lightDir);\0D\0A    float cosH = saturate(dot(normal, halfVec));\0D\0A\0D\0A    float roughnessFactor = (m + 8.0f) / 8.0f * pow(cosH, m);\0D\0A    float3 fresnelFactor = SchlickFresnel(mat.fresnelR0, normal, lightDir);\0D\0A    float3 specularAlbedo = roughnessFactor * fresnelFactor;\0D\0A    specularAlbedo = specularAlbedo / (specularAlbedo + 1.0f);\0D\0A\0D\0A    return (ToonDiffuse(mat.diffuseAlbedo.rgb) + ToonSpecular(specularAlbedo)) * lightStrength;\0D\0A}\0D\0A\0D\0Afloat3 ComputeDirectionalLight(Light light, Material material, float3 normal, float3 toEye)\0D\0A{\0D\0A    float3 lightDir = -light.direction;\0D\0A    float cosTheta = saturate(dot(normal, lightDir));\0D\0A    float3 lightStrength = cosTheta * light.strength;\0D\0A    return BlinnPhong(lightStrength, lightDir, normal, toEye, material);\0D\0A}\0D\0A\0D\0Afloat3 ComputePointLight(Light light, Material material, float3 pos, float3 normal, float3 toEye)\0D\0A{\0D\0A    float3 lightVec = light.position - pos;\0D\0A    float distance = length(lightVec);\0D\0A\0D\0A    if (distance > light.falloffEnd)\0D\0A        return 0.0f;\0D\0A\0D\0A    float attenuation = CalculateAttenuation(distance, light.falloffStart, light.falloffEnd);\0D\0A    float3 lightDir = normalize(lightVec);\0D\0A    float cosTheta = saturate(dot(normal, lightDir));\0D\0A    float3 lightStrength = cosTheta * attenuation * light.strength;\0D\0A    return BlinnPhong(lightStrength, lightDir, normal, toEye, material);\0D\0A}\0D\0A\0D\0AVertexOut VS(VertexIn vin)\0D\0A{\0D\0A    VertexOut vout;\0D\0A    float4 posWorld = mul(float4(vin.pos, 1.0f), gObjectConstants.world);\0D\0A    vout.posH = mul(posWorld, gFrameConstants.viewProj);\0D\0A    vout.posWorld = posWorld.xyz;\0D\0A    vout.normal = mul(vin.normal, (float3x3) gObjectConstants.world);\0D\0A    vout.uv = vin.uv;\0D\0A    return vout;\0D\0A}\0D\0A\0D\0Afloat4 PS(VertexOut vout) : SV_TARGET\0D\0A{\0D\0A    float3 color = gFrameConstants.ambientLight.xyz * gMaterial.diffuseAlbedo.xyz;\0D\0A    float3 normal = normalize(vout.normal);\0D\0A    float3 toEye = gFrameConstants.viewPos.xyz - vout.posWorld;\0D\0A    for (int i = 0; i < gFrameConstants.numLights; i++)\0D\0A    {\0D\0A        Light light = gFrameConstants.lights[i];\0D\0A        switch (gFrameConstants.lights[i].type) \0D\0A        {\0D\0A        case LIGHT_TYPE_DIRECTIONAL:\0D\0A            color += ComputeDirectionalLight(light, gMaterial, normal, toEye);\0D\0A            break;\0D\0A        case LIGHT_TYPE_POINT:\0D\0A            color += ComputePointLight(light, gMaterial, vout.posWorld, normal, toEye);\0D\0A            break;\0D\0A        default:\0D\0A            break;\0D\0A        }\0D\0A    }\0D\0A    return float4(color, 1.0f);\0D\0A    //  return float4(0.0f, vout.uv.y, 0.0f, 1.0f);\0D\0A}\0D\0A"}
 !139 = !{!"Assets\5CShaders\5CBasic.hlsl"}
 !140 = !{!"-E", !"VS", !"-T", !"vs_6_0", !"/Od", !"/Zi", !"/Fo", !"Assets\5CShaders\5CBasic_vs.cso", !"-Qembed_debug"}
 !141 = !{i32 1, i32 0}
@@ -560,12 +560,12 @@ attributes #2 = { nounwind readonly }
 !201 = !{i32 3, !"TEXCOORD", i8 9, i8 0, !202, i8 2, i32 1, i8 2, i32 3, i8 0, !194}
 !202 = !{i32 2}
 !203 = !{i32 0, i64 1}
-!204 = !DILocation(line: 121, column: 23, scope: !32)
-!205 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "vout", scope: !32, file: !1, line: 123, type: !35)
+!204 = !DILocation(line: 151, column: 23, scope: !32)
+!205 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "vout", scope: !32, file: !1, line: 153, type: !35)
 !206 = !DIExpression(DW_OP_bit_piece, 320, 32)
-!207 = !DILocation(line: 123, column: 15, scope: !32)
+!207 = !DILocation(line: 153, column: 15, scope: !32)
 !208 = !DIExpression(DW_OP_bit_piece, 352, 32)
-!209 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "vin", arg: 1, scope: !32, file: !1, line: 121, type: !56)
+!209 = !DILocalVariable(tag: DW_TAG_arg_variable, name: "vin", arg: 1, scope: !32, file: !1, line: 151, type: !56)
 !210 = !DIExpression(DW_OP_bit_piece, 96, 32)
 !211 = !DIExpression(DW_OP_bit_piece, 128, 32)
 !212 = !DIExpression(DW_OP_bit_piece, 160, 32)
@@ -574,19 +574,19 @@ attributes #2 = { nounwind readonly }
 !215 = !DIExpression(DW_OP_bit_piece, 192, 32)
 !216 = !DIExpression(DW_OP_bit_piece, 224, 32)
 !217 = !DIExpression(DW_OP_bit_piece, 64, 32)
-!218 = !DILocation(line: 124, column: 67, scope: !32)
-!219 = !DILocation(line: 124, column: 23, scope: !32)
-!220 = !DILocation(line: 124, column: 12, scope: !32)
-!221 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "posWorld", scope: !32, file: !1, line: 124, type: !4)
-!222 = !DILocation(line: 125, column: 47, scope: !32)
-!223 = !DILocation(line: 125, column: 17, scope: !32)
-!224 = !DILocation(line: 125, column: 15, scope: !32)
-!225 = !DILocation(line: 126, column: 19, scope: !32)
-!226 = !DILocation(line: 127, column: 63, scope: !32)
-!227 = !DILocation(line: 127, column: 19, scope: !32)
-!228 = !DILocation(line: 127, column: 17, scope: !32)
+!218 = !DILocation(line: 154, column: 67, scope: !32)
+!219 = !DILocation(line: 154, column: 23, scope: !32)
+!220 = !DILocation(line: 154, column: 12, scope: !32)
+!221 = !DILocalVariable(tag: DW_TAG_auto_variable, name: "posWorld", scope: !32, file: !1, line: 154, type: !4)
+!222 = !DILocation(line: 155, column: 47, scope: !32)
+!223 = !DILocation(line: 155, column: 17, scope: !32)
+!224 = !DILocation(line: 155, column: 15, scope: !32)
+!225 = !DILocation(line: 156, column: 19, scope: !32)
+!226 = !DILocation(line: 157, column: 63, scope: !32)
+!227 = !DILocation(line: 157, column: 19, scope: !32)
+!228 = !DILocation(line: 157, column: 17, scope: !32)
 !229 = !DIExpression(DW_OP_bit_piece, 256, 32)
 !230 = !DIExpression(DW_OP_bit_piece, 288, 32)
-!231 = !DILocation(line: 128, column: 13, scope: !32)
-!232 = !DILocation(line: 129, column: 12, scope: !32)
-!233 = !DILocation(line: 129, column: 5, scope: !32)
+!231 = !DILocation(line: 158, column: 13, scope: !32)
+!232 = !DILocation(line: 159, column: 12, scope: !32)
+!233 = !DILocation(line: 159, column: 5, scope: !32)

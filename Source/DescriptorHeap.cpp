@@ -23,6 +23,7 @@ void DescriptorHeap::Init(D3D12_DESCRIPTOR_HEAP_TYPE type, usize numDescriptors,
         mGpuStart = mHeap->GetGPUDescriptorHandleForHeapStart();
     mGpuStart = shaderVisible ? mHeap->GetGPUDescriptorHandleForHeapStart()
                               : D3D12_GPU_DESCRIPTOR_HANDLE{};
+    mNumDescriptors = numDescriptors;
 }
 
 void DescriptorHeap::Free()

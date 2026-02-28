@@ -44,8 +44,12 @@ void Scene::Update(const Timer& timer)
         (input[2] * factor * basis.z);
     mCamera.SetPos(mCamera.GetPos() + translate);
 
-    const float intensity = (Math::Sin(timer.GetTotalTime()) + 1.0f) * 0.5f;
-    mLights[0].strength = Math::Float3{intensity, intensity, intensity};
+    // const float intensity = (Math::Sin(timer.GetTotalTime()) + 1.0f) * 0.5f;
+    // mLights[0].strength = Math::Float3{intensity, intensity, intensity};
+    const float theta =
+        Math::Sin(timer.GetTotalTime() * 0.5f) * Math::PI / 3.0f +
+        Math::PI / 2.0f;
+    mLights[0].direction = {-Math::Cos(theta), -Math::Sin(theta), 0.0f};
 }
 
 SceneManager::SceneManager() : mScene{} {}

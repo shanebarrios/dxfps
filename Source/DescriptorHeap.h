@@ -19,6 +19,8 @@ class DescriptorHeap
 
     ID3D12DescriptorHeap* Get() { return mHeap; }
 
+    usize GetNumDescriptors() const { return mNumDescriptors; }
+
     operator ID3D12DescriptorHeap*() { return mHeap; }
 
   private:
@@ -26,6 +28,7 @@ class DescriptorHeap
     D3D12_DESCRIPTOR_HEAP_DESC mDesc;
     D3D12_CPU_DESCRIPTOR_HANDLE mCpuStart;
     D3D12_GPU_DESCRIPTOR_HANDLE mGpuStart;
+    usize mNumDescriptors;
     usize mIncrementSize;
 };
 } // namespace DX12
