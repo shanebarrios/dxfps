@@ -1,11 +1,12 @@
 #pragma once
 
 #include "Common.h"
-#include "Math.h"
 #include "DynArray.h"
+#include "Math.h"
 
 using BufferHandle = void*;
 using MaterialHandle = usize;
+using DescriptorIndex = u32;
 
 struct MeshGeometry
 {
@@ -17,8 +18,9 @@ struct MeshGeometry
 
 struct Renderable
 {
-    MeshGeometry geometry;
     Math::Mat4 transform;
+    Math::Mat4 texTransform;
+    MeshGeometry geometry;
     MaterialHandle material;
 };
 
@@ -37,7 +39,9 @@ struct CPUGeometry
 
 struct Material
 {
-    Math::Float4 diffuseAlbedo;
+    Math::Mat4 texTransform;
+    Math::Float4 color;
     Math::Float3 fresnelR0;
+    DescriptorIndex albedoIndex;
     float roughness;
 };

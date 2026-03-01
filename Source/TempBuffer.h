@@ -20,7 +20,7 @@ class LinearConstantBuffer
   public:
     using Marker = usize;
 
-    void Init(usize size);
+    void Init(usize size, const wchar_t* name = nullptr);
 
     void Shutdown();
 

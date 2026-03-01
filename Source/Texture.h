@@ -23,6 +23,6 @@ struct Texture
     ~Texture();
 };
 
-Texture* LoadTextureFromDDS(const char* path);
+Texture* LoadTextureFromDDS(const char* name);
 
 } // namespace DX12

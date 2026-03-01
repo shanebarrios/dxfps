@@ -36,4 +36,33 @@ endif()
 
 target_sources(App PRIVATE ${SRC_FILES})
 
+set(SHADER_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Assets/Shaders")
+set(SHADER_BUILD_PATH "${CMAKE_CURRENT_BINARY_DIR}/Shaders")
+
+file(GLOB_RECURSE SHADER_SRCS "${SHADER_PATH}/*.hlsl")
+set(CSO_FILES "")
+
+foreach(SHADER_SRC ${SHADER_SRCS})
+    get_filename_component(SHADER_NAME ${SHADER_SRC} NAME_WE)
+
+    set(CSO_OUT_VS "${SHADER_BUILD_PATH}/${SHADER_NAME}_vs.cso")
+    set(CSO_OUT_PS "${SHADER_BUILD_PATH}/${SHADER_NAME}_ps.cso")
+    add_custom_command(
+        OUTPUT ${CSO_OUT_VS} ${CSO_OUT_PS}
+        COMMAND dxc ${SHADER_SRC} /Od /Zi /T vs_6_6 /E "VS" /Fo ${CSO_OUT_VS} /Qembed_debug
+        COMMAND dxc ${SHADER_SRC} /Od /Zi /T ps_6_6 /E "PS" /Fo ${CSO_OUT_PS} /Qembed_debug
+        DEPENDS ${SHADER_SRC}
+    )
+    list(APPEND CSO_FILES ${CSO_OUT_VS})
+    list(APPEND CSO_FILES ${CSO_OUT_PS})
+endforeach()
+
+add_custom_target(
+    SHADERS
+    ALL
+    DEPENDS ${CSO_FILES}
+)
+
+target_compile_definitions(App PRIVATE ASSET_ROOT=\"${CMAKE_SOURCE_DIR}/Assets\")
+
 # TODO: When more platforms are supported, conditionally compile in platform specific code

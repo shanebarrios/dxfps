@@ -1,6 +1,6 @@
 #include "GeometryBuilder.h"
-#include "Math.h"
 #include "HashTable.h"
+#include "Math.h"
 #include "Platform.h"
 
 namespace GeometryBuilder
@@ -9,36 +9,35 @@ CPUGeometry BuildCube()
 {
     static constexpr Vertex staticVertices[] = {
         // Front face (-Z)
-        {{-0.5f, -0.5f, -0.5f}, {0.0f, 0.0f, -1.0f}, {0.0f, 0.0f}},
-        { {-0.5f, 0.5f, -0.5f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f}},
-        {  {0.5f, 0.5f, -0.5f}, {0.0f, 0.0f, -1.0f}, {1.0f, 1.0f}},
-        { {0.5f, -0.5f, -0.5f}, {0.0f, 0.0f, -1.0f}, {1.0f, 0.0f}},
+        {{-0.5f, -0.5f, -0.5f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f}},
+        {{-0.5f, 0.5f, -0.5f}, {0.0f, 0.0f, -1.0f}, {0.0f, 0.0f}},
+        {{0.5f, 0.5f, -0.5f}, {0.0f, 0.0f, -1.0f}, {1.0f, 0.0f}},
+        {{0.5f, -0.5f, -0.5f}, {0.0f, 0.0f, -1.0f}, {1.0f, 1.0f}},
         // Back face (+Z)
-        {  {0.5f, -0.5f, 0.5f},  {0.0f, 0.0f, 1.0f}, {0.0f, 0.0f}},
-        {   {0.5f, 0.5f, 0.5f},  {0.0f, 0.0f, 1.0f}, {0.0f, 1.0f}},
-        {  {-0.5f, 0.5f, 0.5f},  {0.0f, 0.0f, 1.0f}, {1.0f, 1.0f}},
-        { {-0.5f, -0.5f, 0.5f},  {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f}},
+        {{0.5f, -0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}, {0.0f, 1.0f}},
+        {{0.5f, 0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}, {0.0f, 0.0f}},
+        {{-0.5f, 0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f}},
+        {{-0.5f, -0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}, {1.0f, 1.0f}},
         // Left face (-X)
-        { {-0.5f, -0.5f, 0.5f}, {-1.0f, 0.0f, 0.0f}, {0.0f, 0.0f}},
-        {  {-0.5f, 0.5f, 0.5f}, {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f}},
-        { {-0.5f, 0.5f, -0.5f}, {-1.0f, 0.0f, 0.0f}, {1.0f, 1.0f}},
-        {{-0.5f, -0.5f, -0.5f}, {-1.0f, 0.0f, 0.0f}, {1.0f, 0.0f}},
+        {{-0.5f, -0.5f, 0.5f}, {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f}},
+        {{-0.5f, 0.5f, 0.5f}, {-1.0f, 0.0f, 0.0f}, {0.0f, 0.0f}},
+        {{-0.5f, 0.5f, -0.5f}, {-1.0f, 0.0f, 0.0f}, {1.0f, 0.0f}},
+        {{-0.5f, -0.5f, -0.5f}, {-1.0f, 0.0f, 0.0f}, {1.0f, 1.0f}},
         // Right face (+X)
-        { {0.5f, -0.5f, -0.5f},  {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f}},
-        {  {0.5f, 0.5f, -0.5f},  {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f}},
-        {   {0.5f, 0.5f, 0.5f},  {1.0f, 0.0f, 0.0f}, {1.0f, 1.0f}},
-        {  {0.5f, -0.5f, 0.5f},  {1.0f, 0.0f, 0.0f}, {1.0f, 0.0f}},
+        {{0.5f, -0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f}},
+        {{0.5f, 0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f}},
+        {{0.5f, 0.5f, 0.5f}, {1.0f, 0.0f, 0.0f}, {1.0f, 0.0f}},
+        {{0.5f, -0.5f, 0.5f}, {1.0f, 0.0f, 0.0f}, {1.0f, 1.0f}},
         // Top face (+Y)
-        { {-0.5f, 0.5f, -0.5f},  {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f}},
-        {  {-0.5f, 0.5f, 0.5f},  {0.0f, 1.0f, 0.0f}, {0.0f, 1.0f}},
-        {   {0.5f, 0.5f, 0.5f},  {0.0f, 1.0f, 0.0f}, {1.0f, 1.0f}},
-        {  {0.5f, 0.5f, -0.5f},  {0.0f, 1.0f, 0.0f}, {1.0f, 0.0f}},
+        {{-0.5f, 0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}, {0.0f, 1.0f}},
+        {{-0.5f, 0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f}},
+        {{0.5f, 0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}, {1.0f, 0.0f}},
+        {{0.5f, 0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}, {1.0f, 1.0f}},
         // Bottom face (-Y)
-        { {-0.5f, -0.5f, 0.5f}, {0.0f, -1.0f, 0.0f}, {0.0f, 0.0f}},
-        {{-0.5f, -0.5f, -0.5f}, {0.0f, -1.0f, 0.0f}, {0.0f, 1.0f}},
-        { {0.5f, -0.5f, -0.5f}, {0.0f, -1.0f, 0.0f}, {1.0f, 1.0f}},
-        {  {0.5f, -0.5f, 0.5f}, {0.0f, -1.0f, 0.0f}, {1.0f, 0.0f}}
-    };
+        {{-0.5f, -0.5f, 0.5f}, {0.0f, -1.0f, 0.0f}, {0.0f, 1.0f}},
+        {{-0.5f, -0.5f, -0.5f}, {0.0f, -1.0f, 0.0f}, {0.0f, 0.0f}},
+        {{0.5f, -0.5f, -0.5f}, {0.0f, -1.0f, 0.0f}, {1.0f, 0.0f}},
+        {{0.5f, -0.5f, 0.5f}, {0.0f, -1.0f, 0.0f}, {1.0f, 1.0f}}};
 
     static constexpr u16 staticIndices[] = {// Front face
                                             0, 1, 2, 0, 2, 3,
@@ -64,11 +63,9 @@ CPUGeometry BuildCube()
 
 CPUGeometry BuildTriangle()
 {
-    static constexpr Vertex staticVertices[] = {
-        {{-0.5f, -0.5f, 0.0f}, {}, {}},
-        {  {0.0f, 0.5f, 0.0f}, {}, {}},
-        { {0.5f, -0.5f, 0.0f}, {}, {}}
-    };
+    static constexpr Vertex staticVertices[] = {{{-0.5f, -0.5f, 0.0f}, {}, {}},
+                                                {{0.0f, 0.5f, 0.0f}, {}, {}},
+                                                {{0.5f, -0.5f, 0.0f}, {}, {}}};
 
     static constexpr u16 staticIndices[] = {0, 1, 2};
 
@@ -197,19 +194,12 @@ CPUGeometry BuildGeosphere(int subdivisions)
     constexpr float x2 = 0.850651f;
 
     static constexpr Math::Float3 staticPositions[] = {
-        Math::Float3{ -x1, 0.0f,   x2},
-        Math::Float3{  x1, 0.0f,   x2},
-        Math::Float3{ -x1, 0.0f,  -x2},
-        Math::Float3{  x1, 0.0f,  -x2},
-        Math::Float3{0.0f,   x2,   x1},
-        Math::Float3{0.0f,   x2,  -x1},
-        Math::Float3{0.0f,  -x2,   x1},
-        Math::Float3{0.0f,  -x2,  -x1},
-        Math::Float3{  x2,   x1, 0.0f},
-        Math::Float3{ -x2,   x1, 0.0f},
-        Math::Float3{  x2,  -x1, 0.0f},
-        Math::Float3{ -x2,  -x1, 0.0f}
-    };
+        Math::Float3{-x1, 0.0f, x2},  Math::Float3{x1, 0.0f, x2},
+        Math::Float3{-x1, 0.0f, -x2}, Math::Float3{x1, 0.0f, -x2},
+        Math::Float3{0.0f, x2, x1},   Math::Float3{0.0f, x2, -x1},
+        Math::Float3{0.0f, -x2, x1},  Math::Float3{0.0f, -x2, -x1},
+        Math::Float3{x2, x1, 0.0f},   Math::Float3{-x2, x1, 0.0f},
+        Math::Float3{x2, -x1, 0.0f},  Math::Float3{-x2, -x1, 0.0f}};
     //
 
     static constexpr u16 staticIndices[] = {

@@ -1,10 +1,10 @@
 #pragma once
 
+#include "Array.h"
 #include "Camera.h"
 #include "DynArray.h"
-#include "RenderCommon.h"
 #include "Light.h"
-#include "Array.h"
+#include "RenderCommon.h"
 #include "Timer.h"
 
 class SceneManager;
@@ -18,7 +18,7 @@ class Scene
 
     const Camera& GetCamera() const { return mCamera; }
 
-    const DynArray<Renderable>& GetObjects() const { return mObjects; }
+    const DynArray<Renderable>& GetObjects() const { return mOpaqueObjects; }
 
     const Array<Light, MAX_LIGHTS>& GetLights() const { return mLights; }
 
@@ -30,7 +30,8 @@ class Scene
 
   private:
     Camera mCamera;
-    DynArray<Renderable> mObjects;
+    DynArray<Renderable> mOpaqueObjects;
+    DynArray<Renderable> mTransparentObjects;
     Math::Float4 mAmbientLight;
     Array<Light, MAX_LIGHTS> mLights;
     i32 mLightCount = 0;

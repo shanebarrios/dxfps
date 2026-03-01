@@ -5,7 +5,7 @@
 namespace DX12
 {
 void DescriptorHeap::Init(D3D12_DESCRIPTOR_HEAP_TYPE type, usize numDescriptors,
-                          bool32 shaderVisible)
+                          bool32 shaderVisible, const WCHAR* name)
 {
     mDesc = D3D12_DESCRIPTOR_HEAP_DESC{
         .Type = type,
@@ -15,6 +15,7 @@ void DescriptorHeap::Init(D3D12_DESCRIPTOR_HEAP_TYPE type, usize numDescriptors,
         .NodeMask = 0};
     ID3D12Device* device = Renderer::Get().GetDevice();
     HR_CHECK(device->CreateDescriptorHeap(&mDesc, IID_PPV_ARGS(&mHeap)));
+    mHeap->SetName(name);
 
     mIncrementSize = device->GetDescriptorHandleIncrementSize(type);
 

@@ -1,7 +1,8 @@
 #include "Scene.h"
-#include "Input.h"
-#include "GeometryBuilder.h"
 #include "DX12Renderer.h"
+#include "GeometryBuilder.h"
+#include "Input.h"
+#include "Texture.h"
 
 Scene::Scene() : mCamera{} {}
 
@@ -50,6 +51,11 @@ void Scene::Update(const Timer& timer)
         Math::Sin(timer.GetTotalTime() * 0.5f) * Math::PI / 3.0f +
         Math::PI / 2.0f;
     mLights[0].direction = {-Math::Cos(theta), -Math::Sin(theta), 0.0f};
+
+    mOpaqueObjects[2].texTransform =
+        Math::Mat4::Scale(4.0f, 4.0f, 4.0f) *
+        Math::Mat4::Translate(0.1f * timer.GetTotalTime(),
+                              0.02f * timer.GetTotalTime(), 0.0f);
 }
 
 SceneManager::SceneManager() : mScene{} {}
@@ -60,7 +66,8 @@ void SceneManager::Init()
     const CPUGeometry cylinder =
         GeometryBuilder::BuildCylinder(2.0f, 1.0f, 10.0f, 100, 100);
     const CPUGeometry sphere = GeometryBuilder::BuildGeosphere(4);
-    CPUGeometry grid = GeometryBuilder::BuildGrid(50.0f, 50.0f, 100, 100);
+    CPUGeometry grid = GeometryBuilder::BuildGrid(100.0f, 100.0f, 100, 100);
+    const CPUGeometry plane = GeometryBuilder::BuildGrid(100.0f, 100.0f, 1, 1);
 
     auto heightFun = [](float x, float z) -> float {
         return 0.3f * z * Math::Sin(0.1f * x) + 0.3f * x * Math::Cos(0.1f * z);
@@ -81,37 +88,53 @@ void SceneManager::Init()
                          -partialZ(vertex.pos.x, vertex.pos.z)};
     }
 
-    const MeshGeometry geomCylinder =
-        gRenderSystem.AllocStaticGeometry(cylinder);
     const MeshGeometry geomCube = gRenderSystem.AllocStaticGeometry(cube);
-    const MeshGeometry geomSphere = gRenderSystem.AllocStaticGeometry(sphere);
     const MeshGeometry geomGrid = gRenderSystem.AllocStaticGeometry(grid);
+    const MeshGeometry geomPlane = gRenderSystem.AllocStaticGeometry(plane);
+    DX12::Texture* grassTex = DX12::LoadTextureFromDDS("grass.dds");
+    DX12::Texture* crateTex = DX12::LoadTextureFromDDS("wood_crate.dds");
+    DX12::Texture* waterTex = DX12::LoadTextureFromDDS("water1.dds");
 
-    const MaterialHandle material = gRenderSystem.AllocStaticMaterial({
-        .diffuseAlbedo = {0.1f, 0.6f, 0.2f, 1.0f},
-        .fresnelR0 = {0.01f, 0.01f, 0.01f},
-        .roughness = 0.125f
-    });
+    const MaterialHandle grassMaterial = gRenderSystem.AllocStaticMaterial(
+        {.texTransform = Math::Mat4::Identity(),
+         .color = {1.0f, 1.0f, 1.0f, 1.0f},
+         .fresnelR0 = {0.01f, 0.01f, 0.01f},
+         .albedoIndex = grassTex->descriptorIndex,
+         .roughness = 0.6f});
+
+    const MaterialHandle crateMaterial = gRenderSystem.AllocStaticMaterial(
+        {.texTransform = Math::Mat4::Identity(),
+         .color = {1.0f, 1.0f, 1.0f, 1.0f},
+         .fresnelR0 = {0.02f, 0.02f, 0.2f},
+         .albedoIndex = crateTex->descriptorIndex,
+         .roughness = 0.3f});
+
+    const MaterialHandle waterMaterial = gRenderSystem.AllocStaticMaterial(
+        {.texTransform = Math::Mat4::Identity(),
+         .color = {1.0f, 1.0f, 1.0f, 1.0f},
+         .fresnelR0 = {0.1f, 0.1f, 0.1f},
+         .albedoIndex = waterTex->descriptorIndex,
+         .roughness = 0.05f});
 
     gRenderSystem.FinishUploads();
-    mScene.mObjects.Append(Renderable{.geometry = geomCylinder,
-                                      .transform = Math::Mat4::Identity(),
-                                      .material = material});
-    mScene.mObjects.Append(
-        Renderable{.geometry = geomCube,
-                   .transform = Math::Mat4::Translate(3.0f, 0.0f, 5.0f),
-                   .material = material});
-    mScene.mObjects.Append(
-        Renderable{.geometry = geomSphere,
-                   .transform = Math::Mat4::Translate(-4.0f, 0.0f, 3.0f),
-                   .material = material});
-    mScene.mObjects.Append(
-        Renderable{.geometry = geomGrid,
-                   .transform = Math::Mat4::Translate(0.0f, -2.0f, 0.0f),
-                   .material = material});
+    mScene.mOpaqueObjects.Append(
+        Renderable{.transform = Math::Mat4::Translate(3.0f, 0.0f, 5.0f),
+                   .texTransform = Math::Mat4::Identity(),
+                   .geometry = geomCube,
+                   .material = crateMaterial});
+    mScene.mOpaqueObjects.Append(
+        Renderable{.transform = Math::Mat4::Translate(0.0f, -2.0f, 0.0f),
+                   .texTransform = Math::Mat4::Scale(8.0f, 8.0f, 8.0f),
+                   .geometry = geomGrid,
+                   .material = grassMaterial});
+    mScene.mOpaqueObjects.Append(
+        Renderable{.transform = Math::Mat4::Translate(0.0f, -3.0f, 0.0f),
+                   .texTransform = Math::Mat4::Scale(160.0f, 160.0f, 160.0f),
+                   .geometry = geomPlane,
+                   .material = waterMaterial});
 
     mScene.mLights[0] =
-        CreateDirectionalLight({1.0f, 0.8f, 0.8f}, {0.0f, -0.8f, 0.1f});
+        CreateDirectionalLight({1.0f, 1.0f, 1.0f}, {0.0f, -0.8f, 0.1f});
     mScene.mLightCount = 1;
     mScene.mAmbientLight = {0.2f, 0.2f, 0.2f, 1.0f};
 }

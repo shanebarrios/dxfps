@@ -20,13 +20,7 @@ struct Light
 struct ObjectConstants
 {
     float4x4 world;
-};
-
-struct Material
-{
-    float4 diffuseAlbedo;
-    float3 fresnelR0;
-    float roughness;
+    float4x4 texTransform;
 };
 
 struct FrameConstants
@@ -49,6 +43,14 @@ struct FrameConstants
     int numLights;
 };
 
+struct Material
+{
+    float4x4 texTransform;
+    float4 color;
+    float3 fresnelR0;
+    int albedoIndex;
+    float roughness;
+};
 
 struct VertexIn
 {
@@ -68,6 +70,8 @@ struct VertexOut
 ConstantBuffer<ObjectConstants> gObjectConstants : register(b0);
 ConstantBuffer<Material> gMaterial : register(b1);
 ConstantBuffer<FrameConstants> gFrameConstants : register(b2);
+Texture2D<float4> gTextures[] : register(t0, space0);
+SamplerState gSamplerPointWrap : register(s0);
 
 float CalculateAttenuation(float distance, float falloffStart, float falloffEnd)
 {
@@ -81,37 +85,7 @@ float3 SchlickFresnel(float3 r0, float3 normal, float3 lightDir)
     return r0 + (1.0f - r0) * (t * t * t * t * t);
 }
 
-float3 ToonDiffuse(float3 diffuse)
-{
-    float3 result;
-    for (int i = 0; i < 3; i++)
-    {
-        if (diffuse[i] <= 0.0f)
-            result[i] = 0.4f;
-        else if (diffuse[i] <= 0.5)
-            result[i] = 0.6f;
-        else
-            result[i] = 1.0f;
-    }
-    return result;
-}
-
-float3 ToonSpecular(float3 specular)
-{
-    float3 result;
-    for (int i = 0; i < 3; i++)
-    {
-        if (specular[i] <= 0.1f)
-            result[i] = 0.0f;
-        else if (specular[i] <= 0.8f)
-            result[i] = 0.5f;
-        else
-            result[i] = 0.8f;
-    }
-    return result;
-}
-
-float3 BlinnPhong(float3 lightStrength, float3 lightDir, float3 normal, float3 toEye, Material mat)
+float3 BlinnPhong(float3 lightStrength, float3 lightDir, float3 normal, float3 toEye, Material mat, float3 albedo)
 {
     const float m = (1.0f - mat.roughness) * 256.0f;
     float3 halfVec = normalize(toEye + lightDir);
@@ -122,18 +96,18 @@ float3 BlinnPhong(float3 lightStrength, float3 lightDir, float3 normal, float3 t
     float3 specularAlbedo = roughnessFactor * fresnelFactor;
     specularAlbedo = specularAlbedo / (specularAlbedo + 1.0f);
 
-    return (ToonDiffuse(mat.diffuseAlbedo.rgb) + ToonSpecular(specularAlbedo)) * lightStrength;
+    return (albedo + specularAlbedo) * lightStrength;
 }
 
-float3 ComputeDirectionalLight(Light light, Material material, float3 normal, float3 toEye)
+float3 ComputeDirectionalLight(Light light, Material material, float3 normal, float3 toEye, float3 albedo)
 {
     float3 lightDir = -light.direction;
     float cosTheta = saturate(dot(normal, lightDir));
     float3 lightStrength = cosTheta * light.strength;
-    return BlinnPhong(lightStrength, lightDir, normal, toEye, material);
+    return BlinnPhong(lightStrength, lightDir, normal, toEye, material, albedo);
 }
 
-float3 ComputePointLight(Light light, Material material, float3 pos, float3 normal, float3 toEye)
+float3 ComputePointLight(Light light, Material material, float3 pos, float3 normal, float3 toEye, float3 albedo)
 {
     float3 lightVec = light.position - pos;
     float distance = length(lightVec);
@@ -145,7 +119,7 @@ float3 ComputePointLight(Light light, Material material, float3 pos, float3 norm
     float3 lightDir = normalize(lightVec);
     float cosTheta = saturate(dot(normal, lightDir));
     float3 lightStrength = cosTheta * attenuation * light.strength;
-    return BlinnPhong(lightStrength, lightDir, normal, toEye, material);
+    return BlinnPhong(lightStrength, lightDir, normal, toEye, material, albedo);
 }
 
 VertexOut VS(VertexIn vin)
@@ -155,30 +129,36 @@ VertexOut VS(VertexIn vin)
     vout.posH = mul(posWorld, gFrameConstants.viewProj);
     vout.posWorld = posWorld.xyz;
     vout.normal = mul(vin.normal, (float3x3) gObjectConstants.world);
-    vout.uv = vin.uv;
+    vout.uv = mul(mul(float4(vin.uv, 0.0f, 1.0f), gObjectConstants.texTransform), gMaterial.texTransform).xy;
     return vout;
 }
 
 float4 PS(VertexOut vout) : SV_TARGET
 {
-    float3 color = gFrameConstants.ambientLight.xyz * gMaterial.diffuseAlbedo.xyz;
+
+    float4 diffuseAlbedo = gTextures[gMaterial.albedoIndex].Sample(gSamplerPointWrap, vout.uv);
+#ifdef ALPHA_TEST
+    clip(diffuseAlbedo.a - 0.1f);
+#endif
     float3 normal = normalize(vout.normal);
     float3 toEye = gFrameConstants.viewPos.xyz - vout.posWorld;
+    float4 ambient = gFrameConstants.ambientLight * diffuseAlbedo;
+    float3 color = ambient.xyz;
     for (int i = 0; i < gFrameConstants.numLights; i++)
     {
         Light light = gFrameConstants.lights[i];
         switch (gFrameConstants.lights[i].type) 
         {
         case LIGHT_TYPE_DIRECTIONAL:
-            color += ComputeDirectionalLight(light, gMaterial, normal, toEye);
+            color += ComputeDirectionalLight(light, gMaterial, normal, toEye, diffuseAlbedo.xyz);
             break;
         case LIGHT_TYPE_POINT:
-            color += ComputePointLight(light, gMaterial, vout.posWorld, normal, toEye);
+            color += ComputePointLight(light, gMaterial, vout.posWorld, normal, toEye, diffuseAlbedo.xyz);
             break;
         default:
             break;
         }
     }
-    return float4(color, 1.0f);
+    return float4(color, diffuseAlbedo.a); 
     //  return float4(0.0f, vout.uv.y, 0.0f, 1.0f);
 }

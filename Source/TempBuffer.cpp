@@ -6,7 +6,7 @@
 
 namespace DX12
 {
-void LinearConstantBuffer::Init(usize size)
+void LinearConstantBuffer::Init(usize size, const wchar_t* name)
 {
     mSize = size;
     ID3D12Device* device = Renderer::Get().GetDevice();
@@ -15,6 +15,7 @@ void LinearConstantBuffer::Init(usize size)
     HR_CHECK(device->CreateCommittedResource(
         &heapProps, D3D12_HEAP_FLAG_NONE, &resourceDesc,
         D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&mResource)));
+    mResource->SetName(name);
     mResource->Map(0, nullptr, reinterpret_cast<void**>(&mCpuMem));
     mGpuMem = mResource->GetGPUVirtualAddress();
 }

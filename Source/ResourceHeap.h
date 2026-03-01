@@ -1,7 +1,7 @@
 #pragma once
 
-#include "DescriptorHeap.h"
 #include "DX12Common.h"
+#include "DescriptorHeap.h"
 
 namespace DX12
 {
@@ -9,7 +9,7 @@ using DescriptorIndex = u32;
 class ResourceHeap
 {
   public:
-    void Init(u32 numDescriptors);
+    void Init(u32 numDescriptors, const wchar_t* name = nullptr);
 
     void Shutdown();
 
@@ -29,6 +29,11 @@ class ResourceHeap
         DescriptorIndex index) const
     {
         return mHeap.GetHandleGpu(index);
+    }
+
+    D3D12_GPU_DESCRIPTOR_HANDLE GetBindlessGpuHandleBase() const
+    {
+        return mHeap.GetHandleGpu(0);
     }
 
     ID3D12DescriptorHeap* GetDescriptorHeap() { return mHeap.Get(); }

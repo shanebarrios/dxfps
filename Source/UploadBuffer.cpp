@@ -1,12 +1,13 @@
 #include "UploadBuffer.h"
 #include "DX12Renderer.h"
 #include "DX12Utils.h"
-#include "Win32Common.h"
+#include "String.h"
 #include "Utility.h"
+#include "Win32Common.h"
 
 namespace DX12
 {
-void UploadBuffer::Init(usize size)
+void UploadBuffer::Init(usize size, const wchar_t* name)
 {
     mBufSize = size;
     ID3D12Device* device = Renderer::Get().GetDevice();
@@ -41,6 +42,24 @@ void UploadBuffer::Init(usize size)
     mEventHandle = CreateEventA(nullptr, false, false, nullptr);
 
     mBuffer->Map(0, nullptr, reinterpret_cast<void**>(&mMapped));
+
+    if (name)
+    {
+        wchar_t str[256];
+        const usize nameLen = StrLen(name);
+        memcpy_s(str, 256, name, nameLen);
+        // +1 for null terminator
+        memcpy_s(str + nameLen, 256 - nameLen, L"Buffer",
+                 StrLen(L"Buffer") + 1);
+        str[255] = '\0';
+        mBuffer->SetName(str);
+        memcpy_s(str + nameLen, 256 - nameLen, L"Queue", StrLen(L"Queue") + 1);
+        str[255] = '\0';
+        mQueue->SetName(str);
+        memcpy_s(str + nameLen, 256 - nameLen, L"Queue", StrLen(L"Fence") + 1);
+        str[255] = '\0';
+        mFence->SetName(str);
+    }
 }
 
 void UploadBuffer::Shutdown()

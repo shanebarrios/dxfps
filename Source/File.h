@@ -31,13 +31,28 @@ class File
     u64 mFileSize;
 };
 
+struct FileData
+{
+    void* mem;
+    usize size;
+};
+
+class ArenaAllocator;
+
 class FileSystem
 {
   public:
+    static FileSystem& Get()
+    {
+        extern FileSystem gFileSystem;
+        return gFileSystem;
+    }
     void Init();
     void Shutdown();
 
     File OpenFileRead(const char* path);
+
+    FileData ReadBinaryEntire(const char* fname, ArenaAllocator& arena);
 
   private:
 };

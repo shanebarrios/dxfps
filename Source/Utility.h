@@ -20,33 +20,38 @@ struct FalseType
     constexpr bool operator()() const { return false; }
 };
 
-template <typename T>
-struct RemoveReference
+template <typename T> struct RemoveReference
 {
     using Type = T;
 };
 
-template <typename T>
-struct RemoveReference<T&>
+template <typename T> struct RemoveReference<T&>
 {
     using Type = T;
 };
 
-template <typename T>
-struct RemoveReference<T&&>
+template <typename T> struct RemoveConst
 {
     using Type = T;
 };
 
-template <typename T>
-struct IsEmpty
+template <typename T> struct RemoveConst<const T>
+{
+    using Type = T;
+};
+
+template <typename T> struct RemoveReference<T&&>
+{
+    using Type = T;
+};
+
+template <typename T> struct IsEmpty
 {
     // TODO: this might be MSVC specific
     static constexpr bool Value = __is_empty(T);
 };
 
-template <typename T, T t>
-struct IntegralConstant
+template <typename T, T t> struct IntegralConstant
 {
     static constexpr T Value = t;
     using Type = T;
@@ -54,8 +59,17 @@ struct IntegralConstant
     constexpr operator Type() const { return Value; }
 };
 
-template <bool B>
-using BoolConstant = IntegralConstant<bool, B>;
+template <bool B, typename T1, typename T2> struct Conditional
+{
+    using Type = T1;
+};
+
+template <typename T1, typename T2> struct Conditional<false, T1, T2>
+{
+    using Type = T2;
+};
+
+template <bool B> using BoolConstant = IntegralConstant<bool, B>;
 
 template <typename T>
 struct IsTriviallyConstructible : BoolConstant<__is_trivially_constructible(T)>
@@ -72,8 +86,17 @@ struct IsTriviallyDestructible : BoolConstant<__is_trivially_destructible(T)>
 {
 };
 
-template <typename T>
-constexpr RemoveReference<T>::Type Move(T&& t)
+template <typename T> struct IsConst
+{
+    static constexpr bool Value = false;
+};
+
+template <typename T> struct IsConst<const T>
+{
+    static constexpr bool Value = true;
+};
+
+template <typename T> constexpr RemoveReference<T>::Type Move(T&& t)
 {
     return static_cast<RemoveReference<T>::Type&&>(t);
 }
@@ -84,15 +107,13 @@ constexpr T&& Forward(typename RemoveReference<T>::Type& t)
     return static_cast<T&&>(t);
 }
 
-template <typename T>
-struct Pair
+template <typename T> struct Pair
 {
     T first;
     T second;
 };
 
-template <typename T>
-inline void CopyRange(T* dst, const T* src, usize count)
+template <typename T> inline void CopyRange(T* dst, const T* src, usize count)
 {
     if constexpr (IsTriviallyCopyable<T>::Value)
     {
@@ -107,8 +128,7 @@ inline void CopyRange(T* dst, const T* src, usize count)
     }
 }
 
-template <typename T>
-inline void MoveRange(T* dst, T* src, usize count)
+template <typename T> inline void MoveRange(T* dst, T* src, usize count)
 {
     if constexpr (IsTriviallyCopyable<T>::Value)
     {
@@ -124,8 +144,7 @@ inline void MoveRange(T* dst, T* src, usize count)
     }
 }
 
-template <typename T, typename U>
-constexpr auto AlignUp(T val, U align)
+template <typename T, typename U> constexpr auto AlignUp(T val, U align)
 {
     ASSERT((align & (align - 1)) == 0);
     return (val + align - 1) & ~(align - 1);

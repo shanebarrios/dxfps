@@ -3,9 +3,10 @@
 
 namespace DX12
 {
-void ResourceHeap::Init(u32 numDescriptors)
+void ResourceHeap::Init(u32 numDescriptors, const WCHAR* name)
 {
-    mHeap.Init(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, numDescriptors, true);
+    mHeap.Init(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, numDescriptors, true,
+               name);
     mHalfCount = numDescriptors / 2;
     mBindlessFreeCount = mHalfCount;
     mBindlessFreeList = gPermanentAllocator.AllocateArr<u32>(mHalfCount);

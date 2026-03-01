@@ -46,6 +46,12 @@ struct Event
 class EventSystem
 {
   public:
+    static EventSystem& Get()
+    {
+        extern EventSystem gEventSystem;
+        return gEventSystem;
+    }
+
     void Init();
 
     void Shutdown();
@@ -58,16 +64,14 @@ class EventSystem
 
     bool32 QueueKeyEvent(KeyCode code, KeyState state)
     {
-        return QueueEvent({
-            .type = EventType::Key, .key = {.code = code, .state = state}
-        });
+        return QueueEvent(
+            {.type = EventType::Key, .key = {.code = code, .state = state}});
     }
 
     bool32 QueueMouseMoveEvent(int dx, int dy)
     {
-        return QueueEvent({
-            .type = EventType::MouseMove, .mouseMove = {.dx = dx, .dy = dy}
-        });
+        return QueueEvent(
+            {.type = EventType::MouseMove, .mouseMove = {.dx = dx, .dy = dy}});
     }
 
     bool32 QueueFocusEvent(bool32 isFocused)
@@ -78,9 +82,8 @@ class EventSystem
 
     bool32 QueueResizeEvent(int x, int y)
     {
-        return QueueEvent({
-            .type = EventType::Resize, .resize = {.x = x, .y = y}
-        });
+        return QueueEvent(
+            {.type = EventType::Resize, .resize = {.x = x, .y = y}});
     }
 
     bool32 QueueQuitEvent()

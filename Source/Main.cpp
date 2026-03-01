@@ -1,13 +1,14 @@
 
 #include "DX12Renderer.h"
-#include "Platform.h"
-#include "Memory.h"
-#include "Window.h"
-#include "Timer.h"
-#include "Input.h"
 #include "Events.h"
-#include "Scene.h"
 #include "File.h"
+#include "Input.h"
+#include "Memory.h"
+#include "Platform.h"
+#include "Scene.h"
+#include "Span.h"
+#include "Timer.h"
+#include "Window.h"
 #include <stdio.h>
 
 struct FrameStats
@@ -17,7 +18,6 @@ struct FrameStats
     float totalTime;
     float lastSecond;
 };
-
 FrameStats gFrameStats;
 bool32 gShouldQuit = false;
 
@@ -43,6 +43,7 @@ static void BigShutdown()
     gEventSystem.Shutdown();
     gFileSystem.Shutdown();
     gMainWindow.Shutdown();
+    gScratchAllocator.Free();
     gSingleFrameAllocator.Free();
     gPermanentAllocator.Free();
     Platform::Shutdown();
@@ -90,5 +91,10 @@ int RealMain()
     BigInit();
     MainLoop();
     BigShutdown();
+    DynArray<int> arr{};
+    arr.Append(5);
+    arr.Append(3);
+    Span<int> foo{arr};
+
     return 0;
 }

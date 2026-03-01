@@ -9,7 +9,7 @@ class DescriptorHeap
 {
   public:
     void Init(D3D12_DESCRIPTOR_HEAP_TYPE type, usize numDescriptors,
-              bool32 shaderVisible);
+              bool32 shaderVisible, const WCHAR* name);
 
     void Free();
 

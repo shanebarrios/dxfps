@@ -2,12 +2,12 @@
 
 #include "Array.h"
 #include "DX12Common.h"
-#include <dxgi1_6.h>
+#include "DescriptorHeap.h"
+#include "RenderCommon.h"
 #include "ResourceHeap.h"
 #include "TempBuffer.h"
 #include "UploadBuffer.h"
-#include "DescriptorHeap.h"
-#include "RenderCommon.h"
+#include <dxgi1_6.h>
 
 class Window;
 class Scene;
@@ -104,7 +104,8 @@ class Renderer
     Array<ID3D12Resource*, SwapchainLength> mSwapchainBuffers;
     ID3D12Resource* mDepthStencilBuffer;
     ID3D12RootSignature* mRootSignature;
-    ID3D12PipelineState* mPipelineState;
+    ID3D12PipelineState* mOpaquePipelineState;
+    ID3D12PipelineState* mTransparentPipelineState;
 
     UploadBuffer mUploadBuffer;
     LinearConstantBuffer mStaticConstantBuffer;

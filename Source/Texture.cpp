@@ -1,11 +1,12 @@
 #include "Texture.h"
 #include "DX12Renderer.h"
-#include "RenderCommon.h"
-#include "Win32Common.h"
-#include "Platform.h"
-#include "Memory.h"
-#include "File.h"
 #include "DX12Utils.h"
+#include "File.h"
+#include "Memory.h"
+#include "Platform.h"
+#include "RenderCommon.h"
+#include "String.h"
+#include "Win32Common.h"
 
 namespace DX12
 {
@@ -77,8 +78,17 @@ static constexpr DWORD DDSD_MIPMAPCOUNT = 0x20000;
 static constexpr DWORD DDSD_LINEARSIZE = 0x80000;
 static constexpr DWORD DDSD_DEPTH = 0x800000;
 
-Texture* LoadTextureFromDDS(const char* path)
+Texture* LoadTextureFromDDS(const char* name)
 {
+    char path[256];
+    constexpr const char* textureRoot = ASSET_ROOT "/Textures/";
+    constexpr usize rootLen = StrLen(textureRoot);
+    const usize nameLen = StrLen(name);
+    ASSERT(rootLen + nameLen + 1 < 256);
+    std::memcpy(path, textureRoot, rootLen);
+    std::memcpy(path + rootLen, name, nameLen);
+    path[rootLen + nameLen] = '\0';
+
     File file = gFileSystem.OpenFileRead(path);
     if (file.GetSize() < 128)
     {
@@ -189,7 +199,7 @@ Texture* LoadTextureFromDDS(const char* path)
     }
     const usize mipCount = header.dwMipMapCount == 0 ? 1 : header.dwMipMapCount;
 
-    const usize dataSize = file.GetSize() - sizeof(DDS_HEADER) - sizeof(WORD) -
+    const usize dataSize = file.GetSize() - sizeof(DDS_HEADER) - sizeof(DWORD) -
                            (hasHeader10 ? sizeof(DDS_HEADER_DXT10) : 0);
 
     const usize numResources = arrayCount * mipCount;
@@ -206,14 +216,13 @@ Texture* LoadTextureFromDDS(const char* path)
         .Format = format,
         .SampleDesc = {.Count = 1, .Quality = 0},
         .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
-        .Flags = D3D12_RESOURCE_FLAG_NONE
-    };
+        .Flags = D3D12_RESOURCE_FLAG_NONE};
 
     const D3D12_HEAP_PROPERTIES heapProps =
         DX12::Utils::HeapProperties(D3D12_HEAP_TYPE_DEFAULT);
 
     ID3D12Resource* resource;
-    HR_CHECK(gRenderSystem.GetDevice()->CreateCommittedResource(
+    HR_CHECK(Renderer::Get().GetDevice()->CreateCommittedResource(
         &heapProps, D3D12_HEAP_FLAG_NONE, &resourceDesc,
         D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&resource)));
 
@@ -225,19 +234,25 @@ Texture* LoadTextureFromDDS(const char* path)
     auto* numRows = arenaScope.AllocateArr<UINT>(numResources);
 
     UINT64 totalBytes;
-    gRenderSystem.GetDevice()->GetCopyableFootprints(
-        &resourceDesc, 0, static_cast<UINT>(numResources), 0, footprints,
-        numRows, rowSizes, &totalBytes);
+    Renderer::Get().GetDevice()->GetCopyableFootprints(
+        &resourceDesc, 0, static_cast<UINT>(numResources), 0, nullptr, nullptr,
+        nullptr, &totalBytes);
 
     auto* textureData = arenaScope.AllocateArr<u8>(dataSize);
     file.Read(textureData, dataSize);
 
-    UploadBuffer& upload = gRenderSystem.GetUploadBuffer();
+    UploadBuffer& upload = Renderer::Get().GetUploadBuffer();
     const UploadContext uploadCtx = upload.ResourceUploadBegin(
         totalBytes, D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT);
+
+    Renderer::Get().GetDevice()->GetCopyableFootprints(
+        &resourceDesc, 0, static_cast<UINT>(numResources),
+        uploadCtx.bufferOffset, footprints, numRows, rowSizes, nullptr);
+
     for (usize i = 0; i < numResources; i++)
     {
-        u8* dst = uploadCtx.mapped + footprints[i].Offset;
+        u8* dst =
+            uploadCtx.mapped + (footprints[i].Offset - uploadCtx.bufferOffset);
         for (usize row = 0; row < numRows[i]; row++)
         {
             std::memcpy(dst + row * footprints[i].Footprint.RowPitch,
@@ -269,7 +284,7 @@ Texture* LoadTextureFromDDS(const char* path)
         .height = header.dwHeight,
         .depth = header.dwDepth,
         .descriptorIndex =
-            gRenderSystem.GetResourceHeap().AllocateBindlessDescriptor()};
+            Renderer::Get().GetResourceHeap().AllocateBindlessDescriptor()};
 
     // TODO: Don't hardcode view dimension
     const D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {
@@ -279,12 +294,11 @@ Texture* LoadTextureFromDDS(const char* path)
         .Texture2D = {.MostDetailedMip = 0,
                       .MipLevels = static_cast<UINT>(mipCount),
                       .PlaneSlice = 0,
-                      .ResourceMinLODClamp = 0.0f}
-    };
+                      .ResourceMinLODClamp = 0.0f}};
 
-    gRenderSystem.GetDevice()->CreateShaderResourceView(
+    Renderer::Get().GetDevice()->CreateShaderResourceView(
         resource, &srvDesc,
-        gRenderSystem.GetResourceHeap().GetCpuHandleForIndex(
+        Renderer::Get().GetResourceHeap().GetCpuHandleForIndex(
             tex->descriptorIndex));
 
     return tex;
