@@ -2,9 +2,7 @@
 
 #include "DX12Common.h"
 
-namespace DX12
-{
-namespace Utils
+namespace DX12::Utils
 {
 constexpr D3D12_RESOURCE_DESC BufferResourceDesc(size_t size)
 {
@@ -44,8 +42,7 @@ constexpr D3D12_RESOURCE_BARRIER ResourceBarrier(ID3D12Resource* resource,
         .Transition = {.pResource = resource,
                        .Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
                        .StateBefore = before,
-                       .StateAfter = after}
-    };
+                       .StateAfter = after}};
 }
-} // namespace Utils
-} // namespace DX12
+
+} // namespace DX12::Utils

@@ -102,7 +102,7 @@ CPUGeometry BuildCylinder(float r1, float r2, float h, int stacks, int slices)
         {
             const float theta =
                 (static_cast<float>(sliceIndex) / static_cast<float>(slices)) *
-                Math::PI2;
+                Math::Pi2;
             const Math::Float3 pos = {.x = ringRadius * Math::Cos(theta),
                                       .y = ringHeight,
                                       .z = ringRadius * Math::Sin(theta)};
@@ -153,7 +153,7 @@ CPUGeometry BuildCylinder(float r1, float r2, float h, int stacks, int slices)
         {
             const float theta =
                 (static_cast<float>(sliceIndex) / static_cast<float>(slices)) *
-                Math::PI2;
+                Math::Pi2;
             const Math::Float3 pos = {.x = radius * Math::Cos(theta),
                                       .y = y,
                                       .z = radius * Math::Sin(theta)};
@@ -279,8 +279,8 @@ CPUGeometry BuildGeosphere(int subdivisions)
             Math::Float3::FromVector(Math::Normalized(Math::Dir3{vertex.pos}));
         const float theta = Math::ATan2(normalized.z, normalized.x);
         const float phi = Math::ACos(normalized.y);
-        const float u = (theta + Math::PI) * Math::INV_PI2;
-        const float v = phi * Math::INV_PI2;
+        const float u = (theta + Math::Pi) * Math::InvPi2;
+        const float v = phi * Math::InvPi2;
         vertex.pos = normalized;
         vertex.normal = normalized;
         vertex.uv = {u, v};

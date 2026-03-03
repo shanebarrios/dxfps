@@ -31,16 +31,24 @@ struct FrameConstants
     float4x4 invProj;
     float4x4 viewProj;
     float4x4 invViewProj;
+
     float4 viewPos;
     float2 renderTargetSize;
     float2 invRenderTargetSize;
     float nearZ;
     float farZ;
+
     float totalTime;
     float deltaTime;
+
     float4 ambientLight;
     Light lights[MAX_LIGHTS];
     int numLights;
+
+    float fogStart;
+    float fogRange;
+    float pad0;
+    float3 fogColor;
 };
 
 struct Material
@@ -70,7 +78,6 @@ struct VertexOut
 ConstantBuffer<ObjectConstants> gObjectConstants : register(b0);
 ConstantBuffer<Material> gMaterial : register(b1);
 ConstantBuffer<FrameConstants> gFrameConstants : register(b2);
-Texture2D<float4> gTextures[] : register(t0, space0);
 SamplerState gSamplerPointWrap : register(s0);
 
 float CalculateAttenuation(float distance, float falloffStart, float falloffEnd)
@@ -135,13 +142,13 @@ VertexOut VS(VertexIn vin)
 
 float4 PS(VertexOut vout) : SV_TARGET
 {
-
-    float4 diffuseAlbedo = gTextures[gMaterial.albedoIndex].Sample(gSamplerPointWrap, vout.uv);
-#ifdef ALPHA_TEST
+    Texture2D<float4> albedoTex = ResourceDescriptorHeap[gMaterial.albedoIndex];
+    float4 diffuseAlbedo = albedoTex.Sample(gSamplerPointWrap, vout.uv);
     clip(diffuseAlbedo.a - 0.1f);
-#endif
     float3 normal = normalize(vout.normal);
     float3 toEye = gFrameConstants.viewPos.xyz - vout.posWorld;
+    float distToEye = length(toEye);
+    toEye /= distToEye;
     float4 ambient = gFrameConstants.ambientLight * diffuseAlbedo;
     float3 color = ambient.xyz;
     for (int i = 0; i < gFrameConstants.numLights; i++)
@@ -159,6 +166,9 @@ float4 PS(VertexOut vout) : SV_TARGET
             break;
         }
     }
+
+    float fogFactor = saturate((distToEye - gFrameConstants.fogStart) / gFrameConstants.fogRange);
+    color = lerp(color, gFrameConstants.fogColor, fogFactor);
     return float4(color, diffuseAlbedo.a); 
     //  return float4(0.0f, vout.uv.y, 0.0f, 1.0f);
 }

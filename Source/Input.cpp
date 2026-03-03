@@ -1,16 +1,16 @@
 #include "Input.h"
 #include "Common.h"
 #include "Math.h" // TODO: move basic storage vecs out of this header
-#include <cstring>
 #include "Platform.h"
+#include <cstring>
 
 namespace Input
 {
-static constexpr usize KEY_COUNT = static_cast<usize>(KeyCode::Max);
+static constexpr usize KeyCount = static_cast<usize>(KeyCode::Max);
 
 struct InputState
 {
-    KeyState keys[KEY_COUNT];
+    KeyState keys[KeyCount];
     int mouseDeltaX;
     int mouseDeltaY;
 };
@@ -21,7 +21,7 @@ static InputState sPrevState;
 void UpdateKeyState(KeyCode code, KeyState state)
 {
     const usize i = static_cast<usize>(code);
-    ASSERT(i < KEY_COUNT);
+    ASSERT(i < KeyCount);
 
     sCurState.keys[i] = state;
 }
@@ -42,14 +42,14 @@ void Frame()
 bool32 IsPressed(KeyCode code)
 {
     const usize i = static_cast<usize>(code);
-    ASSERT(i < KEY_COUNT);
+    ASSERT(i < KeyCount);
     return sCurState.keys[i] == KeyState::Pressed;
 }
 
 KeyState GetKeyState(KeyCode code)
 {
     const usize i = static_cast<usize>(code);
-    ASSERT(i < KEY_COUNT);
+    ASSERT(i < KeyCount);
     return sCurState.keys[i];
 }
 

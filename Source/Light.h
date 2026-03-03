@@ -9,7 +9,7 @@ enum class LightType : int
     Point
 };
 
-inline constexpr usize MAX_LIGHTS = 16;
+inline constexpr usize MaxLights = 16;
 
 struct Light
 {

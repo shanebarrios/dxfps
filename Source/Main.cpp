@@ -49,6 +49,8 @@ static void BigShutdown()
     Platform::Shutdown();
 }
 
+#include <span>
+
 static void UpdateFrameStats(float delta)
 {
     gFrameStats.totalFrames++;
@@ -91,10 +93,6 @@ int RealMain()
     BigInit();
     MainLoop();
     BigShutdown();
-    DynArray<int> arr{};
-    arr.Append(5);
-    arr.Append(3);
-    Span<int> foo{arr};
 
     return 0;
 }

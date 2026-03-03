@@ -4,47 +4,42 @@
 
 namespace Math
 {
-inline constexpr float PI = 3.14159265359f;
-inline constexpr float PI2 = 2.0f * PI;
-inline constexpr float INV_PI = 1.0f / PI;
-inline constexpr float INV_PI2 = 1.0f / (2.0f * PI);
+inline constexpr float Pi = 3.14159265359f;
+inline constexpr float Pi2 = 2.0f * Pi;
+inline constexpr float InvPi = 1.0f / Pi;
+inline constexpr float InvPi2 = 1.0f / (2.0f * Pi);
 
 inline constexpr float DegsToRads(float degs)
 {
-    return degs / 180.0f * PI;
+    return degs / 180.0f * Pi;
 }
 
 inline constexpr float RadsToDegs(float rads)
 {
-    return rads * 180.0f / PI;
+    return rads * 180.0f / Pi;
 }
 
-template <typename T>
-inline constexpr T Min(T x, T y)
+template <typename T> inline constexpr T Min(T x, T y)
 {
     return x < y ? x : y;
 }
 
-template <typename T>
-inline constexpr T Max(T x, T y)
+template <typename T> inline constexpr T Max(T x, T y)
 {
     return x > y ? x : y;
 }
 
-template <>
-inline float Min(float x, float y)
+template <> inline float Min(float x, float y)
 {
     return std::fminf(x, y);
 }
 
-template <>
-inline float Max(float x, float y)
+template <> inline float Max(float x, float y)
 {
     return std::fmaxf(x, y);
 }
 
-template <typename T>
-inline T Clamp(T val, T low, T high)
+template <typename T> inline T Clamp(T val, T low, T high)
 {
     return Min(Max(val, low), high);
 }
@@ -89,8 +84,7 @@ inline float Sqrt(float x)
     return std::sqrtf(x);
 }
 
-template <typename T>
-inline constexpr T Square(T val)
+template <typename T> inline constexpr T Square(T val)
 {
     return val * val;
 }

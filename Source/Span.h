@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Array.h"
 #include "Common.h"
 #include "Utility.h"
 
@@ -17,7 +16,7 @@ template <typename T, size_t N = DynamicSize> class Span
         : mData{nullptr}, mSize{}
     {
     }
-    explicit constexpr Span(T* data, usize size)
+    constexpr Span(T* data, usize size)
         requires IsDynamic
         : mData{data}, mSize{size}
     {
@@ -28,79 +27,24 @@ template <typename T, size_t N = DynamicSize> class Span
             r.Data();
             r.Size();
         }
-    explicit constexpr Span(Range&& range)
+    constexpr Span(Range&& range)
         requires IsDynamic
         : mData{range.Data()}, mSize{range.Size()}
     {
     }
 
-    explicit constexpr Span(const Array<ValueType, N>& arr)
-        requires(!IsDynamic && Const)
-        : mData{arr.Data()}
-    {
-    }
-
-    explicit constexpr Span(Array<ValueType, N>& arr)
-        requires(!IsDynamic && !Const)
-        : mData{arr.Data()}
-    {
-    }
-
-    explicit constexpr Span(T (&arr)[N])
-        requires(!IsDynamic)
-        : mData{arr}
-    {
-    }
-
     template <usize M>
-    explicit constexpr Span(T (&arr)[M])
-        requires(IsDynamic)
+    constexpr Span(T (&arr)[M])
+        requires IsDynamic
         : mData{arr}, mSize{M}
     {
     }
 
-    constexpr Span& operator=(const Span& span)
-    {
-        mData = span.mData;
-        if constexpr (IsDynamic)
-            mSize = span.mSize;
-        return *this;
-    }
-
-    template <typename Range>
-        requires requires(Range r) {
-            r.Data();
-            r.Size();
-        }
-    constexpr Span& operator=(Range&& range)
-        requires IsDynamic
-    {
-        mData = range.Data();
-        mSize = range.Size();
-        return *this;
-    }
-
-    constexpr Span& operator=(const Array<ValueType, N>& arr)
-        requires(!IsDynamic && Const)
-    {
-        mData = arr.Data();
-        return *this;
-    }
-
-    constexpr Span& operator=(T (&arr)[N])
-        requires(!IsDynamic)
-    {
-        mData = arr;
-        return *this;
-    }
-
     template <usize M>
-    constexpr Span& operator=(T (&arr)[M])
-        requires(IsDynamic)
+    constexpr Span(T (&arr)[M])
+        requires(N == M && !IsDynamic)
+        : mData{arr}
     {
-        mData = arr;
-        mSize = M;
-        return *this;
     }
 
     constexpr usize Size() const

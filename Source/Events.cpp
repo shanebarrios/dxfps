@@ -1,6 +1,6 @@
 #include "Events.h"
-#include "Platform.h"
 #include "DX12Renderer.h"
+#include "Platform.h"
 
 void EventSystem::Init() {}
 
@@ -31,7 +31,7 @@ void EventSystem::HandleEvents()
         }
         break;
         case EventType::Resize: {
-            gRenderSystem.ResizeDrawWindow(event.resize.x, event.resize.y);
+            gGraphicsDevice.ResizeDrawWindow(event.resize.x, event.resize.y);
         }
         break;
         default: break;

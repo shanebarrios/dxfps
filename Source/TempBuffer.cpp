@@ -9,7 +9,7 @@ namespace DX12
 void LinearConstantBuffer::Init(usize size, const wchar_t* name)
 {
     mSize = size;
-    ID3D12Device* device = Renderer::Get().GetDevice();
+    ID3D12Device* device = GetNativeDevice();
     const auto heapProps = Utils::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
     const auto resourceDesc = Utils::BufferResourceDesc(size);
     HR_CHECK(device->CreateCommittedResource(

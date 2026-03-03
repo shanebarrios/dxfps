@@ -5,9 +5,17 @@
 #include "DynArray.h"
 #include "Light.h"
 #include "RenderCommon.h"
+#include "Span.h"
 #include "Timer.h"
 
 class SceneManager;
+
+struct Fog
+{
+    float start;
+    float range;
+    Math::Float3 color;
+};
 
 class Scene
 {
@@ -18,13 +26,16 @@ class Scene
 
     const Camera& GetCamera() const { return mCamera; }
 
-    const DynArray<Renderable>& GetObjects() const { return mOpaqueObjects; }
+    Span<const Renderable> GetObjects() const { return mOpaqueObjects; }
 
-    const Array<Light, MAX_LIGHTS>& GetLights() const { return mLights; }
-
-    i32 GetLightCount() const { return mLightCount; }
+    Span<const Light> GetLights() const
+    {
+        return {mLights.Data(), static_cast<usize>(mLightCount)};
+    }
 
     const Math::Float4& GetAmbientLight() const { return mAmbientLight; }
+
+    const Fog& GetFog() const { return mFog; }
 
     friend class SceneManager;
 
@@ -33,7 +44,8 @@ class Scene
     DynArray<Renderable> mOpaqueObjects;
     DynArray<Renderable> mTransparentObjects;
     Math::Float4 mAmbientLight;
-    Array<Light, MAX_LIGHTS> mLights;
+    Array<Light, MaxLights> mLights;
+    Fog mFog;
     i32 mLightCount = 0;
 };
 

@@ -48,8 +48,8 @@ void Scene::Update(const Timer& timer)
     // const float intensity = (Math::Sin(timer.GetTotalTime()) + 1.0f) * 0.5f;
     // mLights[0].strength = Math::Float3{intensity, intensity, intensity};
     const float theta =
-        Math::Sin(timer.GetTotalTime() * 0.5f) * Math::PI / 3.0f +
-        Math::PI / 2.0f;
+        Math::Sin(timer.GetTotalTime() * 0.5f) * Math::Pi / 3.0f +
+        Math::Pi / 2.0f;
     mLights[0].direction = {-Math::Cos(theta), -Math::Sin(theta), 0.0f};
 
     mOpaqueObjects[2].texTransform =
@@ -88,11 +88,14 @@ void SceneManager::Init()
                          -partialZ(vertex.pos.x, vertex.pos.z)};
     }
 
-    const MeshGeometry geomCube = gRenderSystem.AllocStaticGeometry(cube);
-    const MeshGeometry geomGrid = gRenderSystem.AllocStaticGeometry(grid);
-    const MeshGeometry geomPlane = gRenderSystem.AllocStaticGeometry(plane);
+    const MeshGeometry geomCube =
+        gGraphicsDevice.UploadMesh(cube.vertices, cube.indices);
+    const MeshGeometry geomGrid =
+        gGraphicsDevice.UploadMesh(grid.vertices, grid.indices);
+    const MeshGeometry geomPlane =
+        gGraphicsDevice.UploadMesh(plane.vertices, plane.indices);
     DX12::Texture* grassTex = DX12::LoadTextureFromDDS("grass.dds");
-    DX12::Texture* crateTex = DX12::LoadTextureFromDDS("wood_crate.dds");
+    DX12::Texture* crateTex = DX12::LoadTextureFromDDS("WireFence.dds");
     DX12::Texture* waterTex = DX12::LoadTextureFromDDS("water1.dds");
 
     const MaterialHandle grassMaterial = gRenderSystem.AllocStaticMaterial(
@@ -116,7 +119,7 @@ void SceneManager::Init()
          .albedoIndex = waterTex->descriptorIndex,
          .roughness = 0.05f});
 
-    gRenderSystem.FinishUploads();
+    gGraphicsDevice.FinishUploads();
     mScene.mOpaqueObjects.Append(
         Renderable{.transform = Math::Mat4::Translate(3.0f, 0.0f, 5.0f),
                    .texTransform = Math::Mat4::Identity(),
@@ -137,6 +140,8 @@ void SceneManager::Init()
         CreateDirectionalLight({1.0f, 1.0f, 1.0f}, {0.0f, -0.8f, 0.1f});
     mScene.mLightCount = 1;
     mScene.mAmbientLight = {0.2f, 0.2f, 0.2f, 1.0f};
+
+    mScene.mFog = {10.0f, 50.0f, {1.0f, 1.0f, 1.0f}};
 }
 
 void SceneManager::Shutdown() {}

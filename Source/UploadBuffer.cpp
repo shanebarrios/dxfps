@@ -10,7 +10,7 @@ namespace DX12
 void UploadBuffer::Init(usize size, const wchar_t* name)
 {
     mBufSize = size;
-    ID3D12Device* device = Renderer::Get().GetDevice();
+    ID3D12Device* device = GetNativeDevice();
     const D3D12_HEAP_PROPERTIES heapProps =
         Utils::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
     const D3D12_RESOURCE_DESC bufferDesc = Utils::BufferResourceDesc(size);

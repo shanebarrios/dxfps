@@ -13,7 +13,7 @@ void DescriptorHeap::Init(D3D12_DESCRIPTOR_HEAP_TYPE type, usize numDescriptors,
         .Flags = shaderVisible ? D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE
                                : D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
         .NodeMask = 0};
-    ID3D12Device* device = Renderer::Get().GetDevice();
+    ID3D12Device* device = GetNativeDevice();
     HR_CHECK(device->CreateDescriptorHeap(&mDesc, IID_PPV_ARGS(&mHeap)));
     mHeap->SetName(name);
 

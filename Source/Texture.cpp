@@ -1,7 +1,7 @@
 #include "Texture.h"
-#include "DX12Renderer.h"
 #include "DX12Utils.h"
 #include "File.h"
+#include "GraphicsDevice.h"
 #include "Memory.h"
 #include "Platform.h"
 #include "RenderCommon.h"
@@ -14,7 +14,7 @@ namespace DX12
 Texture::~Texture()
 {
     resource->Release();
-    gRenderSystem.GetResourceHeap().FreeBindlessDescriptor(descriptorIndex);
+    gGraphicsDevice.GetResourceHeap().FreeBindlessDescriptor(descriptorIndex);
 }
 
 struct DDS_PIXELFORMAT
@@ -202,8 +202,6 @@ Texture* LoadTextureFromDDS(const char* name)
     const usize dataSize = file.GetSize() - sizeof(DDS_HEADER) - sizeof(DWORD) -
                            (hasHeader10 ? sizeof(DDS_HEADER_DXT10) : 0);
 
-    const usize numResources = arrayCount * mipCount;
-
     const D3D12_RESOURCE_DESC resourceDesc = {
         .Dimension = resourceDim,
         .Alignment = 0,
@@ -218,89 +216,11 @@ Texture* LoadTextureFromDDS(const char* name)
         .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
         .Flags = D3D12_RESOURCE_FLAG_NONE};
 
-    const D3D12_HEAP_PROPERTIES heapProps =
-        DX12::Utils::HeapProperties(D3D12_HEAP_TYPE_DEFAULT);
-
-    ID3D12Resource* resource;
-    HR_CHECK(Renderer::Get().GetDevice()->CreateCommittedResource(
-        &heapProps, D3D12_HEAP_FLAG_NONE, &resourceDesc,
-        D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&resource)));
-
     ArenaScope arenaScope{gScratchAllocator};
-    auto* footprints =
-        arenaScope.AllocateArr<D3D12_PLACED_SUBRESOURCE_FOOTPRINT>(
-            numResources);
-    auto* rowSizes = arenaScope.AllocateArr<UINT64>(numResources);
-    auto* numRows = arenaScope.AllocateArr<UINT>(numResources);
-
-    UINT64 totalBytes;
-    Renderer::Get().GetDevice()->GetCopyableFootprints(
-        &resourceDesc, 0, static_cast<UINT>(numResources), 0, nullptr, nullptr,
-        nullptr, &totalBytes);
 
     auto* textureData = arenaScope.AllocateArr<u8>(dataSize);
     file.Read(textureData, dataSize);
 
-    UploadBuffer& upload = Renderer::Get().GetUploadBuffer();
-    const UploadContext uploadCtx = upload.ResourceUploadBegin(
-        totalBytes, D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT);
-
-    Renderer::Get().GetDevice()->GetCopyableFootprints(
-        &resourceDesc, 0, static_cast<UINT>(numResources),
-        uploadCtx.bufferOffset, footprints, numRows, rowSizes, nullptr);
-
-    for (usize i = 0; i < numResources; i++)
-    {
-        u8* dst =
-            uploadCtx.mapped + (footprints[i].Offset - uploadCtx.bufferOffset);
-        for (usize row = 0; row < numRows[i]; row++)
-        {
-            std::memcpy(dst + row * footprints[i].Footprint.RowPitch,
-                        textureData, rowSizes[i]);
-            textureData += rowSizes[i];
-        }
-        const D3D12_TEXTURE_COPY_LOCATION dstRegion = {
-            .pResource = resource,
-            .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
-            .SubresourceIndex = static_cast<UINT>(i)};
-
-        const D3D12_TEXTURE_COPY_LOCATION srcRegion = {
-            .pResource = uploadCtx.buffer,
-            .Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
-            .PlacedFootprint = footprints[i]};
-
-        uploadCtx.cmdList->CopyTextureRegion(&dstRegion, 0, 0, 0, &srcRegion,
-                                             nullptr);
-    }
-    upload.ResourceUploadSubmit(uploadCtx);
-
-    Texture* tex = new Texture{
-        .resource = resource,
-        .dimension = resourceDim,
-        .format = format,
-        .mipCount = mipCount,
-        .arrayCount = arrayCount,
-        .width = header.dwWidth,
-        .height = header.dwHeight,
-        .depth = header.dwDepth,
-        .descriptorIndex =
-            Renderer::Get().GetResourceHeap().AllocateBindlessDescriptor()};
-
-    // TODO: Don't hardcode view dimension
-    const D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {
-        .Format = tex->format,
-        .ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D,
-        .Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
-        .Texture2D = {.MostDetailedMip = 0,
-                      .MipLevels = static_cast<UINT>(mipCount),
-                      .PlaneSlice = 0,
-                      .ResourceMinLODClamp = 0.0f}};
-
-    Renderer::Get().GetDevice()->CreateShaderResourceView(
-        resource, &srvDesc,
-        Renderer::Get().GetResourceHeap().GetCpuHandleForIndex(
-            tex->descriptorIndex));
-
-    return tex;
+    return gGraphicsDevice.CreateTexture(resourceDesc, textureData);
 } // namespace DX12
 } // namespace DX12
