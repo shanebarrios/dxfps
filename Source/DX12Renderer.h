@@ -11,7 +11,7 @@ struct Renderable;
 class Camera;
 class Timer;
 
-namespace DX12
+namespace Graphics
 {
 
 class Renderer
@@ -43,9 +43,7 @@ class Renderer
   private:
     PipelineState mOpaquePipelineState;
     PipelineState mTransparentPipelineState;
-    ID3D12RootSignature* mDefaultRootSignature;
-    ID3D12GraphicsCommandList* mCmdList;
 };
-} // namespace DX12
+} // namespace Graphics
 
-inline DX12::Renderer gRenderSystem;
+inline Graphics::Renderer gRenderSystem;

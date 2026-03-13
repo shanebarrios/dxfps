@@ -1,11 +1,27 @@
 #include "DescriptorHeap.h"
-#include "DX12Renderer.h"
+#include "GraphicsDevice.h"
 #include "Win32Common.h"
 
-namespace DX12
+namespace Graphics
 {
-void DescriptorHeap::Init(D3D12_DESCRIPTOR_HEAP_TYPE type, usize numDescriptors,
-                          bool32 shaderVisible, const WCHAR* name)
+Descriptor DescriptorHeap::GetDescriptorForIndex(DescriptorIndex index) const
+{
+    return Descriptor{
+        .handleCpu = D3D12_CPU_DESCRIPTOR_HANDLE{mHeapStart.handleCpu.ptr +
+                                                 index * mIncrementSize},
+        .handleGpu =
+            mShaderVisible
+                ? D3D12_GPU_DESCRIPTOR_HANDLE{mHeapStart.handleGpu.ptr +
+                                              index * mIncrementSize}
+                : D3D12_GPU_DESCRIPTOR_HANDLE{},
+        .index = index
+
+    };
+}
+
+void DescriptorHeap::Init(ID3D12Device* device, D3D12_DESCRIPTOR_HEAP_TYPE type,
+                          u32 numDescriptors, bool32 shaderVisible)
+
 {
     mDesc = D3D12_DESCRIPTOR_HEAP_DESC{
         .Type = type,
@@ -13,18 +29,22 @@ void DescriptorHeap::Init(D3D12_DESCRIPTOR_HEAP_TYPE type, usize numDescriptors,
         .Flags = shaderVisible ? D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE
                                : D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
         .NodeMask = 0};
-    ID3D12Device* device = GetNativeDevice();
     HR_CHECK(device->CreateDescriptorHeap(&mDesc, IID_PPV_ARGS(&mHeap)));
-    mHeap->SetName(name);
 
     mIncrementSize = device->GetDescriptorHandleIncrementSize(type);
+    mHeapStart = {.handleCpu = mHeap->GetCPUDescriptorHandleForHeapStart(),
+                  .handleGpu = shaderVisible
+                                   ? mHeap->GetGPUDescriptorHandleForHeapStart()
+                                   : D3D12_GPU_DESCRIPTOR_HANDLE{},
+                  .index = 0};
 
-    mCpuStart = mHeap->GetCPUDescriptorHandleForHeapStart();
-    if (shaderVisible)
-        mGpuStart = mHeap->GetGPUDescriptorHandleForHeapStart();
-    mGpuStart = shaderVisible ? mHeap->GetGPUDescriptorHandleForHeapStart()
-                              : D3D12_GPU_DESCRIPTOR_HANDLE{};
     mNumDescriptors = numDescriptors;
+    mShaderVisible = shaderVisible;
+}
+
+void DescriptorHeap::SetName(const wchar_t* name)
+{
+    mHeap->SetName(name);
 }
 
 void DescriptorHeap::Free()
@@ -32,18 +52,79 @@ void DescriptorHeap::Free()
     mHeap->Release();
 }
 
-D3D12_CPU_DESCRIPTOR_HANDLE DescriptorHeap::GetHandleCpu(usize index) const
+void StagingDescriptorHeap::Init(ID3D12Device* device,
+                                 D3D12_DESCRIPTOR_HEAP_TYPE type,
+                                 u32 numDescriptors)
 {
-    ASSERT(index < mDesc.NumDescriptors);
-    return D3D12_CPU_DESCRIPTOR_HANDLE{.ptr = mCpuStart.ptr +
-                                              mIncrementSize * index};
+    DescriptorHeap::Init(device, type, numDescriptors, false);
+    mFreeCount = numDescriptors;
+    mFreeList = gPermanentAllocator.AllocateArr<DescriptorIndex>(mFreeCount);
+
+    for (u32 i = 0; i < mFreeCount; i++)
+    {
+        mFreeList[i] = mFreeCount - i - 1;
+    }
 }
 
-D3D12_GPU_DESCRIPTOR_HANDLE DescriptorHeap::GetHandleGpu(usize index) const
+Descriptor StagingDescriptorHeap::AllocDescriptor()
 {
-    ASSERT(index < mDesc.NumDescriptors &&
-           mDesc.Flags & D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE);
-    return D3D12_GPU_DESCRIPTOR_HANDLE{.ptr = mGpuStart.ptr +
-                                              mIncrementSize * index};
+    ASSERT(mFreeCount > 0);
+    const DescriptorIndex idx = mFreeList[mFreeCount - 1];
+    const Descriptor descriptor = GetDescriptorForIndex(idx);
+    mFreeCount--;
+    return descriptor;
 }
-} // namespace DX12
+
+void StagingDescriptorHeap::FreeDescriptor(const Descriptor& descriptor)
+{
+    ASSERT(mFreeCount < mNumDescriptors);
+    mFreeList[mFreeCount++] = descriptor.index;
+}
+
+void PassDescriptorHeap::Init(ID3D12Device* device,
+                              D3D12_DESCRIPTOR_HEAP_TYPE type, u32 reserveCount,
+                              u32 tempCount)
+{
+    DescriptorHeap::Init(device, type, reserveCount + tempCount, true);
+    mFreeCount = reserveCount;
+    mFreeList = gPermanentAllocator.AllocateArr<DescriptorIndex>(mFreeCount);
+
+    for (u32 i = 0; i < mFreeCount; i++)
+    {
+        mFreeList[i] = mFreeCount - i - 1;
+    }
+
+    mCurIndex = reserveCount;
+    mReserveCount = reserveCount;
+}
+
+DescriptorAllocation PassDescriptorHeap::AllocDescriptorRange(u32 count)
+{
+    ASSERT(mCurIndex + count < mNumDescriptors);
+    const DescriptorIndex idx = mCurIndex;
+    mCurIndex += count;
+    const Descriptor descriptorBase = GetDescriptorForIndex(idx);
+    return {descriptorBase, count};
+}
+
+void PassDescriptorHeap::Reset()
+{
+    mCurIndex = mReserveCount;
+}
+
+Descriptor PassDescriptorHeap::AllocReservedDescriptor()
+{
+    ASSERT(mFreeCount > 0);
+    const DescriptorIndex idx = mFreeList[mFreeCount - 1];
+    mFreeCount--;
+    const Descriptor descriptor = GetDescriptorForIndex(idx);
+    return descriptor;
+}
+
+void PassDescriptorHeap::FreeReservedDescriptor(const Descriptor& descriptor)
+{
+    ASSERT(mFreeCount < mReserveCount);
+    mFreeList[mFreeCount++] = descriptor.index;
+}
+
+} // namespace Graphics

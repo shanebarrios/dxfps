@@ -5,15 +5,16 @@
 #include "Utility.h"
 #include "Win32Common.h"
 
-namespace DX12
+namespace Graphics
 {
 void UploadBuffer::Init(usize size, const wchar_t* name)
 {
     mBufSize = size;
     ID3D12Device* device = GetNativeDevice();
     const D3D12_HEAP_PROPERTIES heapProps =
-        Utils::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
-    const D3D12_RESOURCE_DESC bufferDesc = Utils::BufferResourceDesc(size);
+        DX12::Utils::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
+    const D3D12_RESOURCE_DESC bufferDesc =
+        DX12::Utils::BufferResourceDesc(size);
     HR_CHECK(device->CreateCommittedResource(
         &heapProps, D3D12_HEAP_FLAG_CREATE_NOT_ZEROED, &bufferDesc,
         D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&mBuffer)));
@@ -187,4 +188,4 @@ void UploadBuffer::ResourceUploadSubmit(const UploadContext& ctx)
     mQueue->ExecuteCommandLists(1, cmdLists);
     mQueue->Signal(mFence, mFenceValue);
 }
-} // namespace DX12
+} // namespace Graphics

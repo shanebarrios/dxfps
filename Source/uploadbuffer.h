@@ -3,7 +3,7 @@
 #include "Common.h"
 #include "DX12Common.h"
 
-namespace DX12
+namespace Graphics
 {
 struct UploadContext
 {
@@ -66,4 +66,4 @@ class UploadBuffer
     HANDLE mEventHandle = nullptr;
     u64 mFenceValue = 0;
 };
-} // namespace DX12
+} // namespace Graphics
