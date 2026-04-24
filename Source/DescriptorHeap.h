@@ -26,7 +26,6 @@ class DescriptorHeap
     ID3D12DescriptorHeap* GetNativeHeap() { return mHeap; }
     u32 GetNumDescriptors() const { return mNumDescriptors; }
 
-  protected:
     Descriptor GetDescriptorForIndex(DescriptorIndex index) const;
 
   protected:
@@ -61,8 +60,8 @@ class PassDescriptorHeap : public DescriptorHeap
     DescriptorAllocation AllocDescriptorRange(u32 count);
     void Reset();
 
-    Descriptor AllocReservedDescriptor();
-    void FreeReservedDescriptor(const Descriptor& descriptor);
+    DescriptorIndex AllocReservedDescriptor();
+    void FreeReservedDescriptor(DescriptorIndex idx);
 
   private:
     DescriptorIndex mCurIndex;

@@ -60,11 +60,18 @@ struct Material
     float roughness;
 };
 
-struct VertexIn
+struct PushConstants
 {
-    float3 pos : POSITION;
-    float3 normal : NORMAL;
-    float2 uv : UV;
+    uint vertexIndex;
+    uint objectIndex;
+    uint materialIndex;
+};
+
+struct Vertex
+{
+    float3 pos;
+    float3 normal;
+    float2 uv;
 };
 
 struct VertexOut
@@ -75,9 +82,9 @@ struct VertexOut
     float2 uv : TEXCOORD2;
 };
 
-ConstantBuffer<ObjectConstants> gObjectConstants : register(b0);
-ConstantBuffer<Material> gMaterial : register(b1);
-ConstantBuffer<FrameConstants> gFrameConstants : register(b2);
+ConstantBuffer<PushConstants> gPush : register(b0);
+ConstantBuffer<FrameConstants> gFrameConstants : register(b1);
+
 SamplerState gSamplerPointWrap : register(s0);
 
 float CalculateAttenuation(float distance, float falloffStart, float falloffEnd)
@@ -129,10 +136,15 @@ float3 ComputePointLight(Light light, Material material, float3 pos, float3 norm
     return BlinnPhong(lightStrength, lightDir, normal, toEye, material, albedo);
 }
 
-VertexOut VS(VertexIn vin)
+VertexOut VS(uint vertexID : SV_VertexID)
 {
+    StructuredBuffer<Vertex> vertexBuffer = ResourceDescriptorHeap[gPush.vertexIndex];
+    ConstantBuffer<ObjectConstants> objectConstants = ResourceDescriptorHeap[gPush.objectIndex]; 
+
+    Vertex vertex = vertexBuffer[vertexID];
+
     VertexOut vout;
-    float4 posWorld = mul(float4(vin.pos, 1.0f), gObjectConstants.world);
+    float4 posWorld = mul(float4(vertex.pos, 1.0f), objectConstants.world);
     vout.posH = mul(posWorld, gFrameConstants.viewProj);
     vout.posWorld = posWorld.xyz;
     vout.normal = mul(vin.normal, (float3x3) gObjectConstants.world);

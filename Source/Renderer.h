@@ -1,18 +1,24 @@
 #pragma once
 
-#include "GraphicsDevice.h"
 #include "RenderCommon.h"
 #include "Span.h"
+#include "TempBuffer.h"
 
 class Window;
 class Scene;
 
 struct Renderable;
+struct ID3D12RootSignature;
 class Camera;
 class Timer;
 
 namespace Graphics
 {
+struct Pipeline;
+struct Context;
+struct GPUResource;
+struct Texture;
+struct GPUBuffer;
 
 class Renderer
 {
@@ -41,8 +47,14 @@ class Renderer
     void EndFrame();
 
   private:
-    PipelineState mOpaquePipelineState;
-    PipelineState mTransparentPipelineState;
+    LinearConstantBuffer mStaticConstantBuffer;
+
+    Context* mGraphicsContext;
+    Pipeline* mOpaquePipeline;
+    Pipeline* mTransparentPipeline;
+    Texture* mDepthBuffer;
+    GPUBuffer* mIndexBuffer;
+    GPUBuffer* mVertexBuffer;
 };
 } // namespace Graphics
 

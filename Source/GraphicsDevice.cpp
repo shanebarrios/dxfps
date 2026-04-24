@@ -6,15 +6,12 @@
 #include "Window.h"
 #include <cwchar>
 
-namespace DX12
+namespace Graphics
 {
-void GraphicsDevice::Init()
+void Device::Init()
 {
     mDisplayWidth = gMainWindow.GetClientWidth();
     mDisplayHeight = gMainWindow.GetClientHeight();
-
-    mFenceCompleteHandle =
-        CreateEventExA(nullptr, nullptr, 0, EVENT_ALL_ACCESS);
 
     InitContext();
 
@@ -28,12 +25,35 @@ void GraphicsDevice::Init()
 
     InitBackbuffers();
 
-    InitDepthStencilBuffer();
-
-    InitFrameResources();
+    InitRootSignature();
 }
 
-void GraphicsDevice::InitContext()
+void Device::BeginFrame()
+{
+    mFrameIndex = (mFrameIndex + 1) % FramesInFlight;
+    mSwapchainIndex = (mSwapchainIndex + 1) % SwapchainLength;
+
+    if (mFrameEndFences[mSwapchainIndex] != 0 &&
+        mGraphicsQueue.fence->GetCompletedValue() <
+            mFrameEndFences[mSwapchainIndex])
+    {
+        HR_CHECK(mGraphicsQueue.fence->SetEventOnCompletion(
+            mFrameEndFences[mSwapchainIndex], mGraphicsQueue.fenceEventHandle));
+        WaitForSingleObject(mGraphicsQueue.fenceEventHandle, INFINITE);
+    }
+}
+
+void Device::EndFrame() {}
+
+void Device::Present()
+{
+    HR_CHECK(mSwapChain->Present(0, 0));
+    mFrameEndFences[mSwapchainIndex] = ++mGraphicsQueue.fenceValue;
+    mGraphicsQueue.queue->Signal(mGraphicsQueue.fence,
+                                 mGraphicsQueue.fenceValue);
+}
+
+void Device::InitContext()
 {
     UINT debugFlags = 0;
 #ifdef _DEBUG
@@ -49,31 +69,26 @@ void GraphicsDevice::InitContext()
     HR_CHECK(CreateDXGIFactory2(debugFlags, IID_PPV_ARGS(&mDxgiFactory)));
     HR_CHECK(D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_12_0,
                                IID_PPV_ARGS(&mDevice)));
-    HR_CHECK(
-        mDevice->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&mFence)));
 
     mDevice->SetName(L"MainDevice");
-    mFence->SetName(L"FrameCompleteFence");
 }
 
-void GraphicsDevice::InitQueues()
+void Device::InitQueues()
 {
     D3D12_COMMAND_QUEUE_DESC queueDesc{};
     queueDesc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
     queueDesc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
-    HR_CHECK(mDevice->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&mCmdQueue)));
-    HR_CHECK(mDevice->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT,
-                                             IID_PPV_ARGS(&mDirectCmdAlloc)));
-    HR_CHECK(mDevice->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT,
-                                        mDirectCmdAlloc, nullptr,
-                                        IID_PPV_ARGS(&mCmdList)));
-    mCmdQueue->SetName(L"MainGraphicsQueue");
-    mDirectCmdAlloc->SetName(L"DirectCommandAllocator");
-    mCmdList->SetName(L"MainCommandList");
-    mCmdList->Close();
+
+    HR_CHECK(mDevice->CreateCommandQueue(&queueDesc,
+                                         IID_PPV_ARGS(&mGraphicsQueue.queue)));
+    HR_CHECK(mDevice->CreateFence(0, D3D12_FENCE_FLAG_NONE,
+                                  IID_PPV_ARGS(&mGraphicsQueue.fence)));
+    mGraphicsQueue.fenceValue = 0;
+    mGraphicsQueue.fenceEventHandle =
+        CreateEventEx(nullptr, nullptr, 0, EVENT_ALL_ACCESS);
 }
 
-void GraphicsDevice::InitSwapchain()
+void Device::InitSwapchain()
 {
     if (mSwapChain)
         mSwapChain->Release();
@@ -103,7 +118,7 @@ void GraphicsDevice::InitSwapchain()
     DXGI_SWAP_CHAIN_DESC1 desc;
     desc.Width = mDisplayWidth;
     desc.Height = mDisplayHeight;
-    desc.Format = BackBufferFormat;
+    desc.Format = DX12::BackBufferFormat;
     desc.Stereo = FALSE;
     desc.SampleDesc.Count = 1;
     desc.SampleDesc.Quality = 0;
@@ -115,146 +130,159 @@ void GraphicsDevice::InitSwapchain()
     desc.Flags = flags;
     IDXGISwapChain1* swapchain;
     HR_CHECK(mDxgiFactory->CreateSwapChainForHwnd(
-        mCmdQueue, reinterpret_cast<HWND>(gMainWindow.GetNativeHandle()), &desc,
-        nullptr, nullptr, &swapchain));
+        mGraphicsQueue.queue,
+        reinterpret_cast<HWND>(gMainWindow.GetNativeHandle()), &desc, nullptr,
+        nullptr, &swapchain));
     HR_CHECK(swapchain->QueryInterface(IID_PPV_ARGS(&mSwapChain)));
 }
 
-void GraphicsDevice::InitDescriptorHeaps()
+void Device::InitDescriptorHeaps()
 {
     // 1 view per back buffer
-    mRtvHeap.Init(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, SwapchainLength, false,
-                  L"RtvHeap");
+    mRtvStagingHeap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
+                         SwapchainLength);
     // Only 1 depth shader view (resused)
-    mDsvHeap.Init(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false, L"DsvHeap");
-    // Tier 1 limit
-    mResourceHeap.Init(ResourceDescriptorHeapSize, L"ResourceHeap");
+    mDsvStagingHeap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1);
+    mSrvStagingHeap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
+                         ResourceDescriptorHeapSize);
+    for (PassDescriptorHeap& heap : mPassDescriptorHeaps)
+    {
+        heap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 1024, 4096);
+    }
 }
 
-void GraphicsDevice::InitDataBuffers()
+void Device::InitDataBuffers()
 {
-    constexpr D3D12_RESOURCE_DESC vertexBufferDesc =
-        DX12::Utils::BufferResourceDesc(StaticVertexSize);
-    constexpr D3D12_RESOURCE_DESC indexBufferDesc =
-        DX12::Utils::BufferResourceDesc(StaticIndexSize);
-    constexpr D3D12_HEAP_PROPERTIES heapProps =
-        DX12::Utils::HeapProperties(D3D12_HEAP_TYPE_DEFAULT);
-
-    mStaticVertexOffset = 0;
-    mStaticIndexOffset = 0;
-
-    HR_CHECK(mDevice->CreateCommittedResource(
-        &heapProps, D3D12_HEAP_FLAG_NONE, &vertexBufferDesc,
-        D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&mVertexBuffer)));
-    HR_CHECK(GetNativeDevice()->CreateCommittedResource(
-        &heapProps, D3D12_HEAP_FLAG_NONE, &indexBufferDesc,
-        D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&mIndexBuffer)));
-
-    mStaticConstantBuffer.Init(StaticConstantBufferSize,
-                               L"StaticConstantBuffer");
     mUploadBuffer.Init(UploadBufferSize, L"UploadBuffer");
 }
 
-void GraphicsDevice::InitBackbuffers()
+void Device::InitBackbuffers()
 {
     for (UINT i = 0; i < SwapchainLength; i++)
     {
-        if (mSwapchainBuffers[i])
+        if (mSwapchainBuffers[i].resource)
         {
-            mSwapchainBuffers[i]->Release();
-            mSwapchainBuffers[i] = nullptr;
+            mSwapchainBuffers[i].resource->Release();
+            mSwapchainBuffers[i].resource = nullptr;
         }
-        HR_CHECK(mSwapChain->GetBuffer(i, IID_PPV_ARGS(&mSwapchainBuffers[i])));
+
+        mSwapchainBuffers[i].type = GPUResourceType::Texture;
+        mSwapchainBuffers[i].desc = {};
+        mSwapchainBuffers[i].gpuAddress = 0;
+        mSwapchainBuffers[i].state = D3D12_RESOURCE_STATE_PRESENT;
+        mSwapchainBuffers[i].resourceOffset = 0;
+        mSwapchainBuffers[i].resourceSize = 0;
+
+        HR_CHECK(mSwapChain->GetBuffer(
+            i, IID_PPV_ARGS(&mSwapchainBuffers[i].resource)));
+
         wchar_t str[256];
         swprintf_s(str, L"SwapchainBuffer%d", i);
-        mSwapchainBuffers[i]->SetName(str);
-        mDevice->CreateRenderTargetView(mSwapchainBuffers[i], nullptr,
-                                        mRtvHeap.GetHandleCpu(i));
+        mSwapchainBuffers[i].resource->SetName(str);
+
+        const Descriptor rtv = mRtvStagingHeap.AllocDescriptor();
+        mDevice->CreateRenderTargetView(mSwapchainBuffers[i].resource, nullptr,
+                                        rtv.handleCpu);
+        mSwapchainBuffers[i].rtvDescriptor = rtv;
+        mSwapchainBuffers[i].dsvDescriptor = {};
+        mSwapchainBuffers[i].srvDescriptor = {};
+        mSwapchainBuffers[i].uavDescriptor = {};
     }
 }
 
-void GraphicsDevice::InitDepthStencilBuffer()
+void Device::InitRootSignature()
 {
-    if (mDepthStencilBuffer)
+    constexpr usize RootSigParamCount = 3;
+
+    static constexpr Array StaticSamplers = {{D3D12_STATIC_SAMPLER_DESC1{
+        .Filter = D3D12_FILTER_MIN_MAG_MIP_POINT,
+        .AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+        .AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+        .AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+        .MipLODBias = 0.0f,
+        .MaxAnisotropy = 1,
+        .ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS,
+        .BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK,
+        .MinLOD = 0.0f,
+        .MaxLOD = D3D12_FLOAT32_MAX,
+        .ShaderRegister = 0,
+        .RegisterSpace = 0,
+        .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL,
+        .Flags = D3D12_SAMPLER_FLAG_NONE}}};
+
+    static constexpr Array<D3D12_ROOT_PARAMETER1, RootSigParamCount>
+        rootParams = []() {
+            Array<D3D12_ROOT_PARAMETER1, RootSigParamCount> arr;
+            for (usize i = 0; i < RootSigParamCount; i++)
+            {
+                arr[i] = D3D12_ROOT_PARAMETER1{
+                    .ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV,
+                    .Descriptor = {.ShaderRegister = static_cast<UINT>(i),
+                                   .RegisterSpace = 0,
+                                   .Flags =
+                                       D3D12_ROOT_DESCRIPTOR_FLAG_DATA_STATIC},
+                    .ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL,
+                };
+            }
+            return arr;
+        }();
+
+    constexpr D3D12_VERSIONED_ROOT_SIGNATURE_DESC rootSignatureDesc = {
+        .Version = D3D_ROOT_SIGNATURE_VERSION_1_2,
+        .Desc_1_2 = {
+            .NumParameters = RootSigParamCount,
+            .pParameters = rootParams.Data(),
+            .NumStaticSamplers = static_cast<UINT>(StaticSamplers.Size()),
+            .pStaticSamplers = StaticSamplers.Data(),
+            .Flags =
+                D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT |
+                D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED}};
+
+    ID3DBlob *blob, *errorBlob;
+
+    if (FAILED(D3D12SerializeVersionedRootSignature(&rootSignatureDesc, &blob,
+                                                    &errorBlob)))
     {
-        mDepthStencilBuffer->Release();
-        mDepthStencilBuffer = nullptr;
+        OutputDebugStringA(
+            static_cast<const char*>(errorBlob->GetBufferPointer()));
+        ExitProcess(1);
     }
 
-    const D3D12_RESOURCE_DESC desc = {
-        .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
-        .Alignment = 0,
-        .Width = mDisplayWidth,
-        .Height = static_cast<UINT>(mDisplayHeight),
-        .DepthOrArraySize = 1,
-        .MipLevels = 1,
-        .Format = DepthStencilFormat,
-        .SampleDesc = {.Count = 1, .Quality = 0},
-        .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
-        .Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL};
-
-    const D3D12_CLEAR_VALUE clear = {
-        .Format = DepthStencilFormat,
-        .DepthStencil = {.Depth = 1.0f, .Stencil = 0}};
-
-    const D3D12_HEAP_PROPERTIES heapProps =
-        Utils::HeapProperties(D3D12_HEAP_TYPE_DEFAULT);
-
-    HR_CHECK(mDevice->CreateCommittedResource(
-        &heapProps, D3D12_HEAP_FLAG_NONE, &desc,
-        D3D12_RESOURCE_STATE_DEPTH_WRITE, &clear,
-        IID_PPV_ARGS(&mDepthStencilBuffer)));
-    mDepthStencilBuffer->SetName(L"DepthStencilBuffer");
-
-    mDevice->CreateDepthStencilView(mDepthStencilBuffer, nullptr,
-                                    mDsvHeap.GetHandleCpu(0));
+    HR_CHECK(mDevice->CreateRootSignature(0, blob->GetBufferPointer(),
+                                          blob->GetBufferSize(),
+                                          IID_PPV_ARGS(&mRootSignature)));
+    mRootSignature->SetName(L"MainRootSignature");
+    blob->Release();
 }
 
-void GraphicsDevice::InitFrameResources()
+void Device::Shutdown()
 {
-    for (usize i = 0; i < FramesInFlight; i++)
-    {
-        HR_CHECK(mDevice->CreateCommandAllocator(
-            D3D12_COMMAND_LIST_TYPE_DIRECT,
-            IID_PPV_ARGS(&mFrameResources[i].cmdAllocator)));
-        wchar_t str[256];
-        swprintf_s(str, L"FrameCommandAllocator%d", static_cast<int>(i));
-        mFrameResources[i].constantBuffer.Init(TempBufferSize, str);
-    }
-}
+    // TODO: Make this part of the Queue class
+    FlushGraphicsQueue();
+    CloseHandle(mGraphicsQueue.fenceEventHandle);
 
-void GraphicsDevice::Shutdown()
-{
-    FlushCommandQueue();
     mUploadBuffer.Flush();
-
-    mCmdList->Release();
-    mDirectCmdAlloc->Release();
-    for (FrameResource& frameResource : mFrameResources)
-    {
-        frameResource.cmdAllocator->Release();
-        frameResource.constantBuffer.Shutdown();
-    }
-
     mUploadBuffer.Shutdown();
-    mStaticConstantBuffer.Shutdown();
-    mVertexBuffer->Release();
-    mIndexBuffer->Release();
-    mDepthStencilBuffer->Release();
 
-    mRtvHeap.Free();
-    mDsvHeap.Free();
-    mResourceHeap.Shutdown();
+    mRtvStagingHeap.Free();
+    mDsvStagingHeap.Free();
+    mSrvStagingHeap.Free();
 
-    for (ID3D12Resource* buffer : mSwapchainBuffers)
+    for (PassDescriptorHeap& heap : mPassDescriptorHeaps)
     {
-        buffer->Release();
+        heap.Free();
     }
 
-    mCmdQueue->Release();
-    mSwapChain->Release();
+    for (Texture& tex : mSwapchainBuffers)
+    {
+        tex.resource->Release();
+        tex = {};
+    }
 
-    mFence->Release();
+    mGraphicsQueue.fence->Release();
+    mGraphicsQueue.queue->Release();
+
+    mSwapChain->Release();
 
     mDxgiFactory->Release();
 
@@ -270,11 +298,28 @@ void GraphicsDevice::Shutdown()
 #endif
 
     mDevice->Release();
-
-    CloseHandle(mFenceCompleteHandle);
 }
 
-void GraphicsDevice::ResizeDrawWindow(int width, int height)
+void Device::FlushGraphicsQueue()
+{
+    mGraphicsQueue.fenceValue++;
+    mGraphicsQueue.queue->Signal(mGraphicsQueue.fence,
+                                 mGraphicsQueue.fenceValue);
+    if (mGraphicsQueue.fence->GetCompletedValue() < mGraphicsQueue.fenceValue)
+    {
+        mGraphicsQueue.fence->SetEventOnCompletion(
+            mGraphicsQueue.fenceValue, mGraphicsQueue.fenceEventHandle);
+        WaitForSingleObject(mGraphicsQueue.fenceEventHandle, INFINITE);
+    }
+}
+
+void Device::WaitIdle()
+{
+    FlushGraphicsQueue();
+    mUploadBuffer.Flush();
+}
+
+void Device::ResizeDrawWindow(int width, int height)
 {
     if (width == static_cast<int>(mDisplayWidth) &&
         height == static_cast<int>(mDisplayHeight))
@@ -283,243 +328,294 @@ void GraphicsDevice::ResizeDrawWindow(int width, int height)
     mDisplayWidth = width;
     mDisplayHeight = height;
 
-    FlushCommandQueue();
+    FlushGraphicsQueue();
 
     InitSwapchain();
     InitBackbuffers();
-    InitDepthStencilBuffer();
 }
 
-MeshGeometry GraphicsDevice::UploadMesh(Span<const Vertex> vertices,
-                                        Span<const u16> indices)
+Pipeline* Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc)
 {
-    const usize vertexSize = vertices.Size() * sizeof(Vertex);
-    const usize indexSize = indices.Size() * sizeof(u16);
+    const D3D12_SHADER_BYTECODE vsCode = {
+        .pShaderBytecode = desc.vertexShader.code,
+        .BytecodeLength = desc.vertexShader.codeSize};
+    const D3D12_SHADER_BYTECODE psCode = {
+        .pShaderBytecode = desc.pixelShader.code,
+        .BytecodeLength = desc.pixelShader.codeSize};
 
-    const UploadContext ctx =
-        mUploadBuffer.ResourceUploadBegin(vertexSize + indexSize, 0);
-    std::memcpy(ctx.mapped, vertices.Data(), vertexSize);
-    std::memcpy(ctx.mapped + vertexSize, indices.Data(), indexSize);
-    ctx.cmdList->CopyBufferRegion(mVertexBuffer, mStaticVertexOffset,
-                                  ctx.buffer, ctx.bufferOffset, vertexSize);
-    ctx.cmdList->CopyBufferRegion(mIndexBuffer, mStaticIndexOffset, ctx.buffer,
-                                  ctx.bufferOffset + vertexSize, indexSize);
-    mUploadBuffer.ResourceUploadSubmit(ctx);
+    D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineDesc{
+        .pRootSignature = mRootSignature,
+        .VS = vsCode,
+        .PS = psCode,
+        .DS = {},
+        .HS = {},
+        .GS = {},
+        .StreamOutput = {},
+        .BlendState = desc.blendDesc,
+        .SampleMask = UINT_MAX,
+        .RasterizerState = desc.rasterizerDesc,
+        .DepthStencilState = desc.depthStencilDesc,
+        .InputLayout = {},
+        .IBStripCutValue = {},
+        .PrimitiveTopologyType = desc.topology,
+        .NumRenderTargets = desc.numRenderTargets,
+        .RTVFormats = {},
+        .DSVFormat = DX12::DepthStencilFormat,
+        .SampleDesc = {.Count = 1, .Quality = 0},
+        .NodeMask = 0,
+        .CachedPSO = {},
+        .Flags = D3D12_PIPELINE_STATE_FLAG_NONE};
+    for (size_t i = 0; i < desc.numRenderTargets; i++)
+    {
+        pipelineDesc.RTVFormats[i] = desc.renderTargetFormats[i];
+    }
 
-    const MeshGeometry ret = {.vertexOffset =
-                                  mStaticVertexOffset / sizeof(Vertex),
-                              .vertexCount = vertices.Size(),
-                              .indexOffset = mStaticIndexOffset / sizeof(u16),
-                              .indexCount = indices.Size()};
+    Pipeline* pipeline = new Pipeline{};
+    HR_CHECK(mDevice->CreateGraphicsPipelineState(
+        &pipelineDesc, IID_PPV_ARGS(&pipeline->pipeline)));
+    pipeline->rootSignature = mRootSignature;
+    pipeline->type = PipelineType::Graphics;
 
-    mStaticVertexOffset += vertexSize;
-    mStaticIndexOffset += indexSize;
-
-    return ret;
+    return pipeline;
 }
 
-Texture* GraphicsDevice::CreateTexture(const D3D12_RESOURCE_DESC& desc,
-                                       const void* data)
+Context* Device::CreateGraphicsContext()
+{
+    Context* ctx = new Context{};
+    for (ID3D12CommandAllocator*& cmdAlloc : ctx->cmdAllocators)
+    {
+        HR_CHECK(mDevice->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT,
+                                                 IID_PPV_ARGS(&cmdAlloc)));
+    }
+    HR_CHECK(mDevice->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT,
+                                        ctx->cmdAllocators[mFrameIndex],
+                                        nullptr, IID_PPV_ARGS(&ctx->cmdList)));
+    ctx->cmdList->Close();
+    return ctx;
+}
+
+static DXGI_FORMAT DepthToSrvFormat(DXGI_FORMAT format)
+{
+    switch (format)
+    {
+    case DXGI_FORMAT_D32_FLOAT: return DXGI_FORMAT_R32_FLOAT;
+    case DXGI_FORMAT_D16_UNORM: return DXGI_FORMAT_R16_UNORM;
+    case DXGI_FORMAT_D24_UNORM_S8_UINT:
+        return DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
+    case DXGI_FORMAT_D32_FLOAT_S8X24_UINT:
+        return DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS;
+    default: return DXGI_FORMAT_UNKNOWN;
+    }
+}
+
+Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
 {
     const D3D12_HEAP_PROPERTIES heapProps =
         DX12::Utils::HeapProperties(D3D12_HEAP_TYPE_DEFAULT);
 
+    D3D12_CLEAR_VALUE clearValue;
+    const D3D12_CLEAR_VALUE* pClearValue = nullptr;
+
+    if (desc.viewFlags & TextureView_Dsv)
+    {
+        clearValue.Format = desc.resourceDesc.Format;
+        clearValue.DepthStencil.Depth = 1.0f;
+        clearValue.DepthStencil.Stencil = 0;
+        pClearValue = &clearValue;
+    }
+
     ID3D12Resource* resource;
     HR_CHECK(mDevice->CreateCommittedResource(
-        &heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON,
-        nullptr, IID_PPV_ARGS(&resource)));
+        &heapProps, D3D12_HEAP_FLAG_NONE, &desc.resourceDesc,
+        D3D12_RESOURCE_STATE_COMMON, pClearValue, IID_PPV_ARGS(&resource)));
 
-    const usize numResources = desc.DepthOrArraySize * desc.MipLevels;
-
-    ArenaScope arenaScope{gScratchAllocator};
-    auto* footprints =
-        arenaScope.AllocateArr<D3D12_PLACED_SUBRESOURCE_FOOTPRINT>(
-            numResources);
-    auto* rowSizes = arenaScope.AllocateArr<UINT64>(numResources);
-    auto* numRows = arenaScope.AllocateArr<UINT>(numResources);
+    const usize numResources =
+        desc.resourceDesc.DepthOrArraySize * desc.resourceDesc.MipLevels;
 
     UINT64 totalBytes;
-    mDevice->GetCopyableFootprints(&desc, 0, static_cast<UINT>(numResources), 0,
-                                   nullptr, nullptr, nullptr, &totalBytes);
+    mDevice->GetCopyableFootprints(&desc.resourceDesc, 0,
+                                   static_cast<UINT>(numResources), 0, nullptr,
+                                   nullptr, nullptr, &totalBytes);
 
-    const UploadContext uploadCtx = mUploadBuffer.ResourceUploadBegin(
-        totalBytes, D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT);
-
-    mDevice->GetCopyableFootprints(&desc, 0, static_cast<UINT>(numResources),
-                                   uploadCtx.bufferOffset, footprints, numRows,
-                                   rowSizes, nullptr);
-
-    const u8* texData = static_cast<const u8*>(data);
-    for (usize i = 0; i < numResources; i++)
+    if (data)
     {
-        u8* dst =
-            uploadCtx.mapped + (footprints[i].Offset - uploadCtx.bufferOffset);
-        for (usize row = 0; row < numRows[i]; row++)
+        ArenaScope arenaScope{gScratchAllocator};
+        auto* footprints =
+            arenaScope.AllocateArr<D3D12_PLACED_SUBRESOURCE_FOOTPRINT>(
+                numResources);
+        auto* rowSizes = arenaScope.AllocateArr<UINT64>(numResources);
+        auto* numRows = arenaScope.AllocateArr<UINT>(numResources);
+
+        const UploadContext uploadCtx = mUploadBuffer.ResourceUploadBegin(
+            totalBytes, D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT);
+
+        mDevice->GetCopyableFootprints(
+            &desc.resourceDesc, 0, static_cast<UINT>(numResources),
+            uploadCtx.bufferOffset, footprints, numRows, rowSizes, nullptr);
+
+        const u8* texData = static_cast<const u8*>(data);
+        for (usize i = 0; i < numResources; i++)
         {
-            std::memcpy(dst + row * footprints[i].Footprint.RowPitch, texData,
-                        rowSizes[i]);
-            texData += rowSizes[i];
+            u8* dst = uploadCtx.mapped +
+                      (footprints[i].Offset - uploadCtx.bufferOffset);
+            for (usize row = 0; row < numRows[i]; row++)
+            {
+                std::memcpy(dst + row * footprints[i].Footprint.RowPitch,
+                            texData, rowSizes[i]);
+                texData += rowSizes[i];
+            }
+            const D3D12_TEXTURE_COPY_LOCATION dstRegion = {
+                .pResource = resource,
+                .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+                .SubresourceIndex = static_cast<UINT>(i)};
+
+            const D3D12_TEXTURE_COPY_LOCATION srcRegion = {
+                .pResource = uploadCtx.buffer,
+                .Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
+                .PlacedFootprint = footprints[i]};
+
+            uploadCtx.cmdList->CopyTextureRegion(&dstRegion, 0, 0, 0,
+                                                 &srcRegion, nullptr);
         }
-        const D3D12_TEXTURE_COPY_LOCATION dstRegion = {
-            .pResource = resource,
-            .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
-            .SubresourceIndex = static_cast<UINT>(i)};
-
-        const D3D12_TEXTURE_COPY_LOCATION srcRegion = {
-            .pResource = uploadCtx.buffer,
-            .Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
-            .PlacedFootprint = footprints[i]};
-
-        uploadCtx.cmdList->CopyTextureRegion(&dstRegion, 0, 0, 0, &srcRegion,
-                                             nullptr);
+        mUploadBuffer.ResourceUploadSubmit(uploadCtx);
     }
-    mUploadBuffer.ResourceUploadSubmit(uploadCtx);
 
-    Texture* tex = new Texture{.resource = resource,
-                               .dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
-                               .format = desc.Format,
-                               .mipCount = desc.MipLevels,
-                               .arrayCount = desc.DepthOrArraySize,
-                               .width = desc.Width,
-                               .height = desc.Height,
-                               .depth = desc.DepthOrArraySize,
-                               .descriptorIndex =
-                                   mResourceHeap.AllocateBindlessDescriptor()};
+    Texture* tex = new Texture{};
+    tex->type = GPUResourceType::Texture;
+    tex->desc = desc.resourceDesc;
+    tex->gpuAddress = resource->GetGPUVirtualAddress();
+    tex->resource = resource;
+    tex->resourceOffset = 0;
+    tex->resourceSize = tex->resourceSize =
+        totalBytes; // TODO: Is this accurate?
 
-    // TODO: Don't hardcode view dimension
-    const D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {
-        .Format = tex->format,
-        .ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D,
-        .Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
-        .Texture2D = {.MostDetailedMip = 0,
-                      .MipLevels = static_cast<UINT>(desc.MipLevels),
-                      .PlaneSlice = 0,
-                      .ResourceMinLODClamp = 0.0f}};
+    if (desc.viewFlags & TextureView_Srv)
+    {
+        // TODO: Don't hardcode view dimension
+        const DXGI_FORMAT fmt = (desc.viewFlags & TextureView_Dsv)
+                                    ? DepthToSrvFormat(tex->desc.Format)
+                                    : tex->desc.Format;
+        const D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {
+            .Format = fmt,
+            .ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D,
+            .Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
+            .Texture2D = {.MostDetailedMip = 0,
+                          .MipLevels =
+                              static_cast<UINT>(desc.resourceDesc.MipLevels),
+                          .PlaneSlice = 0,
+                          .ResourceMinLODClamp = 0.0f}};
 
-    mDevice->CreateShaderResourceView(
-        resource, &srvDesc,
-        mResourceHeap.GetCpuHandleForIndex(tex->descriptorIndex));
+        tex->srvDescriptor = mSrvStagingHeap.AllocDescriptor();
+        mDevice->CreateShaderResourceView(resource, &srvDesc,
+                                          tex->srvDescriptor.handleCpu);
+        for (PassDescriptorHeap& heap : mPassDescriptorHeaps)
+        {
+            const DescriptorIndex reservedIdx = heap.AllocReservedDescriptor();
+            const Descriptor descriptor =
+                heap.GetDescriptorForIndex(reservedIdx);
+            mDevice->CopyDescriptorsSimple(
+                1, descriptor.handleCpu, tex->srvDescriptor.handleCpu,
+                D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+            tex->descriptorHeapIndex = reservedIdx;
+        }
+    }
+    if (desc.viewFlags & TextureView_Dsv)
+    {
+        const D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc = {
+            .Format = tex->desc.Format,
+            .ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D,
+            .Flags = D3D12_DSV_FLAG_NONE,
+            .Texture2D = {.MipSlice = 0}};
+        tex->dsvDescriptor = mDsvStagingHeap.AllocDescriptor();
+        mDevice->CreateDepthStencilView(resource, &dsvDesc,
+                                        tex->dsvDescriptor.handleCpu);
+    }
 
     return tex;
 }
 
-void GraphicsDevice::FlushCommandQueue()
+GPUBuffer* Device::CreateBuffer(const BufferDesc& desc)
 {
-    mCurrentFence++;
-
-    HR_CHECK(mCmdQueue->Signal(mFence, mCurrentFence));
-
-    if (mFence->GetCompletedValue() < mCurrentFence)
+    D3D12_HEAP_TYPE heapType = {};
+    switch (desc.access)
     {
-        const HANDLE eventHandle =
-            CreateEventEx(nullptr, nullptr, 0, EVENT_ALL_ACCESS);
-
-        mFence->SetEventOnCompletion(mCurrentFence, eventHandle);
-
-        WaitForSingleObject(eventHandle, INFINITE);
-        CloseHandle(eventHandle);
+    case BufferAccess::GPULocal: heapType = D3D12_HEAP_TYPE_DEFAULT; break;
+    case BufferAccess::Upload: heapType = D3D12_HEAP_TYPE_UPLOAD; break;
+    default: break;
     }
-}
+    const D3D12_HEAP_PROPERTIES props = DX12::Utils::HeapProperties(heapType);
+    const D3D12_RESOURCE_DESC resourceDesc =
+        DX12::Utils::BufferResourceDesc(desc.size);
 
-ID3D12GraphicsCommandList* GraphicsDevice::BeginCommandList()
-{
-    HR_CHECK(
-        mCmdList->Reset(mFrameResources[mFrameIndex].cmdAllocator, nullptr));
-    ID3D12DescriptorHeap* const heaps[] = {mResourceHeap.GetDescriptorHeap()};
-    mCmdList->SetDescriptorHeaps(1, heaps);
-    return mCmdList;
-}
+    GPUBuffer* buf = new GPUBuffer{};
+    buf->type = GPUResourceType::Buffer;
+    buf->desc = resourceDesc;
+    buf->state = D3D12_RESOURCE_STATE_COMMON;
+    buf->resourceOffset = 0;
+    buf->resourceSize = desc.size;
 
-void GraphicsDevice::WaitForPreviousFrame()
-{
-    FrameResource& frameResource = mFrameResources[mFrameIndex];
+    HR_CHECK(mDevice->CreateCommittedResource(
+        &props, D3D12_HEAP_FLAG_NONE, nullptr, D3D12_RESOURCE_STATE_COMMON,
+        nullptr, IID_PPV_ARGS(&buf->resource)));
 
-    if (frameResource.fenceValue != 0 &&
-        mFence->GetCompletedValue() < frameResource.fenceValue)
+    buf->gpuAddress = buf->resource->GetGPUVirtualAddress();
+    buf->stride = desc.stride;
+    if (desc.access == BufferAccess::Upload)
     {
-        HR_CHECK(mFence->SetEventOnCompletion(frameResource.fenceValue,
-                                              mFenceCompleteHandle));
-        WaitForSingleObject(mFenceCompleteHandle, INFINITE);
+        buf->resource->Map(0, nullptr, reinterpret_cast<void**>(&buf->mapped));
     }
-    HR_CHECK(frameResource.cmdAllocator->Reset());
+
+    if (desc.viewFlags & BufferView_Cbv)
+    {
+        const D3D12_CONSTANT_BUFFER_VIEW_DESC viewDesc{
+            .BufferLocation = buf->gpuAddress,
+            .SizeInBytes = static_cast<UINT>(desc.size)};
+        buf->cbvDescriptor = mSrvStagingHeap.AllocDescriptor();
+        mDevice->CreateConstantBufferView(&viewDesc,
+                                          buf->cbvDescriptor.handleCpu);
+    }
+    if (desc.viewFlags & BufferView_Srv)
+    {
+        const UINT numElements = desc.stride == 0 ? 1 : desc.size / desc.stride;
+        const D3D12_SHADER_RESOURCE_VIEW_DESC viewDesc{
+            .Format = resourceDesc.Format,
+            .ViewDimension = D3D12_SRV_DIMENSION_BUFFER,
+            .Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
+            .Buffer = D3D12_BUFFER_SRV{.FirstElement = 0,
+                                       .NumElements = numElements,
+                                       .StructureByteStride =
+                                           static_cast<UINT>(desc.stride),
+                                       .Flags = D3D12_BUFFER_SRV_FLAG_NONE}};
+        buf->srvDescriptor = mSrvStagingHeap.AllocDescriptor();
+        mDevice->CreateShaderResourceView(buf->resource, &viewDesc,
+                                          buf->srvDescriptor.handleCpu);
+        for (PassDescriptorHeap& heap : mPassDescriptorHeaps)
+        {
+            const DescriptorIndex reservedIdx = heap.AllocReservedDescriptor();
+            const Descriptor descriptor =
+                heap.GetDescriptorForIndex(reservedIdx);
+            mDevice->CopyDescriptorsSimple(
+                1, descriptor.handleCpu, buf->srvDescriptor.handleCpu,
+                D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+            buf->descriptorHeapIndex = reservedIdx;
+        }
+    }
+    if (desc.viewFlags & BufferView_Uav)
+    {
+        // TODO
+    }
+
+    return buf;
 }
 
-void GraphicsDevice::SubmitCommands()
+void Device::SubmitContext(Context& ctx)
 {
-    mCmdList->Close();
-    ID3D12CommandList* commands[] = {mCmdList};
-    mCmdQueue->ExecuteCommandLists(1, commands);
-    HR_CHECK(mSwapChain->Present(0, 0));
-
-    mFrameResources[mFrameIndex].fenceValue = ++mCurrentFence;
-    mCmdQueue->Signal(mFence, mCurrentFence);
-
-    mSwapchainIndex = mSwapChain->GetCurrentBackBufferIndex();
-    mFrameResources[mFrameIndex].constantBuffer.RestoreMarker(0);
-    mFrameIndex = (mFrameIndex + 1) % FramesInFlight;
-    mUploadBuffer.ClearPending();
+    // TODO: Only Graphics queue for now. Also we may want to get receipt
+    ctx.cmdList->Close();
+    ID3D12CommandList* list = ctx.cmdList;
+    mGraphicsQueue.queue->ExecuteCommandLists(1, &list);
+    mGraphicsQueue.queue->Signal(mGraphicsQueue.fence,
+                                 ++mGraphicsQueue.fenceValue);
 }
 
-void GraphicsDevice::ClearBackBuffer(ID3D12GraphicsCommandList* cmd,
-                                     const Math::Float4& color)
-{
-    cmd->ClearRenderTargetView(mRtvHeap.GetHandleCpu(mSwapchainIndex),
-                               reinterpret_cast<const FLOAT*>(&color), 0,
-                               nullptr);
-}
-
-void GraphicsDevice::ClearDepthBuffer(ID3D12GraphicsCommandList* cmd,
-                                      float value)
-{
-    cmd->ClearDepthStencilView(mDsvHeap.GetHandleCpu(0), D3D12_CLEAR_FLAG_DEPTH,
-                               value, 0, 0, nullptr);
-}
-
-void GraphicsDevice::FinishUploads()
-{
-    mUploadBuffer.Flush();
-}
-
-PipelineState GraphicsDevice::CreatePipeline(
-    const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc)
-{
-    ID3D12PipelineState* pipeline;
-    HR_CHECK(
-        mDevice->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&pipeline)));
-    return {pipeline, desc.pRootSignature};
-}
-
-void GraphicsDevice::BindPipeline(const PipelineState& pipeline,
-                                  ID3D12GraphicsCommandList* cmd)
-{
-    cmd->SetPipelineState(pipeline.pipeline);
-    cmd->SetGraphicsRootSignature(pipeline.rootSignature);
-}
-
-void GraphicsDevice::BindDefaultVertexIndexBuffers(
-    ID3D12GraphicsCommandList* cmd)
-{
-    D3D12_VERTEX_BUFFER_VIEW bufferView;
-    bufferView.BufferLocation = mVertexBuffer->GetGPUVirtualAddress();
-    bufferView.SizeInBytes = StaticVertexSize;
-    bufferView.StrideInBytes = sizeof(Vertex);
-    cmd->IASetVertexBuffers(0, 1, &bufferView);
-
-    D3D12_INDEX_BUFFER_VIEW indexView;
-    indexView.BufferLocation = mIndexBuffer->GetGPUVirtualAddress();
-    indexView.SizeInBytes = StaticIndexSize;
-    indexView.Format = DXGI_FORMAT_R16_UINT;
-    cmd->IASetIndexBuffer(&indexView);
-}
-
-void GraphicsDevice::BindTempConstantBuffer(ID3D12GraphicsCommandList* cmdList,
-                                            const void* data, usize dataSize,
-                                            u32 index)
-{
-    const ConstantBufferMem mem =
-        mFrameResources[mFrameIndex].constantBuffer.Alloc(
-            dataSize, D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
-    std::memcpy(mem.cpuMem, data, dataSize);
-    cmdList->SetGraphicsRootConstantBufferView(index, mem.gpuMem);
-}
-} // namespace DX12
+} // namespace Graphics

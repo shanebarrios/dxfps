@@ -1,5 +1,4 @@
 #include "DescriptorHeap.h"
-#include "GraphicsDevice.h"
 #include "Win32Common.h"
 
 namespace Graphics
@@ -112,19 +111,18 @@ void PassDescriptorHeap::Reset()
     mCurIndex = mReserveCount;
 }
 
-Descriptor PassDescriptorHeap::AllocReservedDescriptor()
+DescriptorIndex PassDescriptorHeap::AllocReservedDescriptor()
 {
     ASSERT(mFreeCount > 0);
     const DescriptorIndex idx = mFreeList[mFreeCount - 1];
     mFreeCount--;
-    const Descriptor descriptor = GetDescriptorForIndex(idx);
-    return descriptor;
+    return idx;
 }
 
-void PassDescriptorHeap::FreeReservedDescriptor(const Descriptor& descriptor)
+void PassDescriptorHeap::FreeReservedDescriptor(DescriptorIndex idx)
 {
     ASSERT(mFreeCount < mReserveCount);
-    mFreeList[mFreeCount++] = descriptor.index;
+    mFreeList[mFreeCount++] = idx;
 }
 
 } // namespace Graphics

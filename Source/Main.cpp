@@ -49,8 +49,6 @@ static void BigShutdown()
     Platform::Shutdown();
 }
 
-#include <span>
-
 static void UpdateFrameStats(float delta)
 {
     gFrameStats.totalFrames++;

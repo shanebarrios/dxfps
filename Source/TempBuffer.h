@@ -3,7 +3,7 @@
 #include "Common.h"
 #include "DX12Common.h"
 
-namespace DX12
+namespace Graphics
 {
 
 struct ConstantBufferMem
@@ -43,4 +43,4 @@ class LinearConstantBuffer
     usize mUsed = 0;
     usize mSize = 0;
 };
-} // namespace DX12
+} // namespace Graphics

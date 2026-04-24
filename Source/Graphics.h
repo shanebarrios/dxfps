@@ -43,10 +43,10 @@ enum TextureViewFlags
     TextureView_Uav = BitFlag(4)
 };
 
-enum BufferUsageFlags
+enum class BufferAccess
 {
-    BufferAccess_GpuLocal = BitFlag(0),
-    BufferAccess_Upload = BitFlag(1)
+    GPULocal,
+    Upload
 };
 
 enum class GPUResourceType
@@ -71,7 +71,7 @@ struct BufferDesc
     usize size;
     usize stride;
     BufferViewFlags viewFlags;
-    BufferUsageFlags accessFlags;
+    BufferAccess access;
 };
 
 struct TextureDesc
@@ -105,6 +105,7 @@ struct GPUResource
     ID3D12Resource* resource;
     usize resourceOffset;
     usize resourceSize;
+    DescriptorIndex descriptorHeapIndex = -1;
 };
 
 struct GPUBuffer : public GPUResource
@@ -167,9 +168,9 @@ struct DescriptorSetLayout
 
 struct Shader
 {
+    ShaderType type;
     void* code;
     usize codeSize;
-    ShaderType type;
 };
 
 struct GraphicsPipelineDesc
@@ -185,18 +186,11 @@ struct GraphicsPipelineDesc
     D3D12_PRIMITIVE_TOPOLOGY_TYPE topology;
 };
 
-struct RootSignatureMap
+struct Pipeline
 {
-    i32 cbvMapping[MaxDescriptorSets];
-    i32 tableMapping[MaxDescriptorSets];
-};
-
-struct PipelineState
-{
+    PipelineType type;
     ID3D12PipelineState* pipeline;
     ID3D12RootSignature* rootSignature;
-    RootSignatureMap rootSigMap;
-    PipelineType type;
 };
 
 struct Queue
@@ -205,6 +199,12 @@ struct Queue
     ID3D12Fence* fence;
     HANDLE fenceEventHandle;
     u64 fenceValue;
+};
+
+struct Context
+{
+    ID3D12GraphicsCommandList* cmdList;
+    StaticArr<ID3D12CommandAllocator*, FramesInFlight> cmdAllocators;
 };
 
 } // namespace Graphics

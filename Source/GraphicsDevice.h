@@ -18,6 +18,10 @@ class Device
         return gGraphicsDevice;
     }
 
+    usize GetFrameIndex() const { return mFrameIndex; }
+    u32 GetDisplayWidth() const { return mDisplayWidth; }
+    u32 GetDisplayHeight() const { return mDisplayHeight; }
+
     void Init();
     void Shutdown();
 
@@ -32,17 +36,20 @@ class Device
 
     void ResizeDrawWindow(int width, int height);
 
-    ID3D12CommandList* CreateGraphicsContext();
-
     Texture& GetBackbuffer() { return mSwapchainBuffers[mSwapchainIndex]; }
 
-    PipelineState CreateGraphicsPipeline(
-        const GraphicsPipelineDesc& desc,
-        const DescriptorSetLayout& descriptorLayout);
+    Pipeline* CreateGraphicsPipeline(const GraphicsPipelineDesc& desc);
+    Context* CreateGraphicsContext();
     Texture* CreateTexture(const TextureDesc& desc, const void* data);
     GPUBuffer* CreateBuffer(const BufferDesc& desc);
 
-    void SubmitWork();
+    // TODO
+    void DestroyPipeline(Pipeline* pipeline) {}
+    void DestroyContext(Context* context) {}
+    void DestroyTexture(Texture* texture) {}
+    void DestroyBuffer(GPUBuffer* buffer) {}
+
+    void SubmitContext(Context& ctx);
 
   private:
     void InitContext();
@@ -51,9 +58,10 @@ class Device
     void InitDescriptorHeaps();
     void InitBackbuffers();
     void InitDataBuffers();
-    void InitDepthStencilBuffer();
-    void InitFrameResources();
-    void InitDefaultRootSignature();
+    void InitRootSignature();
+
+    // TODO: Remove this, make it part of Queue class
+    void FlushGraphicsQueue();
 
   private:
 #ifdef _DEBUG
@@ -63,6 +71,11 @@ class Device
     ID3D12Device* mDevice;
     IDXGISwapChain4* mSwapChain;
 
+  public:
+    // TODO:
+    ID3D12RootSignature* mRootSignature;
+
+  private:
     Queue mGraphicsQueue;
 
     UploadBuffer mUploadBuffer;
