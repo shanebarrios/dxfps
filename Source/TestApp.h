@@ -25,9 +25,10 @@ class TestApp
 
     void InitScene();
 
-    MaterialHandle UploadMaterialGPU(const Material& material);
+    void UploadMaterialsGPU(Span<const RenderMaterial> materials);
 
-    Mesh* CreateMesh(Span<const Vertex> vertices, Span<const u16> indices);
+    Mesh* CreateMesh(Span<const Vertex> vertices, Span<const u16> indices,
+                     DynArray<Submesh> submeshes);
 
     void SetFrameConstants(bool mirrored = false);
 

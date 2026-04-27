@@ -78,21 +78,17 @@ void TestApp::InitScene()
     ObjLoader loader{};
     loader.LoadFromFile(ASSET_ROOT "/Models/Gamepad/Gamepad.obj");
 
-    mMeshes["gamepad"_sid] =
-        CreateMesh(loader.GetVertices(), loader.GetIndices());
+    mMeshes["gamepad"_sid] = CreateMesh(
+        loader.GetVertices(), loader.GetIndices(), loader.GetSubmeshes());
 
-    const Material mat{.specular = {1.0f, 1.0f, 1.0f},
-                       .diffuse = {1.0f, 1.0f, 1.0f},
-                       .ambient = {0.5f, 0.5f, 0.5f},
-                       .shininess = 32};
-
-    const MaterialHandle handle = UploadMaterialGPU(mat);
+    UploadMaterialsGPU(loader.GetMaterials());
 
     gGraphicsDevice.GetUploadBuffer().Flush();
 
-    mObjects.Append(Renderable{.transform = Math::Mat4::Identity(),
-                               .mesh = mMeshes["gamepad"_sid],
-                               .material = handle});
+    mObjects.Append(Renderable{
+        .transform = Math::Mat4::Identity(),
+        .mesh = mMeshes["gamepad"_sid],
+    });
 
     const auto dir = Math::Normalized({0.0f, -0.8f, 0.1f});
 
@@ -239,16 +235,20 @@ void TestApp::Draw(Span<const Renderable> objects)
     for (usize i = 0; i < objects.Size(); i++)
     {
         const Renderable& object = objects[i];
-        const ObjectPushConstants objConstants = {
-            .transform = object.transform,
-            .vertexBufferIndex = object.mesh->vertexBuffer->srvDescriptor.index,
-            .materialIndex = static_cast<u32>(object.material)};
-
         mGraphicsContext->SetIndexBuffer(object.mesh->indexBuffer);
-        mGraphicsContext->SetPushConstants(0, &objConstants,
-                                           sizeof(objConstants), 0);
-        mGraphicsContext->DrawIndexedInstanced(object.mesh->indexCount, 1, 0, 0,
-                                               0);
+        for (const Submesh& submesh : object.mesh->submeshes)
+        {
+            const ObjectPushConstants objConstants = {
+                .transform = object.transform,
+                .vertexBufferIndex =
+                    object.mesh->vertexBuffer->srvDescriptor.index,
+                .materialIndex = static_cast<u32>(submesh.material->index)};
+
+            mGraphicsContext->SetPushConstants(0, &objConstants,
+                                               sizeof(objConstants), 0);
+            mGraphicsContext->DrawIndexedInstanced(submesh.indexCount, 1,
+                                                   submesh.indexBegin, 0, 0);
+        }
     }
 }
 
@@ -317,15 +317,15 @@ void TestApp::InitPipelines()
     mOpaquePipeline = gGraphicsDevice.CreateGraphicsPipeline(desc);
 }
 
-MaterialHandle TestApp::UploadMaterialGPU(const Material& material)
+void TestApp::UploadMaterialsGPU(Span<const RenderMaterial> materials)
 {
-    ASSERT(mNumMaterials < 256);
-    std::memcpy(mMaterialBuffer->mapped + mNumMaterials * sizeof(Material),
-                &material, sizeof(material));
-    return mNumMaterials++;
+    ASSERT(materials.Size() < 256);
+    std::memcpy(mMaterialBuffer->mapped, materials.Data(),
+                materials.Size() * sizeof(Material));
 }
 
-Mesh* TestApp::CreateMesh(Span<const Vertex> vertices, Span<const u16> indices)
+Mesh* TestApp::CreateMesh(Span<const Vertex> vertices, Span<const u16> indices,
+                          DynArray<Submesh> submeshes)
 {
     const usize vertexSize = vertices.Size() * sizeof(Vertex);
     const usize indexSize = indices.Size() * sizeof(u16);
@@ -356,5 +356,5 @@ Mesh* TestApp::CreateMesh(Span<const Vertex> vertices, Span<const u16> indices)
 
     return new Mesh{.vertexBuffer = vertexBuffer,
                     .indexBuffer = indexBuffer,
-                    .indexCount = static_cast<u32>(indices.Size())};
+                    .submeshes = Move(submeshes)};
 }

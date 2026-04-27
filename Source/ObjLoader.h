@@ -17,8 +17,10 @@ class ObjLoader
 
     const char* GetErr() const { return mErrReason; }
 
-    Span<Vertex> GetVertices() { return mFinalVertices; }
-    Span<u16> GetIndices() { return mIndices; }
+    DynArray<Vertex> GetVertices() { return Move(mFinalVertices); }
+    DynArray<u16> GetIndices() { return Move(mIndices); }
+    DynArray<RenderMaterial*> GetMaterials() { return Move(mMaterials); }
+    DynArray<Submesh> GetSubmeshes() { return Move(mSubmeshes); }
 
   private:
     bool32 HandleFace(StringView str);
@@ -34,6 +36,8 @@ class ObjLoader
 
     DynArray<Vertex> mFinalVertices{};
     DynArray<u16> mIndices{};
+    DynArray<RenderMaterial*> mMaterials{};
+    DynArray<Submesh> mSubmeshes{};
 
     HashTable<Vertex, u16> mVertexCache{};
 

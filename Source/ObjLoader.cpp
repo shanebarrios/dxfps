@@ -92,6 +92,12 @@ bool32 ObjLoader::LoadFromFile(StringView name)
             //     return false;
         }
     }
+    mMaterials.Append(RenderMaterial{.specular = {1.0f, 0.0f, 0.0f},
+                                     .diffuse = {1.0f, 0.0f, 0.0f},
+                                     .ambient = {0.2f, 0.0f, 0.0f},
+                                     .shininess = 32,
+                                     .index = 0});
+
     return true;
 }
 
