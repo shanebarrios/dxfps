@@ -11,6 +11,7 @@ template <typename T, usize N> class StaticArr
     constexpr void Reset() { mSize = 0; }
 
     constexpr usize Size() const { return mSize; }
+    constexpr usize Capacity() const { return N; }
     constexpr bool32 Empty() const { return mSize == 0; }
 
     constexpr T* Data() { return mData; }

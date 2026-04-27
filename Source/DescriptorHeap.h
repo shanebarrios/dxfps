@@ -60,8 +60,8 @@ class PassDescriptorHeap : public DescriptorHeap
     DescriptorAllocation AllocDescriptorRange(u32 count);
     void Reset();
 
-    DescriptorIndex AllocReservedDescriptor();
-    void FreeReservedDescriptor(DescriptorIndex idx);
+    Descriptor AllocReservedDescriptor();
+    void FreeReservedDescriptor(Descriptor descriptor);
 
   private:
     DescriptorIndex mCurIndex;

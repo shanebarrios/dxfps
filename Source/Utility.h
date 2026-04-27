@@ -107,10 +107,10 @@ constexpr T&& Forward(typename RemoveReference<T>::Type& t)
     return static_cast<T&&>(t);
 }
 
-template <typename T> struct Pair
+template <typename T, typename U> struct Pair
 {
     T first;
-    T second;
+    U second;
 };
 
 template <typename T> inline void CopyRange(T* dst, const T* src, usize count)

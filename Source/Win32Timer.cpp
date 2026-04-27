@@ -1,6 +1,6 @@
+#include "Common.h"
 #include "Platform.h"
 #include "Timer.h"
-#include "Common.h"
 
 Timer::Timer()
 {

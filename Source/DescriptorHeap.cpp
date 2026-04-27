@@ -99,7 +99,10 @@ void PassDescriptorHeap::Init(ID3D12Device* device,
 
 DescriptorAllocation PassDescriptorHeap::AllocDescriptorRange(u32 count)
 {
-    ASSERT(mCurIndex + count < mNumDescriptors);
+    if (mCurIndex + count >= mNumDescriptors)
+    {
+        mCurIndex = 0;
+    }
     const DescriptorIndex idx = mCurIndex;
     mCurIndex += count;
     const Descriptor descriptorBase = GetDescriptorForIndex(idx);
@@ -111,18 +114,18 @@ void PassDescriptorHeap::Reset()
     mCurIndex = mReserveCount;
 }
 
-DescriptorIndex PassDescriptorHeap::AllocReservedDescriptor()
+Descriptor PassDescriptorHeap::AllocReservedDescriptor()
 {
     ASSERT(mFreeCount > 0);
     const DescriptorIndex idx = mFreeList[mFreeCount - 1];
     mFreeCount--;
-    return idx;
+    return GetDescriptorForIndex(idx);
 }
 
-void PassDescriptorHeap::FreeReservedDescriptor(DescriptorIndex idx)
+void PassDescriptorHeap::FreeReservedDescriptor(Descriptor descriptor)
 {
     ASSERT(mFreeCount < mReserveCount);
-    mFreeList[mFreeCount++] = idx;
+    mFreeList[mFreeCount++] = descriptor.index;
 }
 
 } // namespace Graphics

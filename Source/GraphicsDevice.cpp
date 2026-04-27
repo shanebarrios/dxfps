@@ -30,9 +30,6 @@ void Device::Init()
 
 void Device::BeginFrame()
 {
-    mFrameIndex = (mFrameIndex + 1) % FramesInFlight;
-    mSwapchainIndex = (mSwapchainIndex + 1) % SwapchainLength;
-
     if (mFrameEndFences[mSwapchainIndex] != 0 &&
         mGraphicsQueue.fence->GetCompletedValue() <
             mFrameEndFences[mSwapchainIndex])
@@ -51,6 +48,10 @@ void Device::Present()
     mFrameEndFences[mSwapchainIndex] = ++mGraphicsQueue.fenceValue;
     mGraphicsQueue.queue->Signal(mGraphicsQueue.fence,
                                  mGraphicsQueue.fenceValue);
+    mUploadBuffer.ClearPending();
+
+    mFrameIndex = (mFrameIndex + 1) % FramesInFlight;
+    mSwapchainIndex = (mSwapchainIndex + 1) % SwapchainLength;
 }
 
 void Device::InitContext()
@@ -145,10 +146,8 @@ void Device::InitDescriptorHeaps()
     mDsvStagingHeap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1);
     mSrvStagingHeap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
                          ResourceDescriptorHeapSize);
-    for (PassDescriptorHeap& heap : mPassDescriptorHeaps)
-    {
-        heap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 1024, 4096);
-    }
+    mPassDescriptorHeap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
+                             1024, 4096);
 }
 
 void Device::InitDataBuffers()
@@ -213,7 +212,14 @@ void Device::InitRootSignature()
     static constexpr Array<D3D12_ROOT_PARAMETER1, RootSigParamCount>
         rootParams = []() {
             Array<D3D12_ROOT_PARAMETER1, RootSigParamCount> arr;
-            for (usize i = 0; i < RootSigParamCount; i++)
+            arr[0] = D3D12_ROOT_PARAMETER1{
+                .ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,
+                .Constants = {.ShaderRegister = 0,
+                              .RegisterSpace = 0,
+                              .Num32BitValues = 32},
+                .ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL};
+
+            for (usize i = 1; i < RootSigParamCount; i++)
             {
                 arr[i] = D3D12_ROOT_PARAMETER1{
                     .ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV,
@@ -267,11 +273,7 @@ void Device::Shutdown()
     mRtvStagingHeap.Free();
     mDsvStagingHeap.Free();
     mSrvStagingHeap.Free();
-
-    for (PassDescriptorHeap& heap : mPassDescriptorHeaps)
-    {
-        heap.Free();
-    }
+    mPassDescriptorHeap.Free();
 
     for (Texture& tex : mSwapchainBuffers)
     {
@@ -379,9 +381,9 @@ Pipeline* Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc)
     return pipeline;
 }
 
-Context* Device::CreateGraphicsContext()
+GraphicsContext* Device::CreateGraphicsContext()
 {
-    Context* ctx = new Context{};
+    GraphicsContext* ctx = new GraphicsContext{};
     for (ID3D12CommandAllocator*& cmdAlloc : ctx->cmdAllocators)
     {
         HR_CHECK(mDevice->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT,
@@ -414,6 +416,7 @@ Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
         DX12::Utils::HeapProperties(D3D12_HEAP_TYPE_DEFAULT);
 
     D3D12_CLEAR_VALUE clearValue;
+    D3D12_RESOURCE_STATES initState = D3D12_RESOURCE_STATE_COMMON;
     const D3D12_CLEAR_VALUE* pClearValue = nullptr;
 
     if (desc.viewFlags & TextureView_Dsv)
@@ -422,12 +425,13 @@ Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
         clearValue.DepthStencil.Depth = 1.0f;
         clearValue.DepthStencil.Stencil = 0;
         pClearValue = &clearValue;
+        initState = D3D12_RESOURCE_STATE_DEPTH_WRITE;
     }
 
     ID3D12Resource* resource;
     HR_CHECK(mDevice->CreateCommittedResource(
-        &heapProps, D3D12_HEAP_FLAG_NONE, &desc.resourceDesc,
-        D3D12_RESOURCE_STATE_COMMON, pClearValue, IID_PPV_ARGS(&resource)));
+        &heapProps, D3D12_HEAP_FLAG_NONE, &desc.resourceDesc, initState,
+        pClearValue, IID_PPV_ARGS(&resource)));
 
     const usize numResources =
         desc.resourceDesc.DepthOrArraySize * desc.resourceDesc.MipLevels;
@@ -482,8 +486,9 @@ Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
 
     Texture* tex = new Texture{};
     tex->type = GPUResourceType::Texture;
+    tex->state = initState;
     tex->desc = desc.resourceDesc;
-    tex->gpuAddress = resource->GetGPUVirtualAddress();
+    tex->gpuAddress = 0;
     tex->resource = resource;
     tex->resourceOffset = 0;
     tex->resourceSize = tex->resourceSize =
@@ -505,19 +510,9 @@ Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
                           .PlaneSlice = 0,
                           .ResourceMinLODClamp = 0.0f}};
 
-        tex->srvDescriptor = mSrvStagingHeap.AllocDescriptor();
+        tex->srvDescriptor = mPassDescriptorHeap.AllocReservedDescriptor();
         mDevice->CreateShaderResourceView(resource, &srvDesc,
                                           tex->srvDescriptor.handleCpu);
-        for (PassDescriptorHeap& heap : mPassDescriptorHeaps)
-        {
-            const DescriptorIndex reservedIdx = heap.AllocReservedDescriptor();
-            const Descriptor descriptor =
-                heap.GetDescriptorForIndex(reservedIdx);
-            mDevice->CopyDescriptorsSimple(
-                1, descriptor.handleCpu, tex->srvDescriptor.handleCpu,
-                D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-            tex->descriptorHeapIndex = reservedIdx;
-        }
     }
     if (desc.viewFlags & TextureView_Dsv)
     {
@@ -555,8 +550,8 @@ GPUBuffer* Device::CreateBuffer(const BufferDesc& desc)
     buf->resourceSize = desc.size;
 
     HR_CHECK(mDevice->CreateCommittedResource(
-        &props, D3D12_HEAP_FLAG_NONE, nullptr, D3D12_RESOURCE_STATE_COMMON,
-        nullptr, IID_PPV_ARGS(&buf->resource)));
+        &props, D3D12_HEAP_FLAG_NONE, &resourceDesc,
+        D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&buf->resource)));
 
     buf->gpuAddress = buf->resource->GetGPUVirtualAddress();
     buf->stride = desc.stride;
@@ -576,7 +571,8 @@ GPUBuffer* Device::CreateBuffer(const BufferDesc& desc)
     }
     if (desc.viewFlags & BufferView_Srv)
     {
-        const UINT numElements = desc.stride == 0 ? 1 : desc.size / desc.stride;
+        const UINT numElements =
+            static_cast<UINT>(desc.stride == 0 ? 1 : desc.size / desc.stride);
         const D3D12_SHADER_RESOURCE_VIEW_DESC viewDesc{
             .Format = resourceDesc.Format,
             .ViewDimension = D3D12_SRV_DIMENSION_BUFFER,
@@ -586,19 +582,9 @@ GPUBuffer* Device::CreateBuffer(const BufferDesc& desc)
                                        .StructureByteStride =
                                            static_cast<UINT>(desc.stride),
                                        .Flags = D3D12_BUFFER_SRV_FLAG_NONE}};
-        buf->srvDescriptor = mSrvStagingHeap.AllocDescriptor();
+        buf->srvDescriptor = mPassDescriptorHeap.AllocReservedDescriptor();
         mDevice->CreateShaderResourceView(buf->resource, &viewDesc,
                                           buf->srvDescriptor.handleCpu);
-        for (PassDescriptorHeap& heap : mPassDescriptorHeaps)
-        {
-            const DescriptorIndex reservedIdx = heap.AllocReservedDescriptor();
-            const Descriptor descriptor =
-                heap.GetDescriptorForIndex(reservedIdx);
-            mDevice->CopyDescriptorsSimple(
-                1, descriptor.handleCpu, buf->srvDescriptor.handleCpu,
-                D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-            buf->descriptorHeapIndex = reservedIdx;
-        }
     }
     if (desc.viewFlags & BufferView_Uav)
     {
@@ -608,11 +594,64 @@ GPUBuffer* Device::CreateBuffer(const BufferDesc& desc)
     return buf;
 }
 
-void Device::SubmitContext(Context& ctx)
+void Device::DestroyPipeline(Pipeline* pipeline)
+{
+    pipeline->pipeline->Release();
+    delete pipeline;
+}
+
+void Device::DestroyContext(GraphicsContext* context)
+{
+    context->cmdList->Release();
+    for (ID3D12CommandAllocator* alloc : context->cmdAllocators)
+    {
+        alloc->Release();
+    }
+    delete context;
+}
+
+void Device::DestroyTexture(Texture* texture)
+{
+    if (texture->dsvDescriptor.handleCpu.ptr)
+    {
+        mDsvStagingHeap.FreeDescriptor(texture->dsvDescriptor);
+    }
+    if (texture->rtvDescriptor.handleCpu.ptr)
+    {
+        mRtvStagingHeap.FreeDescriptor(texture->rtvDescriptor);
+    }
+    if (texture->srvDescriptor.handleCpu.ptr)
+    {
+        mPassDescriptorHeap.FreeReservedDescriptor(texture->srvDescriptor);
+    }
+    texture->resource->Release();
+    delete texture;
+}
+
+void Device::DestroyBuffer(GPUBuffer* buffer)
+{
+    if (buffer->cbvDescriptor.handleCpu.ptr)
+    {
+        mSrvStagingHeap.FreeDescriptor(buffer->cbvDescriptor);
+    }
+    if (buffer->srvDescriptor.handleCpu.ptr)
+    {
+        mPassDescriptorHeap.FreeReservedDescriptor(buffer->srvDescriptor);
+    }
+    if (buffer->mapped)
+    {
+        buffer->resource->Unmap(0, nullptr);
+    }
+    buffer->resource->Release();
+    delete buffer;
+}
+
+void Device::SubmitContext(GraphicsContext* ctx)
 {
     // TODO: Only Graphics queue for now. Also we may want to get receipt
-    ctx.cmdList->Close();
-    ID3D12CommandList* list = ctx.cmdList;
+    ctx->cmdList->Close();
+    ID3D12CommandList* list = ctx->cmdList;
+
     mGraphicsQueue.queue->ExecuteCommandLists(1, &list);
     mGraphicsQueue.queue->Signal(mGraphicsQueue.fence,
                                  ++mGraphicsQueue.fenceValue);

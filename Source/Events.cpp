@@ -1,6 +1,7 @@
 #include "Events.h"
-#include "DX12Renderer.h"
+#include "GraphicsDevice.h"
 #include "Platform.h"
+#include "Renderer.h"
 
 void EventSystem::Init() {}
 

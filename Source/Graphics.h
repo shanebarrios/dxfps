@@ -3,6 +3,7 @@
 #include "Array.h"
 #include "Common.h"
 #include "DX12Common.h"
+#include "Math.h"
 #include "Memory.h"
 #include "Span.h"
 #include "StaticArr.h"
@@ -80,7 +81,9 @@ struct TextureDesc
     TextureViewFlags viewFlags;
 };
 
-using DescriptorIndex = i32;
+using DescriptorIndex = u32;
+
+inline constexpr DescriptorIndex InvalidDescriptorIndex = static_cast<u32>(-1);
 
 struct Descriptor
 {
@@ -105,7 +108,6 @@ struct GPUResource
     ID3D12Resource* resource;
     usize resourceOffset;
     usize resourceSize;
-    DescriptorIndex descriptorHeapIndex = -1;
 };
 
 struct GPUBuffer : public GPUResource
@@ -201,10 +203,49 @@ struct Queue
     u64 fenceValue;
 };
 
-struct Context
+struct Viewport
+{
+    Math::Rect rect;
+    float minDepth;
+    float maxDepth;
+};
+
+struct RGBA32F
+{
+    float r;
+    float g;
+    float b;
+    float a;
+};
+
+struct GraphicsContext
 {
     ID3D12GraphicsCommandList* cmdList;
-    StaticArr<ID3D12CommandAllocator*, FramesInFlight> cmdAllocators;
+    Array<ID3D12CommandAllocator*, FramesInFlight> cmdAllocators;
+
+    void Shutdown();
+
+    void Reset();
+
+    void InsertBarrier(GPUResource* resource, D3D12_RESOURCE_STATES newState);
+
+    void SetViewports(Span<const Viewport> viewports);
+    void SetScissorRects(Span<const Math::RectInt> rects);
+    void SetRenderTargets(Span<Texture* const> renderTargets,
+                          const Texture* depthStencil);
+    void SetPipeline(const Pipeline* pipeline);
+    void SetTopology(D3D_PRIMITIVE_TOPOLOGY topology);
+    void SetIndexBuffer(const GPUBuffer* buffer);
+
+    void SetConstantBuffer(u32 slot, const GPUBuffer* buf, usize offset);
+    void SetPushConstants(u32 slot, const void* data, usize size, usize offset);
+
+    void ClearRenderTarget(const Texture* tex, const RGBA32F& color);
+    void ClearDepthStencil(const Texture* tex, float depth, u8 stencil);
+
+    void DrawIndexedInstanced(usize indexCount, usize instanceCount,
+                              usize startIndex, usize startVertex,
+                              usize startInstance);
 };
 
 } // namespace Graphics

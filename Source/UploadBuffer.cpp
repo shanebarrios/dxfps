@@ -1,6 +1,7 @@
 #include "UploadBuffer.h"
-#include "DX12Renderer.h"
 #include "DX12Utils.h"
+#include "GraphicsDevice.h"
+#include "Renderer.h"
 #include "String.h"
 #include "Utility.h"
 #include "Win32Common.h"

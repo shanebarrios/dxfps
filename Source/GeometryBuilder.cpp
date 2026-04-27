@@ -1,7 +1,6 @@
 #include "GeometryBuilder.h"
 #include "HashTable.h"
 #include "Math.h"
-#include "Platform.h"
 
 namespace GeometryBuilder
 {
@@ -9,35 +8,35 @@ CPUGeometry BuildCube()
 {
     static constexpr Vertex staticVertices[] = {
         // Front face (-Z)
-        {{-0.5f, -0.5f, -0.5f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f}},
-        {{-0.5f, 0.5f, -0.5f}, {0.0f, 0.0f, -1.0f}, {0.0f, 0.0f}},
-        {{0.5f, 0.5f, -0.5f}, {0.0f, 0.0f, -1.0f}, {1.0f, 0.0f}},
-        {{0.5f, -0.5f, -0.5f}, {0.0f, 0.0f, -1.0f}, {1.0f, 1.0f}},
+        {{-0.5f, -0.5f, -0.5f}, 0.0f, {0.0f, 0.0f, -1.0f}, 1.0f},
+        {{-0.5f, 0.5f, -0.5f}, 0.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
+        {{0.5f, 0.5f, -0.5f}, 1.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
+        {{0.5f, -0.5f, -0.5f}, 1.0f, {0.0f, 0.0f, -1.0f}, 1.0f},
         // Back face (+Z)
-        {{0.5f, -0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}, {0.0f, 1.0f}},
-        {{0.5f, 0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}, {0.0f, 0.0f}},
-        {{-0.5f, 0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f}},
-        {{-0.5f, -0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}, {1.0f, 1.0f}},
+        {{0.5f, -0.5f, 0.5f}, 0.0f, {0.0f, 0.0f, 1.0f}, 1.0f},
+        {{0.5f, 0.5f, 0.5f}, 0.0f, {0.0f, 0.0f, 1.0f}, 0.0f},
+        {{-0.5f, 0.5f, 0.5f}, 1.0f, {0.0f, 0.0f, 1.0f}, 0.0f},
+        {{-0.5f, -0.5f, 0.5f}, 1.0f, {0.0f, 0.0f, 1.0f}, 1.0f},
         // Left face (-X)
-        {{-0.5f, -0.5f, 0.5f}, {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f}},
-        {{-0.5f, 0.5f, 0.5f}, {-1.0f, 0.0f, 0.0f}, {0.0f, 0.0f}},
-        {{-0.5f, 0.5f, -0.5f}, {-1.0f, 0.0f, 0.0f}, {1.0f, 0.0f}},
-        {{-0.5f, -0.5f, -0.5f}, {-1.0f, 0.0f, 0.0f}, {1.0f, 1.0f}},
+        {{-0.5f, -0.5f, 0.5f}, 0.0f, {-1.0f, 0.0f, 0.0f}, 1.0f},
+        {{-0.5f, 0.5f, 0.5f}, 0.0f, {-1.0f, 0.0f, 0.0f}, 0.0f},
+        {{-0.5f, 0.5f, -0.5f}, 1.0f, {-1.0f, 0.0f, 0.0f}, 0.0f},
+        {{-0.5f, -0.5f, -0.5f}, 1.0f, {-1.0f, 0.0f, 0.0f}, 1.0f},
         // Right face (+X)
-        {{0.5f, -0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f}},
-        {{0.5f, 0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f}},
-        {{0.5f, 0.5f, 0.5f}, {1.0f, 0.0f, 0.0f}, {1.0f, 0.0f}},
-        {{0.5f, -0.5f, 0.5f}, {1.0f, 0.0f, 0.0f}, {1.0f, 1.0f}},
+        {{0.5f, -0.5f, -0.5f}, 0.0f, {1.0f, 0.0f, 0.0f}, 1.0f},
+        {{0.5f, 0.5f, -0.5f}, 0.0f, {1.0f, 0.0f, 0.0f}, 0.0f},
+        {{0.5f, 0.5f, 0.5f}, 1.0f, {1.0f, 0.0f, 0.0f}, 0.0f},
+        {{0.5f, -0.5f, 0.5f}, 1.0f, {1.0f, 0.0f, 0.0f}, 1.0f},
         // Top face (+Y)
-        {{-0.5f, 0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}, {0.0f, 1.0f}},
-        {{-0.5f, 0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f}},
-        {{0.5f, 0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}, {1.0f, 0.0f}},
-        {{0.5f, 0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}, {1.0f, 1.0f}},
+        {{-0.5f, 0.5f, -0.5f}, 0.0f, {0.0f, 1.0f, 0.0f}, 1.0f},
+        {{-0.5f, 0.5f, 0.5f}, 0.0f, {0.0f, 1.0f, 0.0f}, 0.0f},
+        {{0.5f, 0.5f, 0.5f}, 1.0f, {0.0f, 1.0f, 0.0f}, 0.0f},
+        {{0.5f, 0.5f, -0.5f}, 1.0f, {0.0f, 1.0f, 0.0f}, 1.0f},
         // Bottom face (-Y)
-        {{-0.5f, -0.5f, 0.5f}, {0.0f, -1.0f, 0.0f}, {0.0f, 1.0f}},
-        {{-0.5f, -0.5f, -0.5f}, {0.0f, -1.0f, 0.0f}, {0.0f, 0.0f}},
-        {{0.5f, -0.5f, -0.5f}, {0.0f, -1.0f, 0.0f}, {1.0f, 0.0f}},
-        {{0.5f, -0.5f, 0.5f}, {0.0f, -1.0f, 0.0f}, {1.0f, 1.0f}}};
+        {{-0.5f, -0.5f, 0.5f}, 0.0f, {0.0f, -1.0f, 0.0f}, 1.0f},
+        {{-0.5f, -0.5f, -0.5f}, 0.0f, {0.0f, -1.0f, 0.0f}, 0.0f},
+        {{0.5f, -0.5f, -0.5f}, 1.0f, {0.0f, -1.0f, 0.0f}, 0.0f},
+        {{0.5f, -0.5f, 0.5f}, 1.0f, {0.0f, -1.0f, 0.0f}, 1.0f}};
 
     static constexpr u16 staticIndices[] = {// Front face
                                             0, 1, 2, 0, 2, 3,
@@ -63,9 +62,10 @@ CPUGeometry BuildCube()
 
 CPUGeometry BuildTriangle()
 {
-    static constexpr Vertex staticVertices[] = {{{-0.5f, -0.5f, 0.0f}, {}, {}},
-                                                {{0.0f, 0.5f, 0.0f}, {}, {}},
-                                                {{0.5f, -0.5f, 0.0f}, {}, {}}};
+    static constexpr Vertex staticVertices[] = {
+        {{-0.5f, -0.5f, 0.0f}, 0.0f, {}, 0.0f},
+        {{0.0f, 0.5f, 0.0f}, 0.0f, {}, 0.0f},
+        {{0.5f, -0.5f, 0.0f}, 0.0f, {}, 0.0f}};
 
     static constexpr u16 staticIndices[] = {0, 1, 2};
 
@@ -108,8 +108,7 @@ CPUGeometry BuildCylinder(float r1, float r2, float h, int stacks, int slices)
                                       .z = ringRadius * Math::Sin(theta)};
             const Math::Float3 normal = {
                 .x = Math::Cos(theta), .y = 0.0f, .z = Math::Sin(theta)};
-            const Math::Float2 uv = {0.0f, 0.0f};
-            vertices.AppendInPlace(pos, normal, uv);
+            vertices.AppendInPlace(pos, 0.0f, normal, 0.0f);
         }
     }
 
@@ -147,8 +146,8 @@ CPUGeometry BuildCylinder(float r1, float r2, float h, int stacks, int slices)
             normal = Math::Float3{0.0f, 1.0f, 0.0f};
         }
         const u16 middleVertexIndex = static_cast<u16>(vertices.Size());
-        vertices.AppendInPlace(Math::Float3{.x = 0.0f, .y = y, .z = 0.0f},
-                               normal, Math::Float2{0.0f, 0.0f});
+        vertices.AppendInPlace(Math::Float3{.x = 0.0f, .y = y, .z = 0.0f}, 0.0f,
+                               normal, 0.0f);
         for (int sliceIndex = 0; sliceIndex <= slices; sliceIndex++)
         {
             const float theta =
@@ -157,8 +156,7 @@ CPUGeometry BuildCylinder(float r1, float r2, float h, int stacks, int slices)
             const Math::Float3 pos = {.x = radius * Math::Cos(theta),
                                       .y = y,
                                       .z = radius * Math::Sin(theta)};
-            const Math::Float2 uv = {0.0f, 0.0f};
-            vertices.AppendInPlace(pos, normal, uv);
+            vertices.AppendInPlace(pos, 0.0f, normal, 0.0f);
         }
 
         for (u16 sliceIndex = 0; sliceIndex < slices; sliceIndex++)
@@ -181,8 +179,6 @@ CPUGeometry BuildCylinder(float r1, float r2, float h, int stacks, int slices)
     buildBase.template operator()<true>();
     buildBase.template operator()<false>();
 
-    // Base indices
-
     return {Move(vertices), Move(indices)};
 }
 
@@ -200,7 +196,6 @@ CPUGeometry BuildGeosphere(int subdivisions)
         Math::Float3{0.0f, -x2, x1},  Math::Float3{0.0f, -x2, -x1},
         Math::Float3{x2, x1, 0.0f},   Math::Float3{-x2, x1, 0.0f},
         Math::Float3{x2, -x1, 0.0f},  Math::Float3{-x2, -x1, 0.0f}};
-    //
 
     static constexpr u16 staticIndices[] = {
         1, 4,  0, 4, 9, 0,  4, 5, 9,  8, 5, 4,  1,  8,  4, 1, 10, 8,  10, 3,
@@ -223,18 +218,19 @@ CPUGeometry BuildGeosphere(int subdivisions)
 
     auto getMidpoint = [&vertices, &midpointCache, &largest](
                            u16 index1, u16 index2, usize numVertices) -> u16 {
-        const u16 small = Math::Min(index1, index2);
+        const u16 _small = Math::Min(index1, index2);
         const u16 big = Math::Max(index1, index2);
         largest = Math::Max(big, largest);
-        const u64 i = small * numVertices + big;
-        if (u16* val = midpointCache.Get(i))
-            return *val;
+        const u64 i = _small * numVertices + big;
+        auto [it, inserted] = midpointCache.Insert(i, {});
+        if (it != midpointCache.end())
+            return it->second;
         const auto pNew =
             Math::Float3::FromVector(Math::Point3{vertices[index1].pos} * 0.5f +
                                      Math::Point3{vertices[index2].pos} * 0.5f);
         const auto ret = static_cast<u16>(vertices.Size());
-        vertices.Append({.pos = pNew, .normal = {}, .uv = {}});
-        midpointCache.Insert(i, ret);
+        vertices.Append({.pos = pNew, .uvX = 0.0f, .normal = {}, .uvY = 0.0f});
+        it->second = ret;
         return ret;
     };
 
@@ -283,7 +279,8 @@ CPUGeometry BuildGeosphere(int subdivisions)
         const float v = phi * Math::InvPi2;
         vertex.pos = normalized;
         vertex.normal = normalized;
-        vertex.uv = {u, v};
+        vertex.uvX = u;
+        vertex.uvY = v;
     }
 
     return {Move(vertices), Move(indices)};
@@ -313,9 +310,8 @@ CPUGeometry BuildGrid(float width, float depth, int xCells, int zCells)
         {
             const float z = zBegin + zStep * j;
             const float v = static_cast<float>(j) / static_cast<float>(zCells);
-            vertices.AppendInPlace(Math::Float3{.x = x, .y = 0.0f, .z = z},
-                                   Math::Float3{0.0f, 1.0f, 0.0f},
-                                   Math::Float2{u, v});
+            vertices.AppendInPlace(Math::Float3{.x = x, .y = 0.0f, .z = z}, u,
+                                   Math::Float3{0.0f, 1.0f, 0.0f}, v);
         }
     }
 

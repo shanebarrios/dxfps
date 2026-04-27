@@ -1,0 +1,54 @@
+#pragma once
+
+#include "Camera.h"
+#include "DynArray.h"
+#include "Graphics.h"
+#include "HashTable.h"
+#include "RenderCommon.h"
+#include "String.h"
+
+class Timer;
+
+class TestApp
+{
+  public:
+    void Init();
+
+    void Shutdown();
+
+    void Update(const Timer& gameTimer);
+
+    void Render();
+
+  private:
+    void InitPipelines();
+
+    void InitScene();
+
+    MaterialHandle UploadMaterialGPU(const Material& material);
+
+    Mesh* CreateMesh(Span<const Vertex> vertices, Span<const u16> indices);
+
+    void SetFrameConstants(bool mirrored = false);
+
+    void Draw(Span<const Renderable> objects);
+
+  private:
+    Array<Graphics::GPUBuffer*, Graphics::FramesInFlight>
+        mFrameConstantBuffers{};
+    usize mConstantBufferOffset = 0;
+
+    Graphics::GraphicsContext* mGraphicsContext = nullptr;
+    Graphics::Pipeline* mOpaquePipeline = nullptr;
+    Graphics::Texture* mDepthBuffer = nullptr;
+    Graphics::GPUBuffer* mMaterialBuffer = nullptr;
+    usize mNumMaterials = 0;
+
+    Camera mCamera{};
+    Math::Float4 mAmbientLight{0.2f, 0.2f, 0.2f, 1.0f};
+    DynArray<Renderable> mObjects{};
+    StaticArr<Light, MAX_LIGHTS> mLights{};
+
+    HashTable<StringID, Mesh*> mMeshes{};
+    HashTable<StringID, Graphics::Texture*> mTextures{};
+};

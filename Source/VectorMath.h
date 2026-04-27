@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Common.h"
-#include <immintrin.h>
 #include <DirectXMath.h>
+#include <immintrin.h>
 
 #if defined(_MSC_VER)
 #define VECTORCALL __vectorcall
@@ -10,8 +10,8 @@
 #define VECTORCALL
 #endif
 namespace Math
-
 {
+
 struct Rect
 {
     float x;
@@ -20,40 +20,62 @@ struct Rect
     float height;
 };
 
-template <typename T>
-struct Tuple2
+struct RectInt
+{
+    int x;
+    int y;
+    int width;
+    int height;
+};
+
+template <typename T> struct Tuple2
 {
     T x;
     T y;
+
+    bool operator==(const Tuple2<T>& other) const = default;
 };
 
-template <typename T>
-struct Tuple3
+template <typename T> struct Tuple3
 {
     T x;
     T y;
     T z;
+
+    bool operator==(const Tuple3<T>& other) const = default;
 };
 
 struct Vec4;
 
-template <>
-struct Tuple3<float>
+template <> struct Tuple3<float>
 {
     float x;
     float y;
     float z;
 
     static Tuple3<float> FromVector(const Vec4& v);
+    bool operator==(const Tuple3<float>& other) const = default;
 };
 
-template <typename T>
-struct Tuple4
+template <typename T> struct Tuple4
 {
     T x;
     T y;
     T z;
     T w;
+
+    bool operator==(const Tuple4& other) const = default;
+};
+
+template <> struct Tuple4<float>
+{
+    float x;
+    float y;
+    float z;
+    float w;
+
+    static Tuple4<float> FromVector(const Vec4& v);
+    bool operator==(const Tuple4& other) const = default;
 };
 
 using Float2 = Tuple2<float>;
@@ -243,6 +265,13 @@ inline Float3 Float3::FromVector(const Vec4& v)
     _mm_store_ps(buf, v.data);
 
     return {buf[0], buf[1], buf[2]};
+}
+
+inline Float4 Float4::FromVector(const Vec4& v)
+{
+    Float4 ret;
+    _mm_storeu_ps(reinterpret_cast<float*>(&ret), v.data);
+    return ret;
 }
 
 inline Vec4::Vec4(const Dir3& dir) : data{dir.data} {}

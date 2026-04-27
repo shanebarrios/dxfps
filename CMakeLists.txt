@@ -49,8 +49,8 @@ foreach(SHADER_SRC ${SHADER_SRCS})
     set(CSO_OUT_PS "${SHADER_BUILD_PATH}/${SHADER_NAME}_ps.cso")
     add_custom_command(
         OUTPUT ${CSO_OUT_VS} ${CSO_OUT_PS}
-        COMMAND dxc ${SHADER_SRC} /Od /Zi /T vs_6_6 /E "VS" /Fo ${CSO_OUT_VS} /Qembed_debug
-        COMMAND dxc ${SHADER_SRC} /Od /Zi /T ps_6_6 /E "PS" /Fo ${CSO_OUT_PS} /Qembed_debug
+        COMMAND dxc ${SHADER_SRC} /Od /Zi /T vs_6_6 /E "VS" /Fo ${CSO_OUT_VS} /Qembed_debug /I "${CMAKE_SOURCE_DIR}/Source"
+        COMMAND dxc ${SHADER_SRC} /Od /Zi /T ps_6_6 /E "PS" /Fo ${CSO_OUT_PS} /Qembed_debug /I "${CMAKE_SOURCE_DIR}/Source"
         DEPENDS ${SHADER_SRC}
     )
     list(APPEND CSO_FILES ${CSO_OUT_VS})

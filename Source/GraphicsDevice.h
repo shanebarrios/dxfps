@@ -31,25 +31,26 @@ class Device
 
     ID3D12Device* GetNativeDevice() { return mDevice; }
     UploadBuffer& GetUploadBuffer() { return mUploadBuffer; }
+    PassDescriptorHeap& GetPassDescriptorHeap() { return mPassDescriptorHeap; }
 
     void WaitIdle();
 
     void ResizeDrawWindow(int width, int height);
 
-    Texture& GetBackbuffer() { return mSwapchainBuffers[mSwapchainIndex]; }
+    Texture* GetBackbuffer() { return &mSwapchainBuffers[mSwapchainIndex]; }
 
     Pipeline* CreateGraphicsPipeline(const GraphicsPipelineDesc& desc);
-    Context* CreateGraphicsContext();
+    GraphicsContext* CreateGraphicsContext();
     Texture* CreateTexture(const TextureDesc& desc, const void* data);
     GPUBuffer* CreateBuffer(const BufferDesc& desc);
 
     // TODO
-    void DestroyPipeline(Pipeline* pipeline) {}
-    void DestroyContext(Context* context) {}
-    void DestroyTexture(Texture* texture) {}
-    void DestroyBuffer(GPUBuffer* buffer) {}
+    void DestroyPipeline(Pipeline* pipeline);
+    void DestroyContext(GraphicsContext* context);
+    void DestroyTexture(Texture* texture);
+    void DestroyBuffer(GPUBuffer* buffer);
 
-    void SubmitContext(Context& ctx);
+    void SubmitContext(GraphicsContext* ctx);
 
   private:
     void InitContext();
@@ -84,8 +85,8 @@ class Device
     StagingDescriptorHeap mRtvStagingHeap;
     StagingDescriptorHeap mDsvStagingHeap;
     StagingDescriptorHeap mSrvStagingHeap;
+    PassDescriptorHeap mPassDescriptorHeap;
 
-    Array<PassDescriptorHeap, FramesInFlight> mPassDescriptorHeaps;
     Array<u64, FramesInFlight> mFrameEndFences;
 
     usize mSwapchainIndex;

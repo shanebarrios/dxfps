@@ -8,14 +8,8 @@
 #include "String.h"
 #include "Win32Common.h"
 
-namespace DX12
+namespace Graphics
 {
-
-Texture::~Texture()
-{
-    resource->Release();
-    gGraphicsDevice.GetResourceHeap().FreeBindlessDescriptor(descriptorIndex);
-}
 
 struct DDS_PIXELFORMAT
 {
@@ -89,7 +83,10 @@ Texture* LoadTextureFromDDS(const char* name)
     std::memcpy(path + rootLen, name, nameLen);
     path[rootLen + nameLen] = '\0';
 
-    File file = gFileSystem.OpenFileRead(path);
+    ArenaScope arenaScope{gScratchAllocator};
+
+    BufferedInFile file{path, arenaScope.GetArena()};
+
     if (file.GetSize() < 128)
     {
         Platform::DebugPrintf("File is too small");
@@ -216,11 +213,12 @@ Texture* LoadTextureFromDDS(const char* name)
         .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
         .Flags = D3D12_RESOURCE_FLAG_NONE};
 
-    ArenaScope arenaScope{gScratchAllocator};
-
     auto* textureData = arenaScope.AllocateArr<u8>(dataSize);
     file.Read(textureData, dataSize);
 
-    return gGraphicsDevice.CreateTexture(resourceDesc, textureData);
+    const TextureDesc desc = {.resourceDesc = resourceDesc,
+                              .viewFlags = TextureView_Srv};
+
+    return gGraphicsDevice.CreateTexture(desc, textureData);
 } // namespace DX12
-} // namespace DX12
+} // namespace Graphics

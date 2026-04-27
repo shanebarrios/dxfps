@@ -1,12 +1,10 @@
 
-#include "DX12Renderer.h"
 #include "Events.h"
 #include "File.h"
 #include "Input.h"
 #include "Memory.h"
 #include "Platform.h"
-#include "Scene.h"
-#include "Span.h"
+#include "TestApp.h"
 #include "Timer.h"
 #include "Window.h"
 #include <stdio.h>
@@ -21,6 +19,8 @@ struct FrameStats
 FrameStats gFrameStats;
 bool32 gShouldQuit = false;
 
+static TestApp app;
+
 static void BigInit()
 {
     Platform::Init();
@@ -32,14 +32,12 @@ static void BigInit()
     gMainWindow.Init("Stuff", 1920, 1080);
     gMainWindow.SetCursorMode(CursorMode::Hidden);
     gEventSystem.Init();
-    gRenderSystem.Init();
-    gSceneManager.Init();
+    app.Init();
 }
 
 static void BigShutdown()
 {
-    gSceneManager.Shutdown();
-    gRenderSystem.Shutdown();
+    app.Shutdown();
     gEventSystem.Shutdown();
     gFileSystem.Shutdown();
     gMainWindow.Shutdown();
@@ -78,10 +76,9 @@ static void MainLoop()
         UpdateFrameStats(deltaTime);
 
         gEventSystem.HandleEvents();
+        app.Update(timer);
+        app.Render();
 
-        Scene& scene = gSceneManager.GetActiveScene();
-        scene.Update(timer);
-        gRenderSystem.Render(scene, timer);
         gSingleFrameAllocator.Reset();
     }
 }

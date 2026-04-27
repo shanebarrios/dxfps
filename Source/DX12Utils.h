@@ -1,10 +1,11 @@
 #pragma once
 
+#include "Common.h"
 #include "DX12Common.h"
 
 namespace DX12::Utils
 {
-constexpr D3D12_RESOURCE_DESC BufferResourceDesc(size_t size)
+constexpr D3D12_RESOURCE_DESC BufferResourceDesc(usize size)
 {
     D3D12_RESOURCE_DESC bufferDesc;
     bufferDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
