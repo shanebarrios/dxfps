@@ -35,6 +35,7 @@ if (MSVC)
 endif()
 
 target_sources(App PRIVATE ${SRC_FILES})
+target_include_directories(App PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
 
 set(SHADER_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Assets/Shaders")
 set(SHADER_BUILD_PATH "${CMAKE_CURRENT_BINARY_DIR}/Shaders")

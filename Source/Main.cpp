@@ -1,13 +1,13 @@
 
-#include "Events.h"
-#include "File.h"
-#include "Input.h"
-#include "Memory.h"
-#include "Platform.h"
-#include "TestApp.h"
-#include "Timer.h"
-#include "Window.h"
-#include <stdio.h>
+#include "Core/Events.h"
+#include "Core/Input.h"
+#include "Core/Memory.h"
+#include "Core/TestApp.h"
+#include "Core/Window.h"
+#include "Lib/File.h"
+#include "Lib/Timer.h"
+#include "Platform/Platform.h"
+#include <cstdio>
 
 struct FrameStats
 {

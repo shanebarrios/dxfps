@@ -1,0 +1,207 @@
+#pragma once
+
+#include "Core/Common.h"
+// TODO:
+#include <cstring>
+
+struct TrueType
+{
+    static constexpr bool Value = true;
+    using Type = TrueType;
+    constexpr operator bool() const { return true; }
+    constexpr bool operator()() const { return true; }
+};
+
+struct FalseType
+{
+    static constexpr bool Value = false;
+    using Type = FalseType;
+    constexpr operator bool() const { return false; }
+    constexpr bool operator()() const { return false; }
+};
+
+template <typename T> struct RemoveReference
+{
+    using Type = T;
+};
+
+template <typename T> struct RemoveReference<T&>
+{
+    using Type = T;
+};
+
+template <typename T> struct RemoveConst
+{
+    using Type = T;
+};
+
+template <typename T> struct RemoveConst<const T>
+{
+    using Type = T;
+};
+
+template <typename T> struct RemoveReference<T&&>
+{
+    using Type = T;
+};
+
+template <typename T> struct IsEmpty
+{
+    // TODO: this might be MSVC specific
+    static constexpr bool Value = __is_empty(T);
+};
+
+template <typename T, T t> struct IntegralConstant
+{
+    static constexpr T Value = t;
+    using Type = T;
+
+    constexpr operator Type() const { return Value; }
+};
+
+template <bool B, typename T1, typename T2> struct Conditional
+{
+    using Type = T1;
+};
+
+template <typename T1, typename T2> struct Conditional<false, T1, T2>
+{
+    using Type = T2;
+};
+
+template <bool B> using BoolConstant = IntegralConstant<bool, B>;
+
+template <typename T>
+struct IsTriviallyConstructible : BoolConstant<__is_trivially_constructible(T)>
+{
+};
+
+template <typename T>
+struct IsTriviallyCopyable : BoolConstant<__is_trivially_copyable(T)>
+{
+};
+
+template <typename T>
+struct IsTriviallyDestructible : BoolConstant<__is_trivially_destructible(T)>
+{
+};
+
+template <typename T> struct IsConst
+{
+    static constexpr bool Value = false;
+};
+
+template <typename T> struct IsConst<const T>
+{
+    static constexpr bool Value = true;
+};
+
+template <typename T> constexpr RemoveReference<T>::Type Move(T&& t)
+{
+    return static_cast<RemoveReference<T>::Type&&>(t);
+}
+
+template <typename T>
+constexpr T&& Forward(typename RemoveReference<T>::Type& t)
+{
+    return static_cast<T&&>(t);
+}
+
+template <typename T, typename U> struct Pair
+{
+    T first;
+    U second;
+};
+
+template <typename T> inline void CopyRange(T* dst, const T* src, usize count)
+{
+    if constexpr (IsTriviallyCopyable<T>::Value)
+    {
+        std::memcpy(dst, src, count * sizeof(T));
+    }
+    else
+    {
+        for (usize i = 0; i < count; i++)
+        {
+            ::new (dst + i) T(src[i]);
+        }
+    }
+}
+
+template <typename T> inline void MoveRange(T* dst, T* src, usize count)
+{
+    if constexpr (IsTriviallyCopyable<T>::Value)
+    {
+        std::memcpy(dst, src, count * sizeof(T));
+    }
+    else
+    {
+        for (usize i = 0; i < count; i++)
+        {
+            ::new (dst + i) T(Move(src[i]));
+            src[i].~T();
+        }
+    }
+}
+
+template <typename T, typename U> constexpr auto AlignUp(T val, U align)
+{
+    ASSERT((align & (align - 1)) == 0);
+    return (val + align - 1) & ~(align - 1);
+}
+
+struct NullOptT
+{
+};
+
+inline constexpr NullOptT NullOpt = NullOptT{};
+
+template <typename T> class Optional
+{
+  public:
+    constexpr Optional() : mHasValue{false} {}
+    constexpr Optional(NullOptT) : mHasValue{false} {}
+    constexpr ~Optional() {}
+
+    constexpr Optional(const T& t) : mHasValue{true} { new (&mStorage) T(t); }
+
+    template <typename... Args> constexpr void Emplace(Args&&... args)
+    {
+        Reset();
+        new (&mStorage) T(Forward<Args>(args)...);
+        mHasValue = true;
+    }
+
+    constexpr bool HasValue() const { return mHasValue; }
+
+    constexpr void Reset()
+    {
+        if (mHasValue)
+        {
+            Value().~T();
+        }
+    }
+
+    constexpr T& Value() { return *reinterpret_cast<T*>(mStorage); }
+
+    constexpr const T& Value() const
+    {
+        return *reinterpret_cast<const T*>(mStorage);
+    }
+
+    constexpr T* operator->() { return reinterpret_cast<T*>(mStorage); }
+    constexpr const T* operator->() const
+    {
+        return reintrerpret_cast<const T*>(mStorage);
+    }
+
+    constexpr T& operator*() { return Value(); }
+    constexpr const T& operator*() const { return Value(); }
+
+    constexpr operator bool() const { return mHasValue; }
+    constexpr bool operator!() const { return !mHasValue; }
+
+  private:
+    alignas(T) u8 mStorage[sizeof(T)];
+    bool mHasValue;
+};

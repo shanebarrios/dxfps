@@ -1,0 +1,39 @@
+#include "Platform/Win32/Win32Common.h"
+
+// TODO
+#include <cstdio>
+
+[[noreturn]] void FatalHR(HRESULT hr, const char* expr, const char* file,
+                          int line)
+{
+    char msg[256];
+    FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM, nullptr, hr,
+                   MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), msg, 255,
+                   nullptr);
+    char buf[1024];
+    snprintf(buf, sizeof(buf),
+             "HRESULT FAILURE\n"
+             "Expr     : %s\n"
+             "HR       : 0x%08X\n"
+             "Msg      : %s\n"
+             "Location : %s:%d\n",
+             expr, static_cast<unsigned int>(hr), msg, file, line);
+    MessageBoxA(nullptr, buf, "HRESULT FAILURE", MB_OK);
+    // OutputDebugStringA(buf);
+#ifdef _DEBUG
+    __debugbreak();
+#endif
+    ExitProcess(1);
+}
+
+[[noreturn]] void FatalExpr(const char* expr, const char* file, int line)
+{
+    char buf[1024];
+    snprintf(buf, sizeof(buf), "ASSERTION FAILURE: %s\n%s:%d\n", expr, file,
+             line);
+    MessageBoxA(nullptr, buf, "ASSERTION FAILURE", MB_OK);
+#ifdef _DEBUG
+    __debugbreak();
+#endif
+    ExitProcess(1);
+}
