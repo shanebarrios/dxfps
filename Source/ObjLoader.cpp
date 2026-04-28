@@ -3,6 +3,24 @@
 #include "File.h"
 #include "String.h"
 
+namespace Obj
+{
+static StringView sErrReason = {};
+
+using VertexCache = HashTable<Vertex, u16>;
+
+struct VertexAttribs
+{
+    DynArray<Math::Float3> vertices;
+    DynArray<Math::Float3> normals;
+    DynArray<Math::Float2> uvs;
+};
+
+struct MTLFile
+{
+    HashTable<StringID, MaterialID> materials;
+};
+
 template <typename T> static StringView ConsumeWord(StringView& str, T search)
 {
     const usize pos = str.Find(search);
@@ -32,76 +50,27 @@ static int ConsumeInt(StringView& str)
     return StrConv<int>(element);
 }
 
-bool32 ObjLoader::LoadFromFile(StringView name)
+static void AddFace(Model& model, VertexCache& vertexCache,
+                    const Array<Vertex, 3>& vertices)
 {
-    const ArenaScope scope{gScratchAllocator};
-    BufferedInFile file{name.Data(), scope.GetArena()};
-
-    if (!file)
+    for (const Vertex& v : vertices)
     {
-        mErrReason = "Failed to open file";
-        return false;
-    }
-
-    DynArray<char> lineBuf{};
-
-    while (file.GetLine(lineBuf))
-    {
-        StringView line{lineBuf.Data(), lineBuf.Size()};
-
-        const StringView type = ConsumeWord(line, ' ');
-
-        if (type == "#")
+        auto [it, inserted] =
+            vertexCache.TryEmplace(v, static_cast<u16>(model.vertices.Size()));
+        if (!inserted)
         {
-            continue;
+            model.indices.Append(it->second);
         }
-        else if (type == "v")
+        else
         {
-            const float x = ConsumeFloat(line);
-            const float y = ConsumeFloat(line);
-            const float z = ConsumeFloat(line);
-            const float w = ConsumeFloat(line);
-            if (w != 0.0f)
-            {
-                mVertices.Append({x / w, y / w, z / w});
-            }
-            else
-            {
-                mVertices.Append({x, y, z});
-            }
-        }
-        else if (type == "vt")
-        {
-            mUvs.Append({ConsumeFloat(line), ConsumeFloat(line)});
-        }
-
-        else if (type == "vn")
-        {
-            mNormals.Append(
-                {ConsumeFloat(line), ConsumeFloat(line), ConsumeFloat(line)});
-        }
-        else if (type == "f")
-        {
-            if (!HandleFace(line))
-                return false;
-        }
-        else if (type == "mtllib")
-        {
-            const StringView matFile = line;
-            // if (!LoadMTLFile(name, matFile))
-            //     return false;
+            model.indices.Append(static_cast<u16>(model.vertices.Size()));
+            model.vertices.Append(v);
         }
     }
-    mMaterials.Append(RenderMaterial{.specular = {1.0f, 0.0f, 0.0f},
-                                     .diffuse = {1.0f, 0.0f, 0.0f},
-                                     .ambient = {0.2f, 0.0f, 0.0f},
-                                     .shininess = 32,
-                                     .index = 0});
-
-    return true;
 }
 
-bool32 ObjLoader::HandleFace(StringView str)
+static bool32 HandleFace(Model& model, VertexCache& vertexCache, StringView str,
+                         VertexAttribs& attribs)
 {
     StaticArr<Vertex, 4> faceVertices;
     while (faceVertices.Size() < faceVertices.Capacity())
@@ -116,22 +85,23 @@ bool32 ObjLoader::HandleFace(StringView str)
 
         if (!vertInd)
         {
-            mErrReason = "Missing vertex index";
+            sErrReason = "Missing vertex index";
             return false;
         }
-        if (vertInd > static_cast<int>(mVertices.Size()) ||
-            texInd > static_cast<int>(mUvs.Size()) ||
-            normInd > static_cast<int>(mNormals.Size()))
+        if (vertInd > static_cast<int>(attribs.vertices.Size()) ||
+            texInd > static_cast<int>(attribs.uvs.Size()) ||
+            normInd > static_cast<int>(attribs.normals.Size()))
         {
-            mErrReason = "Invalid face index";
+            sErrReason = "Invalid face index";
             return false;
         }
 
-        const Math::Float2 uv = texInd ? mUvs[texInd - 1] : Math::Float2{};
+        const Math::Float2 uv =
+            texInd ? attribs.uvs[texInd - 1] : Math::Float2{};
 
-        const Vertex vertex{.pos = mVertices[vertInd - 1],
+        const Vertex vertex{.pos = attribs.vertices[vertInd - 1],
                             .uvX = uv.x,
-                            .normal = normInd ? mNormals[normInd - 1]
+                            .normal = normInd ? attribs.normals[normInd - 1]
                                               : Math::Float3{},
                             .uvY = uv.y};
 
@@ -140,49 +110,24 @@ bool32 ObjLoader::HandleFace(StringView str)
 
     if (faceVertices.Size() < 3 || !ConsumeWord(str, ' ').Empty())
     {
-        mErrReason = "Invalid index count (must be 3 <= n <= 4)";
+        sErrReason = "Invalid index count (must be 3 <= n <= 4)";
         return false;
     }
 
-    AddFace({faceVertices[0], faceVertices[1], faceVertices[2]});
+    AddFace(model, vertexCache,
+            {faceVertices[0], faceVertices[1], faceVertices[2]});
     if (faceVertices.Size() == 4)
     {
-        AddFace({faceVertices[0], faceVertices[2], faceVertices[3]});
+        AddFace(model, vertexCache,
+                {faceVertices[0], faceVertices[2], faceVertices[3]});
     }
 
     return true;
 }
 
-void ObjLoader::AddFace(const Array<Vertex, 3>& vertices)
+static Optional<MTLFile> LoadMTLFile(DynArray<MaterialConstants>& materials,
+                                     StringView objPath, StringView name)
 {
-    for (const Vertex& v : vertices)
-    {
-        auto [it, inserted] =
-            mVertexCache.TryEmplace(v, static_cast<u16>(mFinalVertices.Size()));
-        if (!inserted)
-        {
-            mIndices.Append(it->second);
-        }
-        else
-        {
-            mIndices.Append(static_cast<u16>(mFinalVertices.Size()));
-            mFinalVertices.Append(v);
-        }
-    }
-}
-
-bool32 ObjLoader::LoadMTLFile(StringView objPath, StringView name)
-{
-    const StringID nameID = ToStringID(name);
-    auto [it, inserted] = mMTLFiles.TryEmplace(nameID, MTLFile{});
-    mCurMTL = &it->second;
-
-    if (!inserted)
-    {
-        mCurMTL = &it->second;
-        return true;
-    }
-
     // TODO: Replace this with some directory helper class/functions later
     usize i;
     for (i = objPath.Size() - 1; i-- > 0;)
@@ -203,10 +148,15 @@ bool32 ObjLoader::LoadMTLFile(StringView objPath, StringView name)
     const ArenaScope scope{gScratchAllocator};
 
     BufferedInFile file{path, scope.GetArena()};
+    if (!file)
+    {
+        sErrReason = "Could not open MTL file";
+        return {};
+    }
 
     DynArray<char> lineBuf{};
-
-    Material* curMat = nullptr;
+    MaterialConstants* curMat = nullptr;
+    MTLFile mtlFile{};
 
     while (file.GetLine(lineBuf))
     {
@@ -216,9 +166,10 @@ bool32 ObjLoader::LoadMTLFile(StringView objPath, StringView name)
         if (type == "newmtl")
         {
             const StringView matName = line;
-            auto [materialIt, _] =
-                mCurMTL->materials.Insert(ToStringID(matName), Material{});
-            curMat = &materialIt->second;
+            const auto matID = static_cast<MaterialID>(materials.Size());
+            mtlFile.materials.Insert(ToStringID(matName), matID);
+            materials.Append({.dissolve = 1.0f});
+            curMat = &materials.Back();
         }
         else if (type == "Ka")
         {
@@ -239,6 +190,136 @@ bool32 ObjLoader::LoadMTLFile(StringView objPath, StringView name)
         {
             curMat->shininess = ConsumeFloat(line);
         }
+        else if (type == "d")
+        {
+            curMat->dissolve = ConsumeFloat(line);
+        }
     }
-    return true;
+
+    return mtlFile;
 }
+
+Optional<Model> Load(StringView path)
+{
+    const ArenaScope scope{gScratchAllocator};
+    BufferedInFile file{path.Data(), scope.GetArena()};
+    if (!file)
+    {
+        return {};
+    }
+
+    Model model{};
+    VertexCache vertexCache{};
+    VertexAttribs attribs{};
+
+    DynArray<char> lineBuf{};
+    HashTable<StringID, MTLFile> mtlFiles{};
+    MTLFile* curMtlFile = nullptr;
+    MaterialID curMat = 0;
+    u32 curSubmeshBegin = 0;
+
+    // Default material
+    model.materials.Append({});
+
+    while (file.GetLine(lineBuf))
+    {
+        StringView line{lineBuf.Data(), lineBuf.Size()};
+        const StringView type = ConsumeWord(line, ' ');
+
+        if (type == "#")
+        {
+            continue;
+        }
+        else if (type == "v")
+        {
+            const float x = ConsumeFloat(line);
+            const float y = ConsumeFloat(line);
+            const float z = ConsumeFloat(line);
+            const float w = ConsumeFloat(line);
+            if (w != 0.0f)
+            {
+                attribs.vertices.Append({x / w, y / w, z / w});
+            }
+            else
+            {
+                attribs.vertices.Append({x, y, z});
+            }
+        }
+        else if (type == "vt")
+        {
+            attribs.uvs.Append({ConsumeFloat(line), ConsumeFloat(line)});
+        }
+
+        else if (type == "vn")
+        {
+            attribs.normals.Append(
+                {ConsumeFloat(line), ConsumeFloat(line), ConsumeFloat(line)});
+        }
+        else if (type == "f")
+        {
+            if (!HandleFace(model, vertexCache, line, attribs))
+                return {};
+        }
+        else if (type == "mtllib")
+        {
+            const StringView matFile = line;
+            const StringID sid = ToStringID(matFile);
+
+            if (auto it = mtlFiles.Find(sid); it == mtlFiles.end())
+            {
+                const auto mtlFile =
+                    LoadMTLFile(model.materials, path, matFile);
+                if (!mtlFile)
+                    return {};
+                auto [insertIt, _] = mtlFiles.Insert(sid, Move(*mtlFile));
+                curMtlFile = &insertIt->second;
+            }
+            else
+            {
+                curMtlFile = &it->second;
+            }
+        }
+        else if (type == "usemtl")
+        {
+            const StringView matName = line;
+            const StringID sid = ToStringID(matName);
+
+            if (curMtlFile == nullptr)
+            {
+                sErrReason = "MTL file was never specified";
+                return {};
+            }
+
+            auto it = curMtlFile->materials.Find(sid);
+            if (it == curMtlFile->materials.end())
+            {
+                sErrReason = "Could not find material in MTL file";
+                return {};
+            }
+
+            if (curMat != 0)
+            {
+                model.submeshes.Append(
+                    {.indexBegin = curSubmeshBegin,
+                     .indexCount = static_cast<u32>(model.indices.Size() -
+                                                    curSubmeshBegin),
+                     .materialIndex = curMat});
+            }
+
+            curMat = it->second;
+        }
+    }
+
+    model.submeshes.Append(
+        {.indexBegin = curSubmeshBegin,
+         .indexCount = static_cast<u32>(model.indices.Size() - curSubmeshBegin),
+         .materialIndex = curMat});
+    return model;
+}
+
+StringView GetErrReason()
+{
+    return sErrReason;
+}
+
+} // namespace Obj

@@ -15,7 +15,7 @@ ConstantBuffer<FrameConstants> gFrameConstants : register(b1);
 
 SamplerState gSamplerPointWrap : register(s0);
 
-float3 PhongLightFactor(Material mat, float3 normal, float3 toEye, float3 toLight, float3 lightSpecular, float3 lightDiffuse)
+float3 PhongLightFactor(MaterialConstants mat, float3 normal, float3 toEye, float3 toLight, float3 lightSpecular, float3 lightDiffuse)
 {
     float3 diffuse = mat.diffuse * max(dot(toLight, normal), 0.0f) * lightDiffuse;
     float3 specular = mat.specular * pow(max(dot(reflect(-toLight, normal), toEye), 0.0f), mat.shininess) * lightSpecular;
@@ -23,7 +23,7 @@ float3 PhongLightFactor(Material mat, float3 normal, float3 toEye, float3 toLigh
     return diffuse + specular;
 }
 
-float3 Phong(Material mat, float3 pos, float3 normal, float3 toEye)
+float3 Phong(MaterialConstants mat, float3 pos, float3 normal, float3 toEye)
 {
     float3 color = mat.ambient * gFrameConstants.ambientLight.xyz;
 
@@ -65,13 +65,13 @@ VertexOut VS(uint vertexID : SV_VertexID)
 
 float4 PS(VertexOut vout) : SV_TARGET
 {
-    StructuredBuffer<Material> materials = ResourceDescriptorHeap[gFrameConstants.materialBufferIndex];
-    Material material = materials[gObjectConstants.materialIndex];
+    StructuredBuffer<MaterialConstants> materials = ResourceDescriptorHeap[gFrameConstants.materialBufferIndex];
+    MaterialConstants material = materials[gObjectConstants.materialIndex];
 
     float3 normal = normalize(vout.normal);
     float3 toEye = normalize(gFrameConstants.eyePos.xyz - vout.posWorld);
 
     float3 color = Phong(material, vout.posWorld, normal, toEye);
 
-    return float4(color, 1.0f); 
+    return float4(color, material.dissolve); 
 }

@@ -149,3 +149,59 @@ template <typename T, typename U> constexpr auto AlignUp(T val, U align)
     ASSERT((align & (align - 1)) == 0);
     return (val + align - 1) & ~(align - 1);
 }
+
+struct NullOptT
+{
+};
+
+inline constexpr NullOptT NullOpt = NullOptT{};
+
+template <typename T> class Optional
+{
+  public:
+    constexpr Optional() : mHasValue{false} {}
+    constexpr Optional(NullOptT) : mHasValue{false} {}
+    constexpr ~Optional() {}
+
+    constexpr Optional(const T& t) : mHasValue{true} { new (&mStorage) T(t); }
+
+    template <typename... Args> constexpr void Emplace(Args&&... args)
+    {
+        Reset();
+        new (&mStorage) T(Forward<Args>(args)...);
+        mHasValue = true;
+    }
+
+    constexpr bool HasValue() const { return mHasValue; }
+
+    constexpr void Reset()
+    {
+        if (mHasValue)
+        {
+            Value().~T();
+        }
+    }
+
+    constexpr T& Value() { return *reinterpret_cast<T*>(mStorage); }
+
+    constexpr const T& Value() const
+    {
+        return *reinterpret_cast<const T*>(mStorage);
+    }
+
+    constexpr T* operator->() { return reinterpret_cast<T*>(mStorage); }
+    constexpr const T* operator->() const
+    {
+        return reintrerpret_cast<const T*>(mStorage);
+    }
+
+    constexpr T& operator*() { return Value(); }
+    constexpr const T& operator*() const { return Value(); }
+
+    constexpr operator bool() const { return mHasValue; }
+    constexpr bool operator!() const { return !mHasValue; }
+
+  private:
+    alignas(T) u8 mStorage[sizeof(T)];
+    bool mHasValue;
+};

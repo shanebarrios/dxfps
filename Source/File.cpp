@@ -135,6 +135,10 @@ BufferedInFile& BufferedInFile::GetLine(DynArray<char>& line)
         }
 
         const char c = mBuf[mBufPos++];
+
+        if (c == '\r')
+            continue;
+
         if (c == '\n')
             return *this;
         line.Append(c);

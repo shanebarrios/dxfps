@@ -69,12 +69,16 @@ struct FrameConstants
     uint materialBufferIndex;
 };
 
-struct Material
+struct MaterialConstants
 {
     float3 specular;
     float3 diffuse;
     float3 ambient;
     float shininess;
+    float dissolve;
+
+    uint specularIndex;
+    uint diffuseIndex;
 };
 
 struct Vertex

@@ -37,8 +37,8 @@ void TestApp::Init()
         .viewFlags = TextureView_Dsv};
     mDepthBuffer = gGraphicsDevice.CreateTexture(desc, nullptr);
 
-    const BufferDesc materialDesc{.size = sizeof(Material) * 256,
-                                  .stride = sizeof(Material),
+    const BufferDesc materialDesc{.size = sizeof(MaterialConstants) * 256,
+                                  .stride = sizeof(MaterialConstants),
                                   .viewFlags = BufferView_Srv,
                                   .access = BufferAccess::Upload};
 
@@ -75,13 +75,15 @@ void TestApp::Shutdown()
 }
 void TestApp::InitScene()
 {
-    ObjLoader loader{};
-    loader.LoadFromFile(ASSET_ROOT "/Models/Gamepad/Gamepad.obj");
+    Optional<Obj::Model> model =
+        Obj::Load(ASSET_ROOT "/Models/Gamepad/Gamepad.obj");
 
-    mMeshes["gamepad"_sid] = CreateMesh(
-        loader.GetVertices(), loader.GetIndices(), loader.GetSubmeshes());
+    ASSERT(model);
 
-    UploadMaterialsGPU(loader.GetMaterials());
+    mMeshes["gamepad"_sid] =
+        CreateMesh(model->vertices, model->indices, Move(model->submeshes));
+
+    UploadMaterialsGPU(model->materials);
 
     gGraphicsDevice.GetUploadBuffer().Flush();
 
@@ -93,8 +95,8 @@ void TestApp::InitScene()
     const auto dir = Math::Normalized({0.0f, -0.8f, 0.1f});
 
     mLights.Append(Light{.type = LightType::Directional,
-                         .specular = {1.0f, 0.0f, 0.0f},
-                         .diffuse = {0.0f, 1.0f, 0.0f},
+                         .specular = {1.0f, 1.0f, 1.0f},
+                         .diffuse = {1.0f, 1.0f, 1.0f},
                          .direction = Math::Float3::FromVector(dir)});
 }
 
@@ -189,7 +191,7 @@ void TestApp::Render()
 
 void TestApp::SetFrameConstants(bool mirrored)
 {
-    (int)mirrored;
+    (void)mirrored;
     const auto view = mCamera.GetWorldToView();
     const auto invView = Math::RTInverse(view);
     const auto proj = mCamera.GetViewToProj();
@@ -242,7 +244,7 @@ void TestApp::Draw(Span<const Renderable> objects)
                 .transform = object.transform,
                 .vertexBufferIndex =
                     object.mesh->vertexBuffer->srvDescriptor.index,
-                .materialIndex = static_cast<u32>(submesh.material->index)};
+                .materialIndex = static_cast<u32>(submesh.materialIndex)};
 
             mGraphicsContext->SetPushConstants(0, &objConstants,
                                                sizeof(objConstants), 0);
@@ -270,7 +272,7 @@ void TestApp::InitPipelines()
                         .code = psData.mem,
                         .codeSize = psData.size},
         .rasterizerDesc = {.FillMode = D3D12_FILL_MODE_SOLID,
-                           .CullMode = D3D12_CULL_MODE_NONE,
+                           .CullMode = D3D12_CULL_MODE_BACK,
                            .FrontCounterClockwise = FALSE,
                            .DepthBias = 0,
                            .DepthBiasClamp = 0.0f,
@@ -317,15 +319,15 @@ void TestApp::InitPipelines()
     mOpaquePipeline = gGraphicsDevice.CreateGraphicsPipeline(desc);
 }
 
-void TestApp::UploadMaterialsGPU(Span<const RenderMaterial> materials)
+void TestApp::UploadMaterialsGPU(Span<const MaterialConstants> materials)
 {
     ASSERT(materials.Size() < 256);
     std::memcpy(mMaterialBuffer->mapped, materials.Data(),
-                materials.Size() * sizeof(Material));
+                materials.Size() * sizeof(MaterialConstants));
 }
 
 Mesh* TestApp::CreateMesh(Span<const Vertex> vertices, Span<const u16> indices,
-                          DynArray<Submesh> submeshes)
+                          DynArray<Submesh>&& submeshes)
 {
     const usize vertexSize = vertices.Size() * sizeof(Vertex);
     const usize indexSize = indices.Size() * sizeof(u16);
@@ -335,8 +337,6 @@ Mesh* TestApp::CreateMesh(Span<const Vertex> vertices, Span<const u16> indices,
                                       .stride = sizeof(Vertex),
                                       .viewFlags = BufferView_Srv,
                                       .access = BufferAccess::GPULocal});
-    vertexBuffer->resource->SetName(L"VB");
-
     GPUBuffer* indexBuffer =
         gGraphicsDevice.CreateBuffer({.size = indexSize,
                                       .stride = sizeof(u16),

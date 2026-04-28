@@ -3,25 +3,15 @@
 #include "Common.h"
 #include "DynArray.h"
 #include "Graphics.h"
-#include "Math.h"
 #include "ShaderShared.h"
 
 using MaterialIndex = usize;
-
-struct RenderMaterial
-{
-    Math::Float3 specular;
-    Math::Float3 diffuse;
-    Math::Float3 ambient;
-    float shininess;
-    MaterialIndex index;
-};
 
 struct Submesh
 {
     u32 indexBegin;
     u32 indexCount;
-    RenderMaterial* material;
+    MaterialIndex materialIndex;
 };
 
 struct Mesh

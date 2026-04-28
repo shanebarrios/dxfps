@@ -1,11 +1,10 @@
 #pragma once
 
 #include "Common.h"
-#include "Utility.h"
 #include "Memory.h"
+#include "Utility.h"
 
-template <typename T>
-class DynArray
+template <typename T> class DynArray
 {
   public:
     DynArray();
@@ -37,8 +36,12 @@ class DynArray
 
     void Fill(const T& val);
 
-    template <typename... Args>
-    void AppendInPlace(Args&&... args);
+    T& Front() { return mData[0]; }
+    const T& Front() const { return mData[0]; }
+    T& Back() { return mData[mSize - 1]; }
+    const T& Back() const { return mData[mSize - 1]; }
+
+    template <typename... Args> void AppendInPlace(Args&&... args);
 
     T& operator[](usize i);
     const T& operator[](usize i) const;
@@ -66,8 +69,7 @@ DynArray<T>::DynArray() : mData{nullptr}, mCapacity{0}, mSize{0}
 {
 }
 
-template <typename T>
-DynArray<T>::DynArray(usize size)
+template <typename T> DynArray<T>::DynArray(usize size)
 {
     mData = static_cast<T*>(::operator new(size * sizeof(T)));
     if constexpr (!IsTriviallyConstructible<T>::Value)
@@ -79,8 +81,7 @@ DynArray<T>::DynArray(usize size)
     mSize = size;
 }
 
-template <typename T>
-DynArray<T>::DynArray(usize size, const T& val)
+template <typename T> DynArray<T>::DynArray(usize size, const T& val)
 {
     mData = static_cast<T*>(::operator new(size * sizeof(T)));
     for (usize i = 0; i < size; i++)
@@ -106,8 +107,7 @@ DynArray<T>::DynArray(DynArray&& other)
     other.mSize = 0;
 }
 
-template <typename T>
-DynArray<T>::~DynArray<T>()
+template <typename T> DynArray<T>::~DynArray<T>()
 {
     DestroyAndFreeElements();
 }
@@ -131,8 +131,7 @@ DynArray<T>& DynArray<T>::operator=(const DynArray<T>& other)
     return *this;
 }
 
-template <typename T>
-DynArray<T>& DynArray<T>::operator=(DynArray<T>&& other)
+template <typename T> DynArray<T>& DynArray<T>::operator=(DynArray<T>&& other)
 {
     if (&other == this)
         return *this;
@@ -148,15 +147,13 @@ DynArray<T>& DynArray<T>::operator=(DynArray<T>&& other)
     return *this;
 }
 
-template <typename T>
-void DynArray<T>::Clear()
+template <typename T> void DynArray<T>::Clear()
 {
     DestroyElements();
     mSize = 0;
 }
 
-template <typename T>
-void DynArray<T>::Reserve(usize newCapacity)
+template <typename T> void DynArray<T>::Reserve(usize newCapacity)
 {
     if (newCapacity <= mCapacity)
         return;
@@ -167,8 +164,7 @@ void DynArray<T>::Reserve(usize newCapacity)
     mCapacity = newCapacity;
 }
 
-template <typename T>
-void DynArray<T>::Resize(usize newSize)
+template <typename T> void DynArray<T>::Resize(usize newSize)
 {
     ASSERT(newSize > 0);
     // Handles reduction in size
@@ -186,15 +182,13 @@ void DynArray<T>::Resize(usize newSize)
     mSize = newSize;
 }
 
-template <typename T>
-void DynArray<T>::Append(const T& val)
+template <typename T> void DynArray<T>::Append(const T& val)
 {
     GrowIfNeeded();
     mData[mSize++] = val;
 }
 
-template <typename T>
-void DynArray<T>::Append(T&& val)
+template <typename T> void DynArray<T>::Append(T&& val)
 {
     GrowIfNeeded();
     mData[mSize++] = Move(val);
@@ -209,8 +203,7 @@ void DynArray<T>::AppendInPlace(Args&&... args)
     mSize++;
 }
 
-template <typename T>
-void DynArray<T>::Fill(const T& val)
+template <typename T> void DynArray<T>::Fill(const T& val)
 {
     for (usize i = 0; i < mSize; i++)
     {
@@ -218,22 +211,19 @@ void DynArray<T>::Fill(const T& val)
     }
 }
 
-template <typename T>
-T& DynArray<T>::operator[](usize i)
+template <typename T> T& DynArray<T>::operator[](usize i)
 {
     ASSERT(i < mSize);
     return mData[i];
 }
 
-template <typename T>
-const T& DynArray<T>::operator[](usize i) const
+template <typename T> const T& DynArray<T>::operator[](usize i) const
 {
     ASSERT(i < mSize);
     return mData[i];
 }
 
-template <typename T>
-void DynArray<T>::Grow(usize newCapacity)
+template <typename T> void DynArray<T>::Grow(usize newCapacity)
 {
     ASSERT(newCapacity > mCapacity);
     T* newData = static_cast<T*>(::operator new(newCapacity * sizeof(T)));
@@ -243,8 +233,7 @@ void DynArray<T>::Grow(usize newCapacity)
     mData = newData;
 }
 
-template <typename T>
-void DynArray<T>::GrowIfNeeded()
+template <typename T> void DynArray<T>::GrowIfNeeded()
 {
     if (mCapacity == 0)
         Grow(8);
@@ -253,8 +242,7 @@ void DynArray<T>::GrowIfNeeded()
         Grow(mCapacity * 2);
 }
 
-template <typename T>
-void DynArray<T>::DestroyElements()
+template <typename T> void DynArray<T>::DestroyElements()
 {
     // Conditional might not be necessary, compiler might optimize away ~T()
     if constexpr (!IsTriviallyDestructible<T>::Value)
@@ -262,8 +250,7 @@ void DynArray<T>::DestroyElements()
             mData[i].~T();
 }
 
-template <typename T>
-void DynArray<T>::DestroyAndFreeElements()
+template <typename T> void DynArray<T>::DestroyAndFreeElements()
 {
     DestroyElements();
     ::operator delete(mData);

@@ -7,6 +7,11 @@
 #include "RenderCommon.h"
 #include "String.h"
 
+namespace Obj
+{
+struct Model;
+}
+
 class Timer;
 
 class TestApp
@@ -25,10 +30,10 @@ class TestApp
 
     void InitScene();
 
-    void UploadMaterialsGPU(Span<const RenderMaterial> materials);
+    void UploadMaterialsGPU(Span<const MaterialConstants> materials);
 
     Mesh* CreateMesh(Span<const Vertex> vertices, Span<const u16> indices,
-                     DynArray<Submesh> submeshes);
+                     DynArray<Submesh>&& submeshes);
 
     void SetFrameConstants(bool mirrored = false);
 
