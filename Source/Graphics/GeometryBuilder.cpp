@@ -222,15 +222,16 @@ CPUGeometry BuildGeosphere(int subdivisions)
         const u16 big = Math::Max(index1, index2);
         largest = Math::Max(big, largest);
         const u64 i = _small * numVertices + big;
-        auto [it, inserted] = midpointCache.Insert(i, {});
-        if (it != midpointCache.end())
+        if (auto it = midpointCache.Find(i); it != midpointCache.end())
+        {
             return it->second;
+        }
         const auto pNew =
             Math::Float3::FromVector(Math::Point3{vertices[index1].pos} * 0.5f +
                                      Math::Point3{vertices[index2].pos} * 0.5f);
         const auto ret = static_cast<u16>(vertices.Size());
         vertices.Append({.pos = pNew, .uvX = 0.0f, .normal = {}, .uvY = 0.0f});
-        it->second = ret;
+        midpointCache.Insert(i, ret);
         return ret;
     };
 

@@ -1,10 +1,15 @@
 #pragma once
 
-#include "Lib/Array.h"
 #include "Graphics/DescriptorHeap.h"
 #include "Graphics/Graphics.h"
 #include "Graphics/UploadBuffer.h"
+#include "Lib/Array.h"
 #include <dxgi1_6.h>
+
+namespace D3D12MA
+{
+class Allocator;
+}
 
 namespace Graphics
 {
@@ -52,6 +57,8 @@ class Device
 
     void SubmitContext(GraphicsContext* ctx);
 
+    ID3D12RootSignature* GetDefaultRootSignature() { return mRootSignature; }
+
   private:
     void InitContext();
     void InitQueues();
@@ -70,6 +77,7 @@ class Device
 #endif
     IDXGIFactory7* mDxgiFactory;
     ID3D12Device* mDevice;
+    IDXGIAdapter4* mAdapter;
     IDXGISwapChain4* mSwapChain;
 
   public:
@@ -78,6 +86,8 @@ class Device
 
   private:
     Queue mGraphicsQueue;
+
+    D3D12MA::Allocator* mAllocator;
 
     UploadBuffer mUploadBuffer;
     Array<Texture, SwapchainLength> mSwapchainBuffers;

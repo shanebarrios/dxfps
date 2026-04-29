@@ -10,11 +10,32 @@ namespace Obj
 {
 using MaterialID = u32;
 
+struct Material
+{
+    StringID name;
+    Math::Float3 ambient;
+    Math::Float3 diffuse;
+    Math::Float3 specular;
+    float shininess;
+    float dissolve;
+    StringID ambientMap;
+    StringID diffuseMap;
+    StringID specularMap;
+    StringID shininessMap;
+};
+
+struct Submesh
+{
+    u32 indexBegin;
+    u32 indexCount;
+    MaterialID materialIndex;
+};
+
 struct Model
 {
     DynArray<Vertex> vertices;
     DynArray<u16> indices;
-    DynArray<MaterialConstants> materials;
+    DynArray<Material> materials;
     DynArray<Submesh> submeshes;
 };
 

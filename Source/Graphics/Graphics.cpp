@@ -21,6 +21,8 @@ void GraphicsContext::Reset()
     ID3D12DescriptorHeap* heaps[] = {
         gGraphicsDevice.GetPassDescriptorHeap().GetNativeHeap()};
     cmdList->SetDescriptorHeaps(1, heaps);
+    cmdList->SetGraphicsRootSignature(
+        gGraphicsDevice.GetDefaultRootSignature());
 }
 
 void GraphicsContext::InsertBarrier(GPUResource* resource,
@@ -91,7 +93,6 @@ void GraphicsContext::SetRenderTargets(Span<Texture* const> targets,
 
 void GraphicsContext::SetPipeline(const Pipeline* pipeline)
 {
-    cmdList->SetGraphicsRootSignature(pipeline->rootSignature);
     cmdList->SetPipelineState(pipeline->pipeline);
 }
 

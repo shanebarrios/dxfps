@@ -1,12 +1,17 @@
 #pragma once
 
-#include "Lib/Array.h"
 #include "Core/Common.h"
 #include "Core/Memory.h"
 #include "Graphics/DX12Common.h"
+#include "Lib/Array.h"
 #include "Lib/Math.h"
 #include "Lib/Span.h"
 #include "Lib/StaticArr.h"
+
+namespace D3D12MA
+{
+class Allocation;
+}
 
 namespace Graphics
 {
@@ -105,6 +110,7 @@ struct GPUResource
     D3D12_GPU_VIRTUAL_ADDRESS gpuAddress;
     D3D12_RESOURCE_STATES state;
 
+    D3D12MA::Allocation* allocation;
     ID3D12Resource* resource;
     usize resourceOffset;
     usize resourceSize;

@@ -125,7 +125,7 @@ static bool32 HandleFace(Model& model, VertexCache& vertexCache, StringView str,
     return true;
 }
 
-static Optional<MTLFile> LoadMTLFile(DynArray<MaterialConstants>& materials,
+static Optional<MTLFile> LoadMTLFile(DynArray<Material>& materials,
                                      StringView objPath, StringView name)
 {
     // TODO: Replace this with some directory helper class/functions later
@@ -155,7 +155,7 @@ static Optional<MTLFile> LoadMTLFile(DynArray<MaterialConstants>& materials,
     }
 
     DynArray<char> lineBuf{};
-    MaterialConstants* curMat = nullptr;
+    Material* curMat = nullptr;
     MTLFile mtlFile{};
 
     while (file.GetLine(lineBuf))
@@ -167,8 +167,9 @@ static Optional<MTLFile> LoadMTLFile(DynArray<MaterialConstants>& materials,
         {
             const StringView matName = line;
             const auto matID = static_cast<MaterialID>(materials.Size());
-            mtlFile.materials.Insert(ToStringID(matName), matID);
-            materials.Append({.dissolve = 1.0f});
+            const StringID matNameHashed = ToStringID(matName);
+            mtlFile.materials.Insert(matNameHashed, matID);
+            materials.Append({.name = matNameHashed, .dissolve = 1.0f});
             curMat = &materials.Back();
         }
         else if (type == "Ka")
@@ -193,6 +194,22 @@ static Optional<MTLFile> LoadMTLFile(DynArray<MaterialConstants>& materials,
         else if (type == "d")
         {
             curMat->dissolve = ConsumeFloat(line);
+        }
+        else if (type == "map_Ka")
+        {
+            curMat->ambientMap = ToStringID(line);
+        }
+        else if (type == "map_Kd")
+        {
+            curMat->diffuseMap = ToStringID(line);
+        }
+        else if (type == "map_Ks")
+        {
+            curMat->specularMap = ToStringID(line);
+        }
+        else if (type == "map_Ns")
+        {
+            curMat->shininessMap = ToStringID(line);
         }
     }
 

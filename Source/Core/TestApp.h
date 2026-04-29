@@ -30,14 +30,22 @@ class TestApp
 
     void InitScene();
 
-    void UploadMaterialsGPU(Span<const MaterialConstants> materials);
+    void Submit(Mesh* mesh,
+                const Math::Mat4& transform = Math::Mat4::Identity());
 
-    Mesh* CreateMesh(Span<const Vertex> vertices, Span<const u16> indices,
-                     DynArray<Submesh>&& submeshes);
+    void DrawRenderables(Span<const Renderable> renderables);
+
+    Mesh* CreateMesh(const Obj::Model& model);
+    MeshBuffers UploadMeshData(Span<const Vertex> vertices,
+                               Span<const u16> indices);
 
     void SetFrameConstants(bool mirrored = false);
 
-    void Draw(Span<const Renderable> objects);
+    void Draw();
+
+    void UploadMaterials();
+
+    Material& CreateMaterial(StringID name);
 
   private:
     Array<Graphics::GPUBuffer*, Graphics::FramesInFlight>
@@ -45,16 +53,24 @@ class TestApp
     usize mConstantBufferOffset = 0;
 
     Graphics::GraphicsContext* mGraphicsContext = nullptr;
+
     Graphics::Pipeline* mOpaquePipeline = nullptr;
+    Graphics::Pipeline* mMarkStencilPipeline = nullptr;
+    Graphics::Pipeline* mTransparentPipeline = nullptr;
+
     Graphics::Texture* mDepthBuffer = nullptr;
+
     Graphics::GPUBuffer* mMaterialBuffer = nullptr;
-    usize mNumMaterials = 0;
+
+    StaticArr<Material, 256> mMaterials{};
 
     Camera mCamera{};
     Math::Float4 mAmbientLight{0.2f, 0.2f, 0.2f, 1.0f};
-    DynArray<Renderable> mObjects{};
-    StaticArr<Light, MAX_LIGHTS> mLights{};
 
+    StaticArr<Light, MAX_LIGHTS> mLights{};
     HashTable<StringID, Mesh*> mMeshes{};
     HashTable<StringID, Graphics::Texture*> mTextures{};
+    HashTable<StringID, MaterialIndex> mMaterialMap{};
+
+    DrawQueue mDrawQueue{};
 };

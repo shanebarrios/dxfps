@@ -9,6 +9,8 @@
 
 using namespace Graphics;
 
+static constexpr usize MaxMaterials = 256;
+
 void TestApp::Init()
 {
     gGraphicsDevice.Init();
@@ -37,8 +39,8 @@ void TestApp::Init()
         .viewFlags = TextureView_Dsv};
     mDepthBuffer = gGraphicsDevice.CreateTexture(desc, nullptr);
 
-    const BufferDesc materialDesc{.size = sizeof(MaterialConstants) * 256,
-                                  .stride = sizeof(MaterialConstants),
+    const BufferDesc materialDesc{.size = sizeof(ShaderMaterial) * MaxMaterials,
+                                  .stride = sizeof(ShaderMaterial),
                                   .viewFlags = BufferView_Srv,
                                   .access = BufferAccess::Upload};
 
@@ -52,6 +54,8 @@ void TestApp::Shutdown()
 {
     gGraphicsDevice.WaitIdle();
     gGraphicsDevice.DestroyPipeline(mOpaquePipeline);
+    gGraphicsDevice.DestroyPipeline(mMarkStencilPipeline);
+    gGraphicsDevice.DestroyPipeline(mTransparentPipeline);
 
     for (GPUBuffer* buf : mFrameConstantBuffers)
     {
@@ -68,6 +72,8 @@ void TestApp::Shutdown()
     }
     for (auto [_, mesh] : mMeshes)
     {
+        gGraphicsDevice.DestroyBuffer(mesh->buffers.vertex);
+        gGraphicsDevice.DestroyBuffer(mesh->buffers.index);
         delete mesh;
     }
 
@@ -79,18 +85,79 @@ void TestApp::InitScene()
         Obj::Load(ASSET_ROOT "/Models/Gamepad/Gamepad.obj");
 
     ASSERT(model);
+    mMeshes["gamepad"_sid] = CreateMesh(*model);
 
-    mMeshes["gamepad"_sid] =
-        CreateMesh(model->vertices, model->indices, Move(model->submeshes));
+    Graphics::Texture* tex1 = LoadTextureFromDDS("checkboard.dds");
+    Graphics::Texture* tex2 = LoadTextureFromDDS("bricks.dds");
+    Graphics::Texture* tex3 = LoadTextureFromDDS("ice.dds");
+    mTextures["checkerboard"_sid] = tex1;
+    mTextures["bricks"_sid] = tex2;
+    mTextures["ice"_sid] = tex3;
 
-    UploadMaterialsGPU(model->materials);
+    Material& floorMat = CreateMaterial("floor"_sid);
+    floorMat.ambientMap = tex1;
+    floorMat.diffuseMap = tex1;
+    floorMat.specularMap = tex1;
 
+    Material& wallMat = CreateMaterial("wall"_sid);
+    wallMat.ambientMap = tex2;
+    wallMat.diffuseMap = tex2;
+    wallMat.specularMap = tex2;
+
+    Material& mirrorMat = CreateMaterial("mirror"_sid);
+    mirrorMat.ambientMap = tex3;
+    mirrorMat.diffuseMap = tex3;
+    mirrorMat.specularMap = tex3;
+    mirrorMat.dissolve = 0.3f;
+    mirrorMat.passType = PassType::Transparent;
+
+    static constexpr Array<Vertex, 20> vertices = {
+        // Floor: Observe we tile texture coordinates.
+        Vertex{{-3.5f, 0.0f, -10.0f}, 0.0f, {0.0f, 1.0f, 0.0f}, 4.0f}, // 0
+        Vertex{{-3.5f, 0.0f, 0.0f}, 0.0f, {0.0f, 1.0f, 0.0f}, 0.0f},
+        Vertex{{7.5f, 0.0f, 0.0f}, 4.0f, {0.0f, 1.0f, 0.0f}, 0.0f},
+        Vertex{{7.5f, 0.0f, -10.0f}, 4.0f, {0.0f, 1.0f, 0.0f}, 4.0f},
+
+        // Wall: Observe we tile texture coordinates, and that we
+        // leave a gap in the middle for the mirror.
+        Vertex{{-3.5f, 0.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 2.0f}, // 4
+        Vertex{{-3.5f, 4.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
+        Vertex{{-2.5f, 4.0f, 0.0f}, 0.5f, {0.0f, 0.0f, -1.0f}, 0.0f},
+        Vertex{{-2.5f, 0.0f, 0.0f}, 0.5f, {0.0f, 0.0f, -1.0f}, 2.0f},
+
+        Vertex{{2.5f, 0.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 2.0f}, // 8
+        Vertex{{2.5f, 4.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
+        Vertex{{7.5f, 4.0f, 0.0f}, 2.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
+        Vertex{{7.5f, 0.0f, 0.0f}, 2.0f, {0.0f, 0.0f, -1.0f}, 2.0f},
+
+        Vertex{{-3.5f, 4.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 1.0f}, // 12
+        Vertex{{-3.5f, 6.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
+        Vertex{{7.5f, 6.0f, 0.0f}, 6.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
+        Vertex{{7.5f, 4.0f, 0.0f}, 6.0f, {0.0f, 0.0f, -1.0f}, 1.0f},
+
+        // Mirror
+        Vertex{{-2.5f, 0.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 1.0f}, // 16
+        Vertex{{-2.5f, 4.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
+        Vertex{{2.5f, 4.0f, 0.0f}, 1.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
+        Vertex{{2.5f, 0.0f, 0.0f}, 1.0f, {0.0f, 0.0f, -1.0f}, 1.0f}};
+
+    static constexpr Array<u16, 30> indices = {// Floor
+                                               0, 1, 2, 0, 2, 3,
+                                               // Walls
+                                               4, 5, 6, 4, 6, 7, 8, 9, 10, 8,
+                                               10, 11, 12, 13, 14, 12, 14, 15,
+                                               // Mirror
+                                               16, 17, 18, 16, 18, 19};
+
+    Mesh* roomMesh = new Mesh{};
+    roomMesh->buffers = UploadMeshData(vertices, indices);
+    roomMesh->submeshes.Append({0, 6, mMaterialMap["floor"_sid]});
+    roomMesh->submeshes.Append({6, 18, mMaterialMap["wall"_sid]});
+    roomMesh->submeshes.Append({24, 6, mMaterialMap["mirror"_sid]});
+    mMeshes["room"_sid] = roomMesh;
+
+    UploadMaterials();
     gGraphicsDevice.GetUploadBuffer().Flush();
-
-    mObjects.Append(Renderable{
-        .transform = Math::Mat4::Identity(),
-        .mesh = mMeshes["gamepad"_sid],
-    });
 
     const auto dir = Math::Normalized({0.0f, -0.8f, 0.1f});
 
@@ -171,22 +238,100 @@ void TestApp::Render()
     mGraphicsContext->SetScissorRects({&scissors, 1});
 
     mGraphicsContext->ClearRenderTarget(
-        backbuffer, RGBA32F{.r = 0.2f, .g = 0.2f, .b = 0.2f, .a = 1.0f});
+        backbuffer, RGBA32F{.r = 0.05f, .g = 0.05f, .b = 0.05f, .a = 1.0f});
     mGraphicsContext->ClearDepthStencil(mDepthBuffer, 1.0f, 0);
 
     mGraphicsContext->SetRenderTargets({&backbuffer, 1}, mDepthBuffer);
-    mGraphicsContext->SetPipeline(mOpaquePipeline);
     mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
     SetFrameConstants();
 
-    Draw(mObjects);
+    Submit(mMeshes["room"_sid]);
+    Submit(mMeshes["gamepad"_sid], Math::Mat4::Translate(0.0f, 1.0f, -4.0f));
+
+    mGraphicsContext->SetPipeline(mOpaquePipeline);
+    DrawRenderables(mDrawQueue.opaqueObjects);
+    mGraphicsContext->SetPipeline(mTransparentPipeline);
+    DrawRenderables(mDrawQueue.transparentObjects);
 
     mGraphicsContext->InsertBarrier(gGraphicsDevice.GetBackbuffer(),
                                     D3D12_RESOURCE_STATE_PRESENT);
     gGraphicsDevice.SubmitContext(mGraphicsContext);
     gGraphicsDevice.EndFrame();
     gGraphicsDevice.Present();
+
+    mDrawQueue.opaqueObjects.Clear();
+    mDrawQueue.transparentObjects.Clear();
+}
+
+void TestApp::UploadMaterials()
+{
+    ShaderMaterial* mappedMaterials =
+        reinterpret_cast<ShaderMaterial*>(mMaterialBuffer->mapped);
+    for (usize i = 0; i < mMaterials.Size(); i++)
+    {
+        Material& mat = mMaterials[i];
+        if (mat.dirty)
+        {
+            ShaderMaterial& shaderMat = mappedMaterials[i];
+            shaderMat.ambient = mat.ambient;
+            shaderMat.specular = mat.specular;
+            shaderMat.diffuse = mat.diffuse;
+            shaderMat.shininess = mat.shininess;
+            shaderMat.dissolve = mat.dissolve;
+            shaderMat.ambientMap = mat.ambientMap
+                                       ? mat.ambientMap->srvDescriptor.index
+                                       : INVALID_TEX_INDEX;
+            shaderMat.specularMap = mat.specularMap
+                                        ? mat.specularMap->srvDescriptor.index
+                                        : INVALID_TEX_INDEX;
+            shaderMat.diffuseMap = mat.diffuseMap
+                                       ? mat.diffuseMap->srvDescriptor.index
+                                       : INVALID_TEX_INDEX;
+            shaderMat.shininessMap = mat.shininessMap
+                                         ? mat.shininessMap->srvDescriptor.index
+                                         : INVALID_TEX_INDEX;
+            shaderMat.uvScale = {1.0f, 1.0f};
+            mat.dirty = false;
+        }
+    }
+}
+
+void TestApp::Submit(Mesh* mesh, const Math::Mat4& transform)
+{
+    for (Submesh& submesh : mesh->submeshes)
+    {
+        Material& mat = mMaterials[submesh.material];
+        const Renderable renderable{.vertexBuffer = mesh->buffers.vertex,
+                                    .indexBuffer = mesh->buffers.index,
+                                    .material = submesh.material,
+                                    .transform = transform,
+                                    .indexBegin = submesh.indexBegin,
+                                    .indexCount = submesh.indexCount};
+        if (mat.passType == PassType::Opaque)
+        {
+            mDrawQueue.opaqueObjects.Append(renderable);
+        }
+        else if (mat.passType == PassType::Transparent)
+        {
+            mDrawQueue.transparentObjects.Append(renderable);
+        }
+    }
+}
+
+void TestApp::DrawRenderables(Span<const Renderable> renderables)
+{
+    for (const Renderable& renderable : renderables)
+    {
+        mGraphicsContext->SetIndexBuffer(renderable.indexBuffer);
+        const ObjectPushConstants objConstants{
+            .transform = renderable.transform,
+            .vertexBufferIndex = renderable.vertexBuffer->srvDescriptor.index,
+            .materialIndex = static_cast<u32>(renderable.material)};
+        mGraphicsContext->SetPushConstants(0, &objConstants,
+                                           sizeof(objConstants), 0);
+        mGraphicsContext->DrawIndexedInstanced(renderable.indexCount, 1,
+                                               renderable.indexBegin, 0, 0);
+    }
 }
 
 void TestApp::SetFrameConstants(bool mirrored)
@@ -232,28 +377,6 @@ void TestApp::SetFrameConstants(bool mirrored)
     mConstantBufferOffset += AlignUp<usize>(sizeof(constants), 256);
 }
 
-void TestApp::Draw(Span<const Renderable> objects)
-{
-    for (usize i = 0; i < objects.Size(); i++)
-    {
-        const Renderable& object = objects[i];
-        mGraphicsContext->SetIndexBuffer(object.mesh->indexBuffer);
-        for (const Submesh& submesh : object.mesh->submeshes)
-        {
-            const ObjectPushConstants objConstants = {
-                .transform = object.transform,
-                .vertexBufferIndex =
-                    object.mesh->vertexBuffer->srvDescriptor.index,
-                .materialIndex = static_cast<u32>(submesh.materialIndex)};
-
-            mGraphicsContext->SetPushConstants(0, &objConstants,
-                                               sizeof(objConstants), 0);
-            mGraphicsContext->DrawIndexedInstanced(submesh.indexCount, 1,
-                                                   submesh.indexBegin, 0, 0);
-        }
-    }
-}
-
 void TestApp::InitPipelines()
 {
     const ArenaScope scope{gScratchAllocator};
@@ -272,7 +395,7 @@ void TestApp::InitPipelines()
                         .code = psData.mem,
                         .codeSize = psData.size},
         .rasterizerDesc = {.FillMode = D3D12_FILL_MODE_SOLID,
-                           .CullMode = D3D12_CULL_MODE_BACK,
+                           .CullMode = D3D12_CULL_MODE_NONE,
                            .FrontCounterClockwise = FALSE,
                            .DepthBias = 0,
                            .DepthBiasClamp = 0.0f,
@@ -317,17 +440,82 @@ void TestApp::InitPipelines()
         .topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE};
 
     mOpaquePipeline = gGraphicsDevice.CreateGraphicsPipeline(desc);
+
+    GraphicsPipelineDesc transparentDesc = desc;
+    transparentDesc.blendDesc.RenderTarget[0] = {
+        .BlendEnable = TRUE,
+        .LogicOpEnable = FALSE,
+        .SrcBlend = D3D12_BLEND_SRC_ALPHA,
+        .DestBlend = D3D12_BLEND_INV_SRC_ALPHA,
+        .BlendOp = D3D12_BLEND_OP_ADD,
+        .SrcBlendAlpha = D3D12_BLEND_ONE,
+        .DestBlendAlpha = D3D12_BLEND_INV_SRC_ALPHA,
+        .BlendOpAlpha = D3D12_BLEND_OP_ADD,
+        .LogicOp = D3D12_LOGIC_OP_NOOP,
+        .RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL};
+
+    mTransparentPipeline =
+        gGraphicsDevice.CreateGraphicsPipeline(transparentDesc);
+
+    GraphicsPipelineDesc markStencilDesc = desc;
+    markStencilDesc.blendDesc.RenderTarget[0].RenderTargetWriteMask = 0;
+    markStencilDesc.depthStencilDesc.DepthWriteMask =
+        D3D12_DEPTH_WRITE_MASK_ZERO;
+    markStencilDesc.depthStencilDesc.StencilEnable = TRUE;
+    markStencilDesc.depthStencilDesc.FrontFace = {
+        .StencilFailOp = D3D12_STENCIL_OP_KEEP,
+        .StencilDepthFailOp = D3D12_STENCIL_OP_KEEP,
+        .StencilPassOp = D3D12_STENCIL_OP_REPLACE,
+        .StencilFunc = D3D12_COMPARISON_FUNC_ALWAYS};
+    markStencilDesc.depthStencilDesc.BackFace =
+        markStencilDesc.depthStencilDesc.BackFace;
+
+    mMarkStencilPipeline =
+        gGraphicsDevice.CreateGraphicsPipeline(markStencilDesc);
 }
 
-void TestApp::UploadMaterialsGPU(Span<const MaterialConstants> materials)
+Mesh* TestApp::CreateMesh(const Obj::Model& model)
 {
-    ASSERT(materials.Size() < 256);
-    std::memcpy(mMaterialBuffer->mapped, materials.Data(),
-                materials.Size() * sizeof(MaterialConstants));
+    const usize materialAdd = mMaterials.Size();
+    for (const Obj::Material& objMat : model.materials)
+    {
+        Material& mat = CreateMaterial(objMat.name);
+        mat.ambient = objMat.ambient;
+        mat.diffuse = objMat.diffuse;
+        mat.specular = objMat.specular;
+        mat.shininess = objMat.shininess;
+        mat.dissolve = objMat.dissolve;
+        mat.ambientMap = nullptr;
+        mat.specularMap = nullptr;
+        mat.diffuseMap = nullptr;
+        mat.shininessMap = nullptr;
+    }
+
+    DynArray<Submesh> submeshes(model.submeshes.Size());
+    for (usize i = 0; i < submeshes.Size(); i++)
+    {
+        submeshes[i].indexBegin = model.submeshes[i].indexBegin;
+        submeshes[i].indexCount = model.submeshes[i].indexCount;
+        submeshes[i].material = model.submeshes[i].materialIndex + materialAdd;
+    }
+
+    return new Mesh{.buffers = UploadMeshData(model.vertices, model.indices),
+                    .submeshes = Move(submeshes)};
 }
 
-Mesh* TestApp::CreateMesh(Span<const Vertex> vertices, Span<const u16> indices,
-                          DynArray<Submesh>&& submeshes)
+Material& TestApp::CreateMaterial(StringID name)
+{
+    if (auto it = mMaterialMap.Find(name); it != mMaterialMap.end())
+        return mMaterials[it->second];
+    mMaterialMap.Insert(name, mMaterials.Size());
+    mMaterials.Append({});
+    Material& mat = mMaterials.Back();
+    mat.InitDefault();
+    return mat;
+}
+
+MeshBuffers TestApp::UploadMeshData(Span<const Vertex> vertices,
+                                    Span<const u16> indices)
 {
     const usize vertexSize = vertices.Size() * sizeof(Vertex);
     const usize indexSize = indices.Size() * sizeof(u16);
@@ -354,7 +542,5 @@ Mesh* TestApp::CreateMesh(Span<const Vertex> vertices, Span<const u16> indices,
                                   ctx.bufferOffset + vertexSize, indexSize);
     gGraphicsDevice.GetUploadBuffer().ResourceUploadSubmit(ctx);
 
-    return new Mesh{.vertexBuffer = vertexBuffer,
-                    .indexBuffer = indexBuffer,
-                    .submeshes = Move(submeshes)};
+    return {vertexBuffer, indexBuffer};
 }

@@ -26,6 +26,7 @@ enum LightType
 #endif
 
 #define MAX_LIGHTS 16
+#define INVALID_TEX_INDEX 0xFFFFFFFF
 
 struct ObjectPushConstants
 {
@@ -69,7 +70,7 @@ struct FrameConstants
     uint materialBufferIndex;
 };
 
-struct MaterialConstants
+struct ShaderMaterial
 {
     float3 specular;
     float3 diffuse;
@@ -77,8 +78,26 @@ struct MaterialConstants
     float shininess;
     float dissolve;
 
-    uint specularIndex;
-    uint diffuseIndex;
+    uint ambientMap;
+    uint specularMap;
+    uint diffuseMap;
+    uint shininessMap;
+
+    float2 uvScale;
+
+    void Init()
+    {
+        specular = float3(1.0f, 1.0f, 1.0f);
+        diffuse = float3(1.0f, 1.0f, 1.0f);
+        ambient = float3(1.0f, 1.0f, 1.0f);
+        shininess = 32;
+        dissolve = 1.0f;
+        ambientMap = INVALID_TEX_INDEX;
+        specularMap = INVALID_TEX_INDEX;
+        diffuseMap = INVALID_TEX_INDEX;
+        shininessMap = INVALID_TEX_INDEX;
+        uvScale = float2(1.0f, 1.0f);
+    }
 };
 
 struct Vertex

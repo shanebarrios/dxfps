@@ -3,6 +3,7 @@
 #include "Core/Window.h"
 #include "Graphics/DX12Utils.h"
 #include "Graphics/RenderCommon.h"
+#include "Lib/D3D12MemAlloc.h"
 #include "Platform/Win32/Win32Common.h"
 #include <cwchar>
 
@@ -68,10 +69,43 @@ void Device::InitContext()
 #endif
 
     HR_CHECK(CreateDXGIFactory2(debugFlags, IID_PPV_ARGS(&mDxgiFactory)));
-    HR_CHECK(D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_12_0,
-                               IID_PPV_ARGS(&mDevice)));
 
+    IDXGIAdapter1* adapter1 = nullptr;
+    IDXGIAdapter4* adapter4 = nullptr;
+    usize maxVideoMemory = 0;
+
+    for (UINT i = 0;
+         mDxgiFactory->EnumAdapters1(i, &adapter1) != DXGI_ERROR_NOT_FOUND; i++)
+    {
+        DXGI_ADAPTER_DESC1 desc;
+        adapter1->GetDesc1(&desc);
+
+        if (!(desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) &&
+            SUCCEEDED(D3D12CreateDevice(adapter1, D3D_FEATURE_LEVEL_12_0,
+                                        IID_PPV_ARGS(&mDevice))) &&
+            desc.DedicatedVideoMemory > maxVideoMemory)
+        {
+            maxVideoMemory = desc.DedicatedVideoMemory;
+            if (adapter4)
+            {
+                adapter4->Release();
+            }
+            HR_CHECK(adapter1->QueryInterface(IID_PPV_ARGS(&adapter4)));
+        }
+        adapter1->Release();
+    }
+
+    mAdapter = adapter4;
     mDevice->SetName(L"MainDevice");
+
+    const D3D12MA::ALLOCATOR_DESC allocDesc{
+        .Flags = D3D12MA_RECOMMENDED_ALLOCATOR_FLAGS,
+        .pDevice = mDevice,
+        .PreferredBlockSize = 0,
+        .pAllocationCallbacks = nullptr,
+        .pAdapter = adapter4};
+
+    HR_CHECK(D3D12MA::CreateAllocator(&allocDesc, &mAllocator));
 }
 
 void Device::InitQueues()
@@ -281,12 +315,10 @@ void Device::Shutdown()
         tex = {};
     }
 
-    mGraphicsQueue.fence->Release();
-    mGraphicsQueue.queue->Release();
-
     mSwapChain->Release();
 
-    mDxgiFactory->Release();
+    mGraphicsQueue.fence->Release();
+    mGraphicsQueue.queue->Release();
 
 #ifdef _DEBUG
     mDebugController->Release();
@@ -299,7 +331,9 @@ void Device::Shutdown()
     }
 #endif
 
+    mAllocator->Release();
     mDevice->Release();
+    mDxgiFactory->Release();
 }
 
 void Device::FlushGraphicsQueue()
@@ -412,9 +446,6 @@ static DXGI_FORMAT DepthToSrvFormat(DXGI_FORMAT format)
 
 Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
 {
-    const D3D12_HEAP_PROPERTIES heapProps =
-        DX12::Utils::HeapProperties(D3D12_HEAP_TYPE_DEFAULT);
-
     D3D12_CLEAR_VALUE clearValue;
     D3D12_RESOURCE_STATES initState = D3D12_RESOURCE_STATE_COMMON;
     const D3D12_CLEAR_VALUE* pClearValue = nullptr;
@@ -428,10 +459,19 @@ Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
         initState = D3D12_RESOURCE_STATE_DEPTH_WRITE;
     }
 
+    const D3D12MA::ALLOCATION_DESC allocDesc{
+        .Flags = D3D12MA::ALLOCATION_FLAG_NONE,
+        .HeapType = D3D12_HEAP_TYPE_DEFAULT,
+        .ExtraHeapFlags = D3D12_HEAP_FLAG_NONE,
+        .CustomPool = nullptr,
+        .pPrivateData = nullptr};
+
     ID3D12Resource* resource;
-    HR_CHECK(mDevice->CreateCommittedResource(
-        &heapProps, D3D12_HEAP_FLAG_NONE, &desc.resourceDesc, initState,
-        pClearValue, IID_PPV_ARGS(&resource)));
+    D3D12MA::Allocation* alloc;
+
+    HR_CHECK(mAllocator->CreateResource(&allocDesc, &desc.resourceDesc,
+                                        initState, pClearValue, &alloc,
+                                        IID_PPV_ARGS(&resource)));
 
     const usize numResources =
         desc.resourceDesc.DepthOrArraySize * desc.resourceDesc.MipLevels;
@@ -490,6 +530,7 @@ Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
     tex->desc = desc.resourceDesc;
     tex->gpuAddress = 0;
     tex->resource = resource;
+    tex->allocation = alloc;
     tex->resourceOffset = 0;
     tex->resourceSize = tex->resourceSize =
         totalBytes; // TODO: Is this accurate?
@@ -538,7 +579,6 @@ GPUBuffer* Device::CreateBuffer(const BufferDesc& desc)
     case BufferAccess::Upload: heapType = D3D12_HEAP_TYPE_UPLOAD; break;
     default: break;
     }
-    const D3D12_HEAP_PROPERTIES props = DX12::Utils::HeapProperties(heapType);
     const D3D12_RESOURCE_DESC resourceDesc =
         DX12::Utils::BufferResourceDesc(desc.size);
 
@@ -549,9 +589,16 @@ GPUBuffer* Device::CreateBuffer(const BufferDesc& desc)
     buf->resourceOffset = 0;
     buf->resourceSize = desc.size;
 
-    HR_CHECK(mDevice->CreateCommittedResource(
-        &props, D3D12_HEAP_FLAG_NONE, &resourceDesc,
-        D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&buf->resource)));
+    const D3D12MA::ALLOCATION_DESC allocDesc{
+        .Flags = D3D12MA::ALLOCATION_FLAG_NONE,
+        .HeapType = heapType,
+        .ExtraHeapFlags = D3D12_HEAP_FLAG_NONE,
+        .CustomPool = nullptr,
+        .pPrivateData = nullptr};
+
+    HR_CHECK(mAllocator->CreateResource(
+        &allocDesc, &resourceDesc, D3D12_RESOURCE_STATE_COMMON, nullptr,
+        &buf->allocation, IID_PPV_ARGS(&buf->resource)));
 
     buf->gpuAddress = buf->resource->GetGPUVirtualAddress();
     buf->stride = desc.stride;
@@ -625,6 +672,7 @@ void Device::DestroyTexture(Texture* texture)
         mPassDescriptorHeap.FreeReservedDescriptor(texture->srvDescriptor);
     }
     texture->resource->Release();
+    texture->allocation->Release();
     delete texture;
 }
 
@@ -643,6 +691,7 @@ void Device::DestroyBuffer(GPUBuffer* buffer)
         buffer->resource->Unmap(0, nullptr);
     }
     buffer->resource->Release();
+    buffer->allocation->Release();
     delete buffer;
 }
 
