@@ -1,6 +1,6 @@
 #include "ObjLoader.h"
 
-#include "Lib/File.h"
+#include "Core/File.h"
 #include "Lib/String.h"
 
 namespace Obj
@@ -11,9 +11,9 @@ using VertexCache = HashTable<Vertex, u16>;
 
 struct VertexAttribs
 {
-    DynArray<Math::Float3> vertices;
-    DynArray<Math::Float3> normals;
-    DynArray<Math::Float2> uvs;
+    DynArray<Float3> vertices;
+    DynArray<Float3> normals;
+    DynArray<Float2> uvs;
 };
 
 struct MTLFile
@@ -96,13 +96,12 @@ static bool32 HandleFace(Model& model, VertexCache& vertexCache, StringView str,
             return false;
         }
 
-        const Math::Float2 uv =
-            texInd ? attribs.uvs[texInd - 1] : Math::Float2{};
+        const Float2 uv = texInd ? attribs.uvs[texInd - 1] : Float2{};
 
         const Vertex vertex{.pos = attribs.vertices[vertInd - 1],
                             .uvX = uv.x,
                             .normal = normInd ? attribs.normals[normInd - 1]
-                                              : Math::Float3{},
+                                              : Float3{},
                             .uvY = uv.y};
 
         faceVertices.Append(vertex);
@@ -145,20 +144,18 @@ static Optional<MTLFile> LoadMTLFile(DynArray<Material>& materials,
     std::memcpy(path + i + 1, name.Data(), name.Size());
     path[pathSize] = '\0';
 
-    const ArenaScope scope{gScratchAllocator};
-
-    BufferedInFile file{path, scope.GetArena()};
+    File* file = gFileSystem.OpenFileRead(path);
     if (!file)
     {
         sErrReason = "Could not open MTL file";
         return {};
     }
 
-    DynArray<char> lineBuf{};
+    String lineBuf{};
     Material* curMat = nullptr;
     MTLFile mtlFile{};
 
-    while (file.GetLine(lineBuf))
+    while (file->GetLine(lineBuf))
     {
         StringView line{lineBuf.Data(), lineBuf.Size()};
 
@@ -213,13 +210,13 @@ static Optional<MTLFile> LoadMTLFile(DynArray<Material>& materials,
         }
     }
 
+    delete file;
     return mtlFile;
 }
 
 Optional<Model> Load(StringView path)
 {
-    const ArenaScope scope{gScratchAllocator};
-    BufferedInFile file{path.Data(), scope.GetArena()};
+    File* file = gFileSystem.OpenFileRead(path);
     if (!file)
     {
         return {};
@@ -229,7 +226,7 @@ Optional<Model> Load(StringView path)
     VertexCache vertexCache{};
     VertexAttribs attribs{};
 
-    DynArray<char> lineBuf{};
+    String lineBuf{};
     HashTable<StringID, MTLFile> mtlFiles{};
     MTLFile* curMtlFile = nullptr;
     MaterialID curMat = 0;
@@ -238,7 +235,7 @@ Optional<Model> Load(StringView path)
     // Default material
     model.materials.Append({});
 
-    while (file.GetLine(lineBuf))
+    while (file->GetLine(lineBuf))
     {
         StringView line{lineBuf.Data(), lineBuf.Size()};
         const StringView type = ConsumeWord(line, ' ');
@@ -275,7 +272,10 @@ Optional<Model> Load(StringView path)
         else if (type == "f")
         {
             if (!HandleFace(model, vertexCache, line, attribs))
+            {
+                delete file;
                 return {};
+            }
         }
         else if (type == "mtllib")
         {
@@ -287,7 +287,10 @@ Optional<Model> Load(StringView path)
                 const auto mtlFile =
                     LoadMTLFile(model.materials, path, matFile);
                 if (!mtlFile)
+                {
+                    delete file;
                     return {};
+                }
                 auto [insertIt, _] = mtlFiles.Insert(sid, Move(*mtlFile));
                 curMtlFile = &insertIt->second;
             }
@@ -304,6 +307,7 @@ Optional<Model> Load(StringView path)
             if (curMtlFile == nullptr)
             {
                 sErrReason = "MTL file was never specified";
+                delete file;
                 return {};
             }
 
@@ -311,6 +315,7 @@ Optional<Model> Load(StringView path)
             if (it == curMtlFile->materials.end())
             {
                 sErrReason = "Could not find material in MTL file";
+                delete file;
                 return {};
             }
 
@@ -331,6 +336,7 @@ Optional<Model> Load(StringView path)
         {.indexBegin = curSubmeshBegin,
          .indexCount = static_cast<u32>(model.indices.Size() - curSubmeshBegin),
          .materialIndex = curMat});
+    delete file;
     return model;
 }
 

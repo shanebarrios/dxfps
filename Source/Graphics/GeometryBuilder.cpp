@@ -103,10 +103,10 @@ CPUGeometry BuildCylinder(float r1, float r2, float h, int stacks, int slices)
             const float theta =
                 (static_cast<float>(sliceIndex) / static_cast<float>(slices)) *
                 Math::Pi2;
-            const Math::Float3 pos = {.x = ringRadius * Math::Cos(theta),
-                                      .y = ringHeight,
-                                      .z = ringRadius * Math::Sin(theta)};
-            const Math::Float3 normal = {
+            const Float3 pos = {.x = ringRadius * Math::Cos(theta),
+                                .y = ringHeight,
+                                .z = ringRadius * Math::Sin(theta)};
+            const Float3 normal = {
                 .x = Math::Cos(theta), .y = 0.0f, .z = Math::Sin(theta)};
             vertices.AppendInPlace(pos, 0.0f, normal, 0.0f);
         }
@@ -132,30 +132,30 @@ CPUGeometry BuildCylinder(float r1, float r2, float h, int stacks, int slices)
     auto buildBase = [slices, &vertices, &indices, r1, r2, h]<bool bottom>() {
         float y;
         float radius;
-        Math::Float3 normal;
+        Float3 normal;
         if constexpr (bottom)
         {
             y = -h / 2.0f;
             radius = r1;
-            normal = Math::Float3{0.0f, -1.0f, 0.0f};
+            normal = Float3{0.0f, -1.0f, 0.0f};
         }
         else
         {
             y = h / 2.0f;
             radius = r2;
-            normal = Math::Float3{0.0f, 1.0f, 0.0f};
+            normal = Float3{0.0f, 1.0f, 0.0f};
         }
         const u16 middleVertexIndex = static_cast<u16>(vertices.Size());
-        vertices.AppendInPlace(Math::Float3{.x = 0.0f, .y = y, .z = 0.0f}, 0.0f,
+        vertices.AppendInPlace(Float3{.x = 0.0f, .y = y, .z = 0.0f}, 0.0f,
                                normal, 0.0f);
         for (int sliceIndex = 0; sliceIndex <= slices; sliceIndex++)
         {
             const float theta =
                 (static_cast<float>(sliceIndex) / static_cast<float>(slices)) *
                 Math::Pi2;
-            const Math::Float3 pos = {.x = radius * Math::Cos(theta),
-                                      .y = y,
-                                      .z = radius * Math::Sin(theta)};
+            const Float3 pos = {.x = radius * Math::Cos(theta),
+                                .y = y,
+                                .z = radius * Math::Sin(theta)};
             vertices.AppendInPlace(pos, 0.0f, normal, 0.0f);
         }
 
@@ -189,20 +189,18 @@ CPUGeometry BuildGeosphere(int subdivisions)
     constexpr float x1 = 0.525731f;
     constexpr float x2 = 0.850651f;
 
-    static constexpr Math::Float3 staticPositions[] = {
-        Math::Float3{-x1, 0.0f, x2},  Math::Float3{x1, 0.0f, x2},
-        Math::Float3{-x1, 0.0f, -x2}, Math::Float3{x1, 0.0f, -x2},
-        Math::Float3{0.0f, x2, x1},   Math::Float3{0.0f, x2, -x1},
-        Math::Float3{0.0f, -x2, x1},  Math::Float3{0.0f, -x2, -x1},
-        Math::Float3{x2, x1, 0.0f},   Math::Float3{-x2, x1, 0.0f},
-        Math::Float3{x2, -x1, 0.0f},  Math::Float3{-x2, -x1, 0.0f}};
+    static constexpr Float3 staticPositions[] = {
+        Float3{-x1, 0.0f, x2}, Float3{x1, 0.0f, x2},   Float3{-x1, 0.0f, -x2},
+        Float3{x1, 0.0f, -x2}, Float3{0.0f, x2, x1},   Float3{0.0f, x2, -x1},
+        Float3{0.0f, -x2, x1}, Float3{0.0f, -x2, -x1}, Float3{x2, x1, 0.0f},
+        Float3{-x2, x1, 0.0f}, Float3{x2, -x1, 0.0f},  Float3{-x2, -x1, 0.0f}};
 
     static constexpr u16 staticIndices[] = {
         1, 4,  0, 4, 9, 0,  4, 5, 9,  8, 5, 4,  1,  8,  4, 1, 10, 8,  10, 3,
         8, 8,  3, 5, 3, 2,  5, 3, 7,  2, 3, 10, 7,  10, 6, 7, 6,  11, 7,  6,
         0, 11, 6, 1, 0, 10, 1, 6, 11, 0, 9, 2,  11, 9,  5, 2, 9,  11, 2,  7};
 
-    DynArray<Vertex> vertices(sizeof(staticPositions) / sizeof(Math::Float3));
+    DynArray<Vertex> vertices(sizeof(staticPositions) / sizeof(Float3));
     DynArray<u16> indices(sizeof(staticIndices) / sizeof(u16));
 
     std::memcpy(indices.Data(), staticIndices, sizeof(staticIndices));
@@ -226,9 +224,8 @@ CPUGeometry BuildGeosphere(int subdivisions)
         {
             return it->second;
         }
-        const auto pNew =
-            Math::Float3::FromVector(Math::Point3{vertices[index1].pos} * 0.5f +
-                                     Math::Point3{vertices[index2].pos} * 0.5f);
+        const auto pNew = Math::Point3{vertices[index1].pos} * 0.5f +
+                          Math::Point3{vertices[index2].pos} * 0.5f;
         const auto ret = static_cast<u16>(vertices.Size());
         vertices.Append({.pos = pNew, .uvX = 0.0f, .normal = {}, .uvY = 0.0f});
         midpointCache.Insert(i, ret);
@@ -272,8 +269,7 @@ CPUGeometry BuildGeosphere(int subdivisions)
 
     for (Vertex& vertex : vertices)
     {
-        const auto normalized =
-            Math::Float3::FromVector(Math::Normalized(Math::Dir3{vertex.pos}));
+        const Float3 normalized = Math::Normalized(Math::Dir3{vertex.pos});
         const float theta = Math::ATan2(normalized.z, normalized.x);
         const float phi = Math::ACos(normalized.y);
         const float u = (theta + Math::Pi) * Math::InvPi2;
@@ -311,8 +307,8 @@ CPUGeometry BuildGrid(float width, float depth, int xCells, int zCells)
         {
             const float z = zBegin + zStep * j;
             const float v = static_cast<float>(j) / static_cast<float>(zCells);
-            vertices.AppendInPlace(Math::Float3{.x = x, .y = 0.0f, .z = z}, u,
-                                   Math::Float3{0.0f, 1.0f, 0.0f}, v);
+            vertices.AppendInPlace(Float3{.x = x, .y = 0.0f, .z = z}, u,
+                                   Float3{0.0f, 1.0f, 0.0f}, v);
         }
     }
 

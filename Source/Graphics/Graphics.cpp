@@ -56,11 +56,11 @@ void GraphicsContext::SetViewports(Span<const Viewport> viewports)
                             nativeViewports.Data());
 }
 
-void GraphicsContext::SetScissorRects(Span<const Math::RectInt> rects)
+void GraphicsContext::SetScissorRects(Span<const RectInt> rects)
 {
     StaticArr<tagRECT, 16> nativeRects;
     ASSERT(rects.Size() <= nativeRects.Capacity());
-    for (const Math::RectInt& rect : rects)
+    for (const RectInt& rect : rects)
     {
         nativeRects.Append({.left = rect.x,
                             .top = rect.y,

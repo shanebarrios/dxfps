@@ -5,10 +5,37 @@
 namespace Platform
 {
 
+struct FileHandle
+{
+    void* ptr;
+    bool32 IsValid() const;
+    operator bool() const { return IsValid(); }
+    bool operator!() const { return !IsValid(); }
+};
+
+struct Time
+{
+    int year;
+    int month;
+    int dow;
+    int day;
+    int hour;
+    int minute;
+    int second;
+    int milliseconds;
+};
+
 struct Info
 {
     usize pageSize;
     float highResTimerPeriod;
+};
+
+enum FileMode
+{
+    FileMode_None = (1 << 0),
+    FileMode_Read = (1 << 1),
+    FileMode_Write = (1 << 2)
 };
 
 inline Info gInfo;
@@ -22,9 +49,9 @@ void PumpEvents();
 [[noreturn]] void FatalExpr(const char* expr, const char* file,
                             const char* line);
 
-int DebugPrintf(const char* fmt, ...);
+int Printf(const char* fmt, ...);
 
-int VDebugPrintf(const char* fmt, va_list args);
+int VPrintf(const char* fmt, va_list args);
 
 void* ReservePages(void* addr, size_t numBytes);
 
@@ -36,6 +63,19 @@ bool FreePages(void* addr, size_t numBytes);
 
 u64 ReadHighResTimer();
 
+Time GetTime();
+
 void GrabCursor(bool32 grabbed);
+
+int ReadFile(FileHandle handle, void* out, usize numBytes);
+
+int WriteFile(FileHandle handle, const void* data, usize numBytes);
+
+usize GetFileSize(FileHandle handle);
+
+FileHandle OpenFile(const char* path, int mode);
+void CloseFile(FileHandle handle);
+
+usize GetExePath(char* out, usize bufSize);
 
 } // namespace Platform

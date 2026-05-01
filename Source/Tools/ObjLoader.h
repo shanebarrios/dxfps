@@ -13,9 +13,9 @@ using MaterialID = u32;
 struct Material
 {
     StringID name;
-    Math::Float3 ambient;
-    Math::Float3 diffuse;
-    Math::Float3 specular;
+    Float3 ambient;
+    Float3 diffuse;
+    Float3 specular;
     float shininess;
     float dissolve;
     StringID ambientMap;

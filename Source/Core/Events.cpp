@@ -1,6 +1,6 @@
 #include "Core/Events.h"
+#include "Core/Logger.h"
 #include "Graphics/GraphicsDevice.h"
-#include "Platform/Platform.h"
 
 void EventSystem::Init() {}
 
@@ -55,7 +55,7 @@ bool32 EventSystem::QueueEvent(Event event)
     const u32 nextTail = (mTail + 1) & EVENT_INDEX_MASK;
     if (nextTail == mHead)
     {
-        Platform::DebugPrintf("Event queue full!\n");
+        LOG_ERROR("Event queue full!");
         return false;
     }
     mEventQueue[mTail] = event;

@@ -1,11 +1,11 @@
 #include "Graphics/Texture.h"
+#include "Core/File.h"
+#include "Core/Logger.h"
 #include "Core/Memory.h"
 #include "Graphics/DX12Utils.h"
 #include "Graphics/GraphicsDevice.h"
 #include "Graphics/RenderCommon.h"
-#include "Lib/File.h"
 #include "Lib/String.h"
-#include "Platform/Platform.h"
 #include "Platform/Win32/Win32Common.h"
 
 namespace Graphics
@@ -75,7 +75,7 @@ static constexpr DWORD DDSD_DEPTH = 0x800000;
 Texture* LoadTextureFromDDS(const char* name)
 {
     char path[256];
-    constexpr const char* textureRoot = ASSET_ROOT "/Textures/";
+    constexpr const char* textureRoot = "Textures/";
     constexpr usize rootLen = StrLen(textureRoot);
     const usize nameLen = StrLen(name);
     ASSERT(rootLen + nameLen + 1 < 256);
@@ -83,25 +83,24 @@ Texture* LoadTextureFromDDS(const char* name)
     std::memcpy(path + rootLen, name, nameLen);
     path[rootLen + nameLen] = '\0';
 
-    ArenaScope arenaScope{gScratchAllocator};
+    File* file = gFileSystem.OpenFileRead(path);
 
-    BufferedInFile file{path, arenaScope.GetArena()};
-
-    if (file.GetSize() < 128)
+    if (file->GetSize() < 128)
     {
-        Platform::DebugPrintf("File is too small");
+        LOG_ERROR("DDS file %s is too small", name);
         return nullptr;
     }
 
     alignas(4) u8 buf[sizeof(DDS_HEADER) + sizeof(DWORD)];
 
-    file.Read(&buf, sizeof(buf));
+    file->Read(&buf, sizeof(buf));
 
     // TODO: Endianness?
     const DWORD magic = *reinterpret_cast<DWORD*>(buf);
     if (magic != MAKEFOURCC('D', 'D', 'S', ' '))
     {
-        Platform::DebugPrintf("Invalid DDS file at %s\n", path);
+        LOG_ERROR("Invalid DDS file at %s", path);
+        delete file;
         return nullptr;
     }
 
@@ -116,7 +115,7 @@ Texture* LoadTextureFromDDS(const char* name)
     if (header.ddspf.dwFlags == DDS_FOURCC &&
         header.ddspf.dwFourCC == MAKEFOURCC('D', 'X', '1', '0'))
     {
-        file.Read(&header10, sizeof(header10));
+        file->Read(&header10, sizeof(header10));
         hasHeader10 = true;
     }
 
@@ -124,19 +123,22 @@ Texture* LoadTextureFromDDS(const char* name)
         DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH | DDSD_PIXELFORMAT;
     if ((header.dwFlags & requiredFlags) != requiredFlags)
     {
-        Platform::DebugPrintf("Missing required DDS flags\n");
+        LOG_ERROR("Missing required DDS flags");
+        delete file;
         return nullptr;
     }
 
     if (header.dwSize != 124)
     {
-        Platform::DebugPrintf("Invalid dwSize\n");
+        LOG_ERROR("Invalid dwSize");
+        delete file;
         return nullptr;
     }
 
     if (!(header.ddspf.dwFlags & DDS_FOURCC))
     {
-        Platform::DebugPrintf("Expected texture to have DDS_FOURCC flag set\n");
+        LOG_ERROR("Expected texture to have DDS_FOURCC flag set");
+        delete file;
         return nullptr;
     }
 
@@ -189,14 +191,15 @@ Texture* LoadTextureFromDDS(const char* name)
         case 115: format = DXGI_FORMAT_R32G32_FLOAT; break;
         case 116: format = DXGI_FORMAT_R32G32B32A32_FLOAT; break;
         default:
-            Platform::DebugPrintf("Unsupported texture format %d\n",
-                                  header.ddspf.dwFourCC);
+            LOG_ERROR("Unsupported texture format %d", header.ddspf.dwFourCC);
+            delete file;
             return nullptr;
         }
     }
     const usize mipCount = header.dwMipMapCount == 0 ? 1 : header.dwMipMapCount;
 
-    const usize dataSize = file.GetSize() - sizeof(DDS_HEADER) - sizeof(DWORD) -
+    const usize dataSize = file->GetSize() - sizeof(DDS_HEADER) -
+                           sizeof(DWORD) -
                            (hasHeader10 ? sizeof(DDS_HEADER_DXT10) : 0);
 
     const D3D12_RESOURCE_DESC resourceDesc = {
@@ -213,12 +216,14 @@ Texture* LoadTextureFromDDS(const char* name)
         .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
         .Flags = D3D12_RESOURCE_FLAG_NONE};
 
+    ArenaScope arenaScope{gScratchAllocator};
     auto* textureData = arenaScope.AllocateArr<u8>(dataSize);
-    file.Read(textureData, dataSize);
+    file->Read(textureData, dataSize);
 
     const TextureDesc desc = {.resourceDesc = resourceDesc,
                               .viewFlags = TextureView_Srv};
-
-    return gGraphicsDevice.CreateTexture(desc, textureData);
+    Texture* ret = gGraphicsDevice.CreateTexture(desc, textureData);
+    delete file;
+    return ret;
 } // namespace DX12
 } // namespace Graphics

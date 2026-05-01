@@ -31,7 +31,8 @@ class TestApp
     void InitScene();
 
     void Submit(Mesh* mesh,
-                const Math::Mat4& transform = Math::Mat4::Identity());
+                const Math::Mat4& transform = Math::Mat4::Identity(),
+                bool shadow = false);
 
     void DrawRenderables(Span<const Renderable> renderables);
 
@@ -57,6 +58,8 @@ class TestApp
     Graphics::Pipeline* mOpaquePipeline = nullptr;
     Graphics::Pipeline* mMarkStencilPipeline = nullptr;
     Graphics::Pipeline* mTransparentPipeline = nullptr;
+    Graphics::Pipeline* mDrawReflectionsPipeline = nullptr;
+    Graphics::Pipeline* mShadowPipeline = nullptr;
 
     Graphics::Texture* mDepthBuffer = nullptr;
 
@@ -65,12 +68,13 @@ class TestApp
     StaticArr<Material, 256> mMaterials{};
 
     Camera mCamera{};
-    Math::Float4 mAmbientLight{0.2f, 0.2f, 0.2f, 1.0f};
+    Float4 mAmbientLight{0.2f, 0.2f, 0.2f, 1.0f};
 
     StaticArr<Light, MAX_LIGHTS> mLights{};
     HashTable<StringID, Mesh*> mMeshes{};
     HashTable<StringID, Graphics::Texture*> mTextures{};
     HashTable<StringID, MaterialIndex> mMaterialMap{};
+    Math::Mat4 mControllerTransform;
 
     DrawQueue mDrawQueue{};
 };

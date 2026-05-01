@@ -4,6 +4,7 @@
 #include "Graphics/Graphics.h"
 #include "Graphics/UploadBuffer.h"
 #include "Lib/Array.h"
+#include "Lib/String.h"
 #include <dxgi1_6.h>
 
 namespace D3D12MA
@@ -104,6 +105,8 @@ class Device
 
     u32 mDisplayWidth;
     u32 mDisplayHeight;
+
+    bool mTearingSupported;
 };
 
 inline ID3D12Device* GetNativeDevice()

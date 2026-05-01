@@ -185,13 +185,13 @@ template <typename T> void DynArray<T>::Resize(usize newSize)
 template <typename T> void DynArray<T>::Append(const T& val)
 {
     GrowIfNeeded();
-    mData[mSize++] = val;
+    new (&mData[mSize++]) T(val);
 }
 
 template <typename T> void DynArray<T>::Append(T&& val)
 {
     GrowIfNeeded();
-    mData[mSize++] = Move(val);
+    new (&mData[mSize++]) T(Move(val));
 }
 
 template <typename T>

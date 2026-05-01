@@ -3,7 +3,6 @@ cmake_minimum_required(VERSION 3.15...4.0)
 project(DXPlayground VERSION 1.0 LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -36,8 +35,9 @@ endif()
 
 target_sources(App PRIVATE ${SRC_FILES})
 target_include_directories(App PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+set_target_properties(App PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 
-set(SHADER_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Assets/Shaders")
+set(SHADER_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Shaders")
 set(SHADER_BUILD_PATH "${CMAKE_CURRENT_BINARY_DIR}/Shaders")
 
 file(GLOB_RECURSE SHADER_SRCS "${SHADER_PATH}/*.hlsl")
@@ -64,6 +64,10 @@ add_custom_target(
     DEPENDS ${CSO_FILES}
 )
 
-target_compile_definitions(App PRIVATE ASSET_ROOT=\"${CMAKE_SOURCE_DIR}/Assets\")
+add_dependencies(App SHADERS)
+
+set(ASSETS_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/Assets")
+set(ASSETS_LINK "${CMAKE_CURRENT_BINARY_DIR}/Assets")
+add_custom_target(link_target ALL COMMAND ${CMAKE_COMMAND} -E create_symlink ${ASSETS_SOURCE} ${ASSETS_LINK} )
 
 # TODO: When more platforms are supported, conditionally compile in platform specific code

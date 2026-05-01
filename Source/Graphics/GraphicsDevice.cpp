@@ -45,7 +45,8 @@ void Device::EndFrame() {}
 
 void Device::Present()
 {
-    HR_CHECK(mSwapChain->Present(0, 0));
+    HR_CHECK(mSwapChain->Present(
+        0, mTearingSupported ? DXGI_PRESENT_ALLOW_TEARING : 0));
     mFrameEndFences[mSwapchainIndex] = ++mGraphicsQueue.fenceValue;
     mGraphicsQueue.queue->Signal(mGraphicsQueue.fence,
                                  mGraphicsQueue.fenceValue);
@@ -81,9 +82,9 @@ void Device::InitContext()
         adapter1->GetDesc1(&desc);
 
         if (!(desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) &&
+            desc.DedicatedVideoMemory > maxVideoMemory &&
             SUCCEEDED(D3D12CreateDevice(adapter1, D3D_FEATURE_LEVEL_12_0,
-                                        IID_PPV_ARGS(&mDevice))) &&
-            desc.DedicatedVideoMemory > maxVideoMemory)
+                                        IID_PPV_ARGS(&mDevice))))
         {
             maxVideoMemory = desc.DedicatedVideoMemory;
             if (adapter4)
@@ -141,7 +142,10 @@ void Device::InitSwapchain()
                     sizeof(allowTearing))))
             {
                 if (allowTearing)
+                {
                     flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
+                    mTearingSupported = true;
+                }
             }
             factory5->Release();
         }
@@ -392,7 +396,7 @@ Pipeline* Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc)
         .RasterizerState = desc.rasterizerDesc,
         .DepthStencilState = desc.depthStencilDesc,
         .InputLayout = {},
-        .IBStripCutValue = {},
+        .IBStripCutValue = D3D12_INDEX_BUFFER_STRIP_CUT_VALUE_DISABLED,
         .PrimitiveTopologyType = desc.topology,
         .NumRenderTargets = desc.numRenderTargets,
         .RTVFormats = {},

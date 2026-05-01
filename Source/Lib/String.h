@@ -2,7 +2,9 @@
 
 #include "Core/Common.h"
 #include "Lib/ScalarMath.h"
-template <typename CharT> inline constexpr usize StrLen(const CharT* str)
+#include "Lib/Utility.h"
+
+template <typename CharT> constexpr usize StrLen(const CharT* str)
 {
     usize len = 0;
     for (; str[len] != '\0'; len++)
@@ -10,20 +12,322 @@ template <typename CharT> inline constexpr usize StrLen(const CharT* str)
     return len;
 }
 
-template <typename T> class BasicStringView
+template <typename CharT> class BasicStringView;
+
+template <typename CharT> class BasicString
+{
+  public:
+    using SizeType = u32;
+    static constexpr SizeType AllocGran = 32;
+    static constexpr SizeType BaseSize = 16;
+
+    BasicString() : mSize{0}, mCapacity{BaseSize}, mPtr{mBase}
+    {
+        mBase[0] = '\0';
+    }
+
+    BasicString(const CharT* cstr)
+        : BasicString{cstr, static_cast<SizeType>(StrLen(cstr))}
+    {
+    }
+
+    BasicString(const CharT* cstr, SizeType len)
+    {
+        EnsureAlloced(len + 1, false);
+        mSize = len;
+        CopyRange(mPtr, cstr, len);
+        mPtr[len] = '\0';
+    }
+
+    BasicString(BasicString&& other)
+        : mSize{other.mSize}, mCapacity{other.mCapacity}
+    {
+        if (other.mPtr != other.mBase)
+        {
+            mPtr = other.mPtr;
+            other.mPtr = nullptr;
+            other.mCapacity = 0;
+            other.mSize = 0;
+        }
+        else
+        {
+            CopyRange(mPtr, other.mPtr, other.mSize + 1);
+        }
+    }
+
+    BasicString(const BasicString& other)
+        : mSize{other.mSize}, mCapacity{other.mCapacity}
+    {
+        if (mCapacity > BaseSize)
+        {
+            mPtr = new CharT[mCapacity];
+        }
+        CopyRange(mPtr, other.mPtr, other.mSize + 1);
+    }
+
+    BasicString(const BasicStringView<CharT>& sv);
+
+    ~BasicString()
+    {
+        if (mPtr != mBase)
+        {
+            delete[] mPtr;
+        }
+    }
+
+    BasicString& operator=(const BasicString& other)
+    {
+        if (&other == this)
+            return *this;
+
+        EnsureAlloced(other.mSize + 1, false);
+        CopyRange(mPtr, other.mPtr, other.mSize + 1);
+
+        return *this;
+    }
+
+    BasicString& operator=(BasicString&& other)
+    {
+        if (&other == this)
+            return *this;
+
+        mSize = other.mSize;
+        mCapacity = other.mCapacity;
+
+        if (mPtr != mBase)
+        {
+            delete[] mPtr;
+            mPtr = mBase;
+        }
+
+        if (other.mPtr != other.mBase)
+        {
+            mPtr = other.mPtr;
+            other.mPtr = nullptr;
+            other.mCapacity = 0;
+            other.mSize = 0;
+        }
+        else
+        {
+            CopyRange(mPtr, other.mPtr, other.mSize + 1);
+        }
+        return *this;
+    }
+
+    BasicString& operator=(const CharT* cstr)
+    {
+        return (*this = BasicStringView<CharT>(cstr));
+    }
+
+    BasicString& operator=(const BasicStringView<CharT>& sv);
+
+    SizeType Size() const { return mSize; }
+
+    CharT& operator[](SizeType i) { return mPtr[i]; }
+    const CharT& operator[](SizeType i) const { return mPtr[i]; }
+
+    BasicString& Append(const CharT* ptr, SizeType size)
+    {
+        EnsureAlloced(mSize + size + 1, true);
+        CopyRange(mPtr + mSize, ptr, size);
+        mSize += size;
+        mPtr[mSize] = '\0';
+        return *this;
+    }
+
+    BasicString& Append(const BasicString& other)
+    {
+        return Append(other.mPtr, other.mSize);
+    }
+
+    BasicString& Append(const CharT* ptr) { return Append(ptr, StrLen(ptr)); }
+
+    BasicString& Append(CharT c)
+    {
+        EnsureAlloced(mSize + 2, true);
+        mPtr[mSize++] = c;
+        mPtr[mSize] = '\0';
+        return *this;
+    }
+
+    BasicString& AppendPath(const BasicString& path)
+    {
+        if (path && *this)
+        {
+            EnsureAlloced(mSize + path.Size() + 2, true);
+            if (mPtr[mSize - 1] != '/')
+            {
+                mPtr[mSize++] = '/';
+            }
+            const SizeType copyBegin = path[0] == '/' ? 1 : 0;
+            const SizeType toCopy = path.Size() - copyBegin;
+            std::memcpy(mPtr + mSize, path.Data() + copyBegin, toCopy);
+            mSize += toCopy;
+            mPtr[mSize] = '\0';
+        }
+        return *this;
+    }
+
+    BasicString& ReplaceEvery(CharT match, CharT with)
+    {
+        for (SizeType i = 0; i < mSize; i++)
+        {
+            if (mPtr[i] == match)
+            {
+                mPtr[i] = with;
+            }
+        }
+        return *this;
+    }
+
+    void Clear()
+    {
+        mSize = 0;
+        mPtr[0] = '\0';
+    }
+
+    void Reserve(SizeType size) { EnsureAlloced(size, true); }
+
+    BasicString& StripFileExtension()
+    {
+        for (u32 i = mSize - 1; i-- > 0;)
+        {
+            if (mPtr[i] == '.')
+            {
+                mPtr[i] = '\0';
+                mSize = i;
+                return *this;
+            }
+        }
+        mPtr[0] = '\0';
+        mSize = 0;
+        return *this;
+    }
+
+    BasicString& StripFileName()
+    {
+        for (u32 i = mSize - 1; i-- > 0;)
+        {
+            if (mPtr[i] == '/' || mPtr[i] == '\\')
+            {
+                mPtr[i] = '\0';
+                mSize = i;
+                return *this;
+            }
+        }
+        mPtr[0] = '\0';
+        mSize = 0;
+        return *this;
+    }
+
+    BasicString& operator+=(const BasicString& other) { return Append(other); }
+    BasicString& operator+=(const CharT* ptr) { return Append(ptr); }
+
+    bool operator==(const BasicString& other) const
+    {
+        if (mSize != other.mSize)
+            return false;
+
+        return std::memcmp(mPtr, other.mPtr, mSize);
+    }
+
+    bool operator!=(const BasicString& other) const
+    {
+        return !(*this == other);
+    }
+
+    bool operator==(const CharT* cstr) const
+    {
+        const usize len = StrLen(cstr);
+        if (static_cast<u32>(len) != mSize)
+            return false;
+        return std::memcmp(mPtr, cstr, mSize);
+    }
+
+    bool operator!=(const CharT* cstr) const { return !(*this == cstr); }
+
+    BasicString operator+(const BasicString& other) const
+    {
+        BasicString ret{};
+        ret.Reserve(mSize + other.mSize + 1);
+        ret.Append(*this);
+        ret.Append(other);
+        return ret;
+    }
+
+    CharT& Front() { return mPtr[0]; }
+    const CharT& Front() const { return mPtr[0]; }
+    CharT& Back() { return mPtr[mSize - 1]; }
+    const CharT& Back() const { return mPtr[mSize - 1]; }
+
+    const CharT* CStr() const { return mPtr; }
+    const CharT* Data() const { return mPtr; }
+
+    CharT* begin() { return mPtr; }
+    CharT* end() { return mPtr + mSize; }
+    const CharT* begin() const { return mPtr; }
+    const CharT* end() const { return mPtr + mSize; }
+
+    bool Empty() const { return mSize == 0; }
+
+    operator bool() const { return mSize > 0; }
+    bool operator!() const { return mSize == 0; }
+
+  private:
+    void EnsureAlloced(SizeType amount, bool keepOld)
+    {
+        if (amount > mCapacity)
+        {
+            Reallocate(amount, keepOld);
+        }
+    }
+
+    void Reallocate(SizeType amount, bool keepOld)
+    {
+        const SizeType allocAmount = AlignUp(amount, AllocGran);
+        CharT* newData = new CharT[allocAmount];
+        if (keepOld)
+        {
+            CopyRange(newData, mPtr, mSize + 1);
+        }
+        if (mPtr != mBase)
+            delete[] mPtr;
+        mPtr = newData;
+        mCapacity = static_cast<u32>(allocAmount);
+    }
+
+  private:
+    SizeType mSize = 0;
+    SizeType mCapacity = BaseSize;
+    CharT mBase[BaseSize];
+    CharT* mPtr = mBase;
+};
+
+using String = BasicString<char>;
+using WString = BasicString<wchar_t>;
+
+template <typename CharT> class BasicStringView
 {
   public:
     static constexpr usize Npos = static_cast<usize>(-1);
 
     constexpr BasicStringView() : mPtr{nullptr}, mSize{0} {}
 
-    constexpr BasicStringView(const T* str) : mPtr{str}, mSize{StrLen(str)} {}
-
-    constexpr BasicStringView(const T* str, usize len) : mPtr{str}, mSize{len}
+    constexpr BasicStringView(const CharT* str) : mPtr{str}, mSize{StrLen(str)}
     {
     }
 
-    constexpr const T* Data() const { return mPtr; }
+    constexpr BasicStringView(const CharT* str, usize len)
+        : mPtr{str}, mSize{len}
+    {
+    }
+
+    BasicStringView(const BasicString<CharT>& str)
+        : mPtr{str.Data()}, mSize{str.Size()}
+    {
+    }
+
+    constexpr const CharT* Data() const { return mPtr; }
     constexpr usize Size() const { return mSize; }
 
     constexpr BasicStringView Substr(usize pos = 0, usize count = Npos) const
@@ -42,7 +346,7 @@ template <typename T> class BasicStringView
 
     constexpr bool Empty() const { return mSize == 0; }
 
-    constexpr usize Find(T c, usize pos = 0) const
+    constexpr usize Find(CharT c, usize pos = 0) const
     {
         for (; pos < mSize; pos++)
             if (mPtr[pos] == c)
@@ -65,7 +369,7 @@ template <typename T> class BasicStringView
         return Npos;
     }
 
-    constexpr usize FindLastOf(T c, usize pos = Npos) const
+    constexpr usize FindLastOf(CharT c, usize pos = Npos) const
     {
         const usize end = Math::Min(pos, mSize - 1);
         for (usize i = end; i-- > 0;)
@@ -74,7 +378,7 @@ template <typename T> class BasicStringView
         return Npos;
     }
 
-    constexpr const T& operator[](usize i) const { return mPtr[i]; }
+    constexpr const CharT& operator[](usize i) const { return mPtr[i]; }
 
     constexpr bool operator==(BasicStringView other) const
     {
@@ -91,15 +395,31 @@ template <typename T> class BasicStringView
         return !(*this == other);
     }
 
-    constexpr const T* begin() const { return mPtr; }
-    constexpr const T* end() const { return mPtr + mSize; }
+    constexpr const CharT* begin() const { return mPtr; }
+    constexpr const CharT* end() const { return mPtr + mSize; }
 
   private:
-    const T* mPtr;
+    const CharT* mPtr;
     usize mSize;
 };
 
 using StringView = BasicStringView<char>;
+
+template <typename CharT>
+BasicString<CharT>::BasicString(const BasicStringView<CharT>& sv)
+    : BasicString{sv.Data(), static_cast<SizeType>(sv.Size())}
+{
+}
+template <typename CharT>
+BasicString<CharT>& BasicString<CharT>::operator=(
+    const BasicStringView<CharT>& sv)
+{
+    const auto len = static_cast<SizeType>(sv.Size());
+    EnsureAlloced(len + 1, false);
+    CopyRange(mPtr, sv.Data(), len);
+    mPtr[len] = '\0';
+    return *this;
+}
 
 using StringID = u64;
 

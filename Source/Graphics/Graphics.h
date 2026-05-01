@@ -211,7 +211,7 @@ struct Queue
 
 struct Viewport
 {
-    Math::Rect rect;
+    Rect rect;
     float minDepth;
     float maxDepth;
 };
@@ -236,7 +236,7 @@ struct GraphicsContext
     void InsertBarrier(GPUResource* resource, D3D12_RESOURCE_STATES newState);
 
     void SetViewports(Span<const Viewport> viewports);
-    void SetScissorRects(Span<const Math::RectInt> rects);
+    void SetScissorRects(Span<const RectInt> rects);
     void SetRenderTargets(Span<Texture* const> renderTargets,
                           const Texture* depthStencil);
     void SetPipeline(const Pipeline* pipeline);

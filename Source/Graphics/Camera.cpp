@@ -39,7 +39,7 @@ void Camera::Rotate(float dYaw, float dPitch)
     mWorldToProj = mWorldToView * mViewToProj;
 }
 
-Math::Tuple3<Math::Dir3> Camera::GetBasis() const
+Tuple3<Math::Dir3> Camera::GetBasis() const
 {
     const Math::Mat4 m = Math::Transpose(mWorldToView);
     return {.x = Math::Dir3{m.rows[0]},

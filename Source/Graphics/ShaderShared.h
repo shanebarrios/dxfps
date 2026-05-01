@@ -4,9 +4,9 @@
 #include "Lib/Math.h"
 
 #define uint u32
-#define float2 Math::Float2
-#define float3 Math::Float3
-#define float4 Math::Float4
+#define float2 Float2
+#define float3 Float3
+#define float4 Float4
 #define float4x4 Math::Mat4
 
 enum class LightType

@@ -27,6 +27,8 @@ struct alignas(16) Mat4
 
     static Mat4 RotateZ(float theta);
 
+    static Mat4 VECTORCALL Reflect(const Dir3 planeNormal, float d = 0.0f);
+
     static Mat4 VECTORCALL RotateAxis(const Dir3 axis, float theta);
 
     static Mat4 VECTORCALL LookAt(const Point3 eye, const Point3 focus,
@@ -35,6 +37,8 @@ struct alignas(16) Mat4
     static Mat4 VECTORCALL InvFrame(const Dir3 right, const Dir3 up,
                                     const Dir3 forward,
                                     const Point3 translation);
+
+    static Mat4 VECTORCALL Shadow(const Vec4 shadowPlane, const Vec4 light);
 
     static Mat4 Projection(float vfov, float near_, float far_, float aspect);
 
@@ -125,6 +129,26 @@ inline Mat4 Mat4::RotateZ(float theta)
                 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
 }
 
+inline Mat4 VECTORCALL Mat4::Reflect(const Dir3 planeNormal, float d)
+{
+    const __m128 v =
+        _mm_mul_ps(_mm_set1_ps(-2.0f),
+                   _mm_div_ps(planeNormal, Dot(planeNormal, planeNormal)));
+    const __m128 nx =
+        _mm_shuffle_ps(planeNormal, planeNormal, _MM_SHUFFLE(0, 0, 0, 0));
+    const __m128 ny =
+        _mm_shuffle_ps(planeNormal, planeNormal, _MM_SHUFFLE(1, 1, 1, 1));
+    const __m128 nz =
+        _mm_shuffle_ps(planeNormal, planeNormal, _MM_SHUFFLE(2, 2, 2, 2));
+    const __m128 t = _mm_mul_ps(v, _mm_set1_ps(d));
+
+    return Mat4{
+        _mm_add_ps(_mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f), _mm_mul_ps(v, nx)),
+        _mm_add_ps(_mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f), _mm_mul_ps(v, ny)),
+        _mm_add_ps(_mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f), _mm_mul_ps(v, nz)),
+        _mm_add_ps(_mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f), t)};
+}
+
 inline Mat4 VECTORCALL Mat4::RotateAxis(const Dir3 axis, float theta)
 {
     const Dir3 normalized = Normalized(axis);
@@ -212,6 +236,27 @@ inline Mat4 VECTORCALL Mat4::InvFrame(const Dir3 right, const Dir3 up,
                 -DotScalar(up, translation),
                 -DotScalar(forward, translation),
                 1.0f};
+}
+
+inline Mat4 VECTORCALL Mat4::Shadow(const Vec4 shadowPlane, const Vec4 light)
+{
+    const __m128 a = _mm_dp_ps(shadowPlane.data, light.data, 0xFF);
+    const __m128 negL = -light;
+    const __m128 zero = _mm_setzero_ps();
+
+    const __m128 r1 = _mm_fmadd_ps(
+        negL, _mm_shuffle_ps(shadowPlane, shadowPlane, _MM_SHUFFLE(0, 0, 0, 0)),
+        _mm_blend_ps(zero, a, 0x1));
+    const __m128 r2 = _mm_fmadd_ps(
+        negL, _mm_shuffle_ps(shadowPlane, shadowPlane, _MM_SHUFFLE(1, 1, 1, 1)),
+        _mm_blend_ps(zero, a, 0x2));
+    const __m128 r3 = _mm_fmadd_ps(
+        negL, _mm_shuffle_ps(shadowPlane, shadowPlane, _MM_SHUFFLE(2, 2, 2, 2)),
+        _mm_blend_ps(zero, a, 0x4));
+    const __m128 r4 = _mm_fmadd_ps(
+        negL, _mm_shuffle_ps(shadowPlane, shadowPlane, _MM_SHUFFLE(3, 3, 3, 3)),
+        _mm_blend_ps(zero, a, 0x8));
+    return {r1, r2, r3, r4};
 }
 
 inline Mat4 Mat4::Projection(float vfov, float near_, float far_, float aspect)

@@ -1,10 +1,11 @@
 
 #include "Core/Events.h"
+#include "Core/File.h"
 #include "Core/Input.h"
+#include "Core/Logger.h"
 #include "Core/Memory.h"
 #include "Core/TestApp.h"
 #include "Core/Window.h"
-#include "Lib/File.h"
 #include "Lib/Timer.h"
 #include "Platform/Platform.h"
 #include <cstdio>
@@ -16,6 +17,7 @@ struct FrameStats
     float totalTime;
     float lastSecond;
 };
+
 FrameStats gFrameStats;
 bool32 gShouldQuit = false;
 
@@ -23,23 +25,29 @@ static TestApp app;
 
 static void BigInit()
 {
+    LOG_INFO("Engine beginning initialization");
     Platform::Init();
     // This would likely have to change in the future
     gPermanentAllocator.Init(4_MB, 512_MB);
     gSingleFrameAllocator.Init(4_MB, 512_MB);
     gScratchAllocator.Init(4_MB, 512_MB);
     gFileSystem.Init();
+    gLogger.Init();
     gMainWindow.Init("Stuff", 1920, 1080);
     gMainWindow.SetCursorMode(CursorMode::Hidden);
     gEventSystem.Init();
     app.Init();
+
+    LOG_INFO("Engine initialized");
 }
 
 static void BigShutdown()
 {
+    LOG_INFO("Engine shutting down");
     app.Shutdown();
     gEventSystem.Shutdown();
     gFileSystem.Shutdown();
+    gLogger.Shutdown();
     gMainWindow.Shutdown();
     gScratchAllocator.Free();
     gSingleFrameAllocator.Free();

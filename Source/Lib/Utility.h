@@ -4,6 +4,11 @@
 // TODO:
 #include <cstring>
 
+constexpr bool IsConstantEvaluated()
+{
+    return __builtin_is_constant_evaluated();
+}
+
 struct TrueType
 {
     static constexpr bool Value = true;
@@ -113,11 +118,20 @@ template <typename T, typename U> struct Pair
     U second;
 };
 
-template <typename T> inline void CopyRange(T* dst, const T* src, usize count)
+template <typename T>
+constexpr void CopyRange(T* dst, const T* src, usize count)
 {
     if constexpr (IsTriviallyCopyable<T>::Value)
     {
-        std::memcpy(dst, src, count * sizeof(T));
+        if (!IsConstantEvaluated())
+        {
+            std::memcpy(dst, src, count * sizeof(T));
+        }
+        else
+        {
+            for (usize i = 0; i < count; i++)
+                dst[i] = src[i];
+        }
     }
     else
     {

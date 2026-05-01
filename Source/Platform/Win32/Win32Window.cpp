@@ -1,4 +1,5 @@
 #include "Core/Input.h"
+#include "Core/Logger.h"
 #include "Core/Window.h"
 
 #include "Core/Events.h"
@@ -71,7 +72,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
                             nullptr, &size,
                             sizeof(RAWINPUTHEADER)) == static_cast<UINT>(-1))
         {
-            Platform::DebugPrintf("Failed to get raw input data\n");
+            LOG_ERROR("Failed to get raw input data");
             break;
         }
         ArenaScope scope{gScratchAllocator};
@@ -79,7 +80,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, buf,
                             &size, sizeof(RAWINPUTHEADER)) != size)
         {
-            Platform::DebugPrintf("Raw input read error\n");
+            LOG_ERROR("Raw input read error");
             break;
         }
         const RAWINPUT& input = *reinterpret_cast<const RAWINPUT*>(buf);
@@ -138,7 +139,7 @@ void Window::Init(const char* title, int width, int height)
 
     if (!RegisterRawInputDevices(devices, 1, sizeof(devices[0])))
     {
-        Platform::DebugPrintf("Failed to register raw input");
+        LOG_ERROR("Failed to register raw input");
     }
 
     RECT rect;

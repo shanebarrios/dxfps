@@ -12,76 +12,6 @@
 namespace Math
 {
 
-struct Rect
-{
-    float x;
-    float y;
-    float width;
-    float height;
-};
-
-struct RectInt
-{
-    int x;
-    int y;
-    int width;
-    int height;
-};
-
-template <typename T> struct Tuple2
-{
-    T x;
-    T y;
-
-    bool operator==(const Tuple2<T>& other) const = default;
-};
-
-template <typename T> struct Tuple3
-{
-    T x;
-    T y;
-    T z;
-
-    bool operator==(const Tuple3<T>& other) const = default;
-};
-
-struct Vec4;
-
-template <> struct Tuple3<float>
-{
-    float x;
-    float y;
-    float z;
-
-    static Tuple3<float> FromVector(const Vec4& v);
-    bool operator==(const Tuple3<float>& other) const = default;
-};
-
-template <typename T> struct Tuple4
-{
-    T x;
-    T y;
-    T z;
-    T w;
-
-    bool operator==(const Tuple4& other) const = default;
-};
-
-template <> struct Tuple4<float>
-{
-    float x;
-    float y;
-    float z;
-    float w;
-
-    static Tuple4<float> FromVector(const Vec4& v);
-    bool operator==(const Tuple4& other) const = default;
-};
-
-using Float2 = Tuple2<float>;
-using Float3 = Tuple3<float>;
-using Float4 = Tuple4<float>;
-
 struct Point3;
 struct Dir3;
 
@@ -100,6 +30,20 @@ struct alignas(16) Vec4
     Vec4(const Dir3& dir);
 
     Vec4(const Point3& point);
+
+    operator Float4() const
+    {
+        Float4 ret;
+        _mm_storeu_ps(reinterpret_cast<float*>(&ret), data);
+        return ret;
+    }
+
+    operator Float3() const
+    {
+        alignas(16) float buf[4];
+        _mm_store_ps(buf, data);
+        return Float3{buf[0], buf[1], buf[2]};
+    }
 
     float GetX() const { return _mm_cvtss_f32(data); }
     float GetY() const
@@ -157,12 +101,16 @@ struct alignas(16) Point3
     Point3() = default;
     Point3(__m128 _data) : data{_data} {}
     Point3(float x, float y, float z) : data{_mm_set_ps(1.0f, z, y, x)} {}
-    explicit Point3(const Math::Float3& v)
-        : data{_mm_set_ps(1.0f, v.z, v.y, v.x)}
-    {
-    }
+    explicit Point3(const Float3& v) : data{_mm_set_ps(1.0f, v.z, v.y, v.x)} {}
 
     Point3(const Vec4& v) : data{v.data} {}
+
+    operator Float3() const
+    {
+        alignas(16) float buf[4];
+        _mm_store_ps(buf, data);
+        return Float3{buf[0], buf[1], buf[2]};
+    }
 
     float GetX() const { return _mm_cvtss_f32(data); }
     float GetY() const
@@ -209,6 +157,13 @@ struct alignas(16) Dir3
     Dir3(float x, float y, float z) : data{_mm_set_ps(0.0f, z, y, x)} {}
     explicit Dir3(const Vec4 v) : data{v.data} {}
     explicit Dir3(const Float3& v) : data{_mm_set_ps(0.0f, v.z, v.y, v.x)} {}
+
+    operator Float3() const
+    {
+        alignas(16) float buf[4];
+        _mm_store_ps(buf, data);
+        return Float3{buf[0], buf[1], buf[2]};
+    }
 
     float GetX() const { return _mm_cvtss_f32(data); }
     float GetY() const
@@ -258,21 +213,6 @@ Vec4 VECTORCALL Normalized(const Vec4 v);
 Dir3 VECTORCALL Normalized(const Dir3 d);
 
 Dir3 VECTORCALL Cross(const Dir3 d1, const Dir3 d2);
-
-inline Float3 Float3::FromVector(const Vec4& v)
-{
-    alignas(16) float buf[4];
-    _mm_store_ps(buf, v.data);
-
-    return {buf[0], buf[1], buf[2]};
-}
-
-inline Float4 Float4::FromVector(const Vec4& v)
-{
-    Float4 ret;
-    _mm_storeu_ps(reinterpret_cast<float*>(&ret), v.data);
-    return ret;
-}
 
 inline Vec4::Vec4(const Dir3& dir) : data{dir.data} {}
 

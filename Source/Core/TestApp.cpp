@@ -1,9 +1,9 @@
 #include "Core/TestApp.h"
+#include "Core/File.h"
 #include "Core/Input.h"
 #include "Graphics/GeometryBuilder.h"
 #include "Graphics/GraphicsDevice.h"
 #include "Graphics/Texture.h"
-#include "Lib/File.h"
 #include "Lib/Timer.h"
 #include "Tools/ObjLoader.h"
 
@@ -56,6 +56,8 @@ void TestApp::Shutdown()
     gGraphicsDevice.DestroyPipeline(mOpaquePipeline);
     gGraphicsDevice.DestroyPipeline(mMarkStencilPipeline);
     gGraphicsDevice.DestroyPipeline(mTransparentPipeline);
+    gGraphicsDevice.DestroyPipeline(mDrawReflectionsPipeline);
+    gGraphicsDevice.DestroyPipeline(mShadowPipeline);
 
     for (GPUBuffer* buf : mFrameConstantBuffers)
     {
@@ -81,8 +83,7 @@ void TestApp::Shutdown()
 }
 void TestApp::InitScene()
 {
-    Optional<Obj::Model> model =
-        Obj::Load(ASSET_ROOT "/Models/Gamepad/Gamepad.obj");
+    Optional<Obj::Model> model = Obj::Load("Models/Gamepad/Gamepad.obj");
 
     ASSERT(model);
     mMeshes["gamepad"_sid] = CreateMesh(*model);
@@ -109,7 +110,13 @@ void TestApp::InitScene()
     mirrorMat.diffuseMap = tex3;
     mirrorMat.specularMap = tex3;
     mirrorMat.dissolve = 0.3f;
-    mirrorMat.passType = PassType::Transparent;
+    mirrorMat.passType = PassType::Mirror;
+
+    Material& shadowMat = CreateMaterial("shadow"_sid);
+    shadowMat.ambient = {};
+    shadowMat.diffuse = {};
+    shadowMat.specular = {};
+    shadowMat.dissolve = 0.5f;
 
     static constexpr Array<Vertex, 20> vertices = {
         // Floor: Observe we tile texture coordinates.
@@ -164,7 +171,7 @@ void TestApp::InitScene()
     mLights.Append(Light{.type = LightType::Directional,
                          .specular = {1.0f, 1.0f, 1.0f},
                          .diffuse = {1.0f, 1.0f, 1.0f},
-                         .direction = Math::Float3::FromVector(dir)});
+                         .direction = dir});
 }
 
 void TestApp::Update(const Timer& timer)
@@ -206,6 +213,10 @@ void TestApp::Update(const Timer& timer)
         (input[2] * factor * basis.z);
     mCamera.SetPos(mCamera.GetPos() + translate);
 
+    mControllerTransform =
+        Math::Mat4::RotateAxis({1.0f, 1.0f, 1.0f}, timer.GetTotalTime()) *
+        Math::Mat4::Translate(0.0f, 1.0f, -4.0f);
+
     // const float theta =
     //     Math::Sin(timer.GetTotalTime() * 0.5f) * Math::Pi / 3.0f +
     //     Math::Pi / 2.0f;
@@ -230,7 +241,7 @@ void TestApp::Render()
         .maxDepth = 1.0f};
     mGraphicsContext->SetViewports({&viewport, 1});
 
-    const Math::RectInt scissors{
+    const RectInt scissors{
         .x = 0,
         .y = 0,
         .width = static_cast<int>(gGraphicsDevice.GetDisplayWidth()),
@@ -246,12 +257,27 @@ void TestApp::Render()
     SetFrameConstants();
 
     Submit(mMeshes["room"_sid]);
-    Submit(mMeshes["gamepad"_sid], Math::Mat4::Translate(0.0f, 1.0f, -4.0f));
+    Submit(mMeshes["gamepad"_sid], mControllerTransform, true);
 
     mGraphicsContext->SetPipeline(mOpaquePipeline);
     DrawRenderables(mDrawQueue.opaqueObjects);
+
+    mGraphicsContext->SetPipeline(mMarkStencilPipeline);
+    mGraphicsContext->cmdList->OMSetStencilRef(1);
+    DrawRenderables(mDrawQueue.mirrors);
+
+    mGraphicsContext->SetPipeline(mDrawReflectionsPipeline);
+    mGraphicsContext->cmdList->OMSetStencilRef(1);
+    SetFrameConstants(true);
+    DrawRenderables(mDrawQueue.opaqueObjects);
+
     mGraphicsContext->SetPipeline(mTransparentPipeline);
+    mGraphicsContext->cmdList->OMSetStencilRef(0);
+    SetFrameConstants(false);
     DrawRenderables(mDrawQueue.transparentObjects);
+
+    mGraphicsContext->SetPipeline(mShadowPipeline);
+    DrawRenderables(mDrawQueue.shadowed);
 
     mGraphicsContext->InsertBarrier(gGraphicsDevice.GetBackbuffer(),
                                     D3D12_RESOURCE_STATE_PRESENT);
@@ -259,8 +285,7 @@ void TestApp::Render()
     gGraphicsDevice.EndFrame();
     gGraphicsDevice.Present();
 
-    mDrawQueue.opaqueObjects.Clear();
-    mDrawQueue.transparentObjects.Clear();
+    mDrawQueue.Clear();
 }
 
 void TestApp::UploadMaterials()
@@ -296,8 +321,18 @@ void TestApp::UploadMaterials()
     }
 }
 
-void TestApp::Submit(Mesh* mesh, const Math::Mat4& transform)
+void TestApp::Submit(Mesh* mesh, const Math::Mat4& transform, bool shadow)
 {
+    Math::Mat4 shadowTransform;
+    if (shadow)
+    {
+        const Math::Vec4 shadowPlane{0.0f, 1.0f, 0.0f, 0.0f};
+        const Math::Dir3 toLight = -Math::Dir3{mLights[0].direction};
+
+        shadowTransform = Math::Mat4::Shadow(shadowPlane, toLight) *
+                          Math::Mat4::Translate(0.0f, 0.001f, 0.0f);
+    }
+
     for (Submesh& submesh : mesh->submeshes)
     {
         Material& mat = mMaterials[submesh.material];
@@ -307,12 +342,27 @@ void TestApp::Submit(Mesh* mesh, const Math::Mat4& transform)
                                     .transform = transform,
                                     .indexBegin = submesh.indexBegin,
                                     .indexCount = submesh.indexCount};
+        if (shadow)
+        {
+            const Renderable shadowed{.vertexBuffer = mesh->buffers.vertex,
+                                      .indexBuffer = mesh->buffers.index,
+                                      .material = mMaterialMap["shadow"_sid],
+                                      .transform = transform * shadowTransform,
+                                      .indexBegin = submesh.indexBegin,
+                                      .indexCount = submesh.indexCount};
+            mDrawQueue.shadowed.Append(shadowed);
+        }
         if (mat.passType == PassType::Opaque)
         {
             mDrawQueue.opaqueObjects.Append(renderable);
         }
         else if (mat.passType == PassType::Transparent)
         {
+            mDrawQueue.transparentObjects.Append(renderable);
+        }
+        else if (mat.passType == PassType::Mirror)
+        {
+            mDrawQueue.mirrors.Append(renderable);
             mDrawQueue.transparentObjects.Append(renderable);
         }
     }
@@ -336,12 +386,18 @@ void TestApp::DrawRenderables(Span<const Renderable> renderables)
 
 void TestApp::SetFrameConstants(bool mirrored)
 {
-    (void)mirrored;
-    const auto view = mCamera.GetWorldToView();
+    auto view = mCamera.GetWorldToView();
+    auto reflect = Math::Mat4::Reflect({0.0f, 0.0f, 1.0f});
+    if (mirrored)
+    {
+        view = reflect * view;
+    }
     const auto invView = Math::RTInverse(view);
     const auto proj = mCamera.GetViewToProj();
     const auto invProj = Math::InverseProjection(proj);
-    const auto viewProj = mCamera.GetWorldToProj();
+    const auto viewProj = view * proj;
+    const Float3 cameraPos =
+        mirrored ? Math::Mult(mCamera.GetPos(), reflect) : mCamera.GetPos();
 
     FrameConstants constants{};
     constants.view = view;
@@ -350,7 +406,7 @@ void TestApp::SetFrameConstants(bool mirrored)
     constants.invProj = invProj;
     constants.viewProj = viewProj;
     constants.invViewProj = Math::Mult(invProj, invView);
-    constants.eyePos = Math::Float4::FromVector(mCamera.GetPos());
+    constants.eyePos = {cameraPos.x, cameraPos.y, cameraPos.z, 1.0f};
     constants.renderTargetSize = {
         static_cast<float>(gGraphicsDevice.GetDisplayWidth()),
         static_cast<float>(gGraphicsDevice.GetDisplayHeight())};
@@ -368,7 +424,8 @@ void TestApp::SetFrameConstants(bool mirrored)
     std::memcpy(&constants.lights, mLights.Data(),
                 mLights.Size() * sizeof(Light));
 
-    std::memcpy(mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()]->mapped,
+    std::memcpy(mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()]->mapped +
+                    mConstantBufferOffset,
                 &constants, sizeof(FrameConstants));
 
     mGraphicsContext->SetConstantBuffer(
@@ -381,10 +438,10 @@ void TestApp::InitPipelines()
 {
     const ArenaScope scope{gScratchAllocator};
 
-    const FileData vsData = FileSystem::Get().ReadBinaryEntire(
-        "Shaders\\Basic_vs.cso", gScratchAllocator);
-    const FileData psData = FileSystem::Get().ReadBinaryEntire(
-        "Shaders\\Basic_ps.cso", gScratchAllocator);
+    const FileData vsData =
+        gFileSystem.ReadBinaryEntire("Shaders/Basic_vs.cso", gScratchAllocator);
+    const FileData psData =
+        gFileSystem.ReadBinaryEntire("Shaders/Basic_ps.cso", gScratchAllocator);
     ASSERT(vsData.mem && psData.mem);
 
     const GraphicsPipelineDesc desc{
@@ -395,7 +452,7 @@ void TestApp::InitPipelines()
                         .code = psData.mem,
                         .codeSize = psData.size},
         .rasterizerDesc = {.FillMode = D3D12_FILL_MODE_SOLID,
-                           .CullMode = D3D12_CULL_MODE_NONE,
+                           .CullMode = D3D12_CULL_MODE_BACK,
                            .FrontCounterClockwise = FALSE,
                            .DepthBias = 0,
                            .DepthBiasClamp = 0.0f,
@@ -468,10 +525,34 @@ void TestApp::InitPipelines()
         .StencilPassOp = D3D12_STENCIL_OP_REPLACE,
         .StencilFunc = D3D12_COMPARISON_FUNC_ALWAYS};
     markStencilDesc.depthStencilDesc.BackFace =
-        markStencilDesc.depthStencilDesc.BackFace;
+        markStencilDesc.depthStencilDesc.FrontFace;
 
     mMarkStencilPipeline =
         gGraphicsDevice.CreateGraphicsPipeline(markStencilDesc);
+
+    GraphicsPipelineDesc drawReflectionsDesc = desc;
+    drawReflectionsDesc.rasterizerDesc.CullMode = D3D12_CULL_MODE_FRONT;
+    drawReflectionsDesc.depthStencilDesc.StencilEnable = TRUE;
+    drawReflectionsDesc.depthStencilDesc.FrontFace = {
+        .StencilFailOp = D3D12_STENCIL_OP_KEEP,
+        .StencilDepthFailOp = D3D12_STENCIL_OP_KEEP,
+        .StencilPassOp = D3D12_STENCIL_OP_KEEP,
+        .StencilFunc = D3D12_COMPARISON_FUNC_EQUAL};
+    drawReflectionsDesc.depthStencilDesc.BackFace =
+        drawReflectionsDesc.depthStencilDesc.FrontFace;
+
+    mDrawReflectionsPipeline =
+        gGraphicsDevice.CreateGraphicsPipeline(drawReflectionsDesc);
+
+    GraphicsPipelineDesc shadowDesc = transparentDesc;
+    shadowDesc.depthStencilDesc.StencilEnable = TRUE;
+    shadowDesc.depthStencilDesc.FrontFace = {
+        .StencilFailOp = D3D12_STENCIL_OP_KEEP,
+        .StencilDepthFailOp = D3D12_STENCIL_OP_KEEP,
+        .StencilPassOp = D3D12_STENCIL_OP_INCR,
+        .StencilFunc = D3D12_COMPARISON_FUNC_EQUAL};
+
+    mShadowPipeline = gGraphicsDevice.CreateGraphicsPipeline(shadowDesc);
 }
 
 Mesh* TestApp::CreateMesh(const Obj::Model& model)

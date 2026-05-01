@@ -10,14 +10,15 @@ using MaterialIndex = usize;
 enum class PassType
 {
     Opaque,
-    Transparent
+    Transparent,
+    Mirror
 };
 
 struct Material
 {
-    Math::Float3 ambient;
-    Math::Float3 specular;
-    Math::Float3 diffuse;
+    Float3 ambient;
+    Float3 specular;
+    Float3 diffuse;
     float shininess;
     float dissolve;
 
@@ -79,6 +80,16 @@ struct DrawQueue
 {
     DynArray<Renderable> opaqueObjects;
     DynArray<Renderable> transparentObjects;
+    DynArray<Renderable> mirrors;
+    DynArray<Renderable> shadowed;
+
+    void Clear()
+    {
+        opaqueObjects.Clear();
+        transparentObjects.Clear();
+        mirrors.Clear();
+        shadowed.Clear();
+    }
 };
 
 struct CPUGeometry
