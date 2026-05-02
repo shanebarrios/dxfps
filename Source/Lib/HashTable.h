@@ -1,23 +1,38 @@
 #pragma once
 
 #include "Core/Common.h"
+#include "Lib/String.h"
 #include "Lib/Utility.h"
 #include <intrin.h>
 
-template <typename T> inline u64 HashU64(const T& val)
+inline u64 HashU64(const u8* bytes, usize numBytes)
 {
     constexpr u64 fnvOffsetBasis = 14695981039346656037ull;
     constexpr u64 fnvPrime = 1099511628211ull;
 
-    const u8* bytes = reinterpret_cast<const u8*>(&val);
     u64 hash = fnvOffsetBasis;
 
-    for (usize i = 0; i < sizeof(T); i++)
+    for (usize i = 0; i < numBytes; i++)
     {
         hash = hash ^ bytes[i];
         hash = hash * fnvPrime;
     }
     return hash;
+}
+
+template <typename T> inline u64 HashU64(const T& val)
+{
+    return HashU64(reinterpret_cast<const u8*>(&val), sizeof(T));
+}
+
+template <> inline u64 HashU64(const String& str)
+{
+    return HashU64(reinterpret_cast<const u8*>(str.Data()), str.Size());
+}
+
+template <> inline u64 HashU64(const StringView& str)
+{
+    return HashU64(reinterpret_cast<const u8*>(str.Data()), str.Size());
 }
 
 template <typename K, typename V> class HashTable

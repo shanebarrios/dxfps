@@ -8,6 +8,7 @@
 #include "Core/Window.h"
 #include "Lib/Timer.h"
 #include "Platform/Platform.h"
+#include "Tools/Json.h"
 #include <cstdio>
 
 struct FrameStats
@@ -94,6 +95,7 @@ static void MainLoop()
 int RealMain()
 {
     BigInit();
+    Optional<Json> json = Json::Parse("foo.json");
     MainLoop();
     BigShutdown();
 

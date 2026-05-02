@@ -1,4 +1,5 @@
 #include "Core/File.h"
+#include "Core/Logger.h"
 #include "Core/Memory.h"
 #include "Lib/Math.h"
 #include "Platform/Platform.h"
@@ -198,6 +199,7 @@ File* FileSystem::OpenFileRead(StringView relativePath)
         return file;
     }
 
+    LOG_WARN("Failed to open file at %s", relativePath);
     return nullptr;
 }
 

@@ -24,6 +24,15 @@ class File
 
     virtual int Write(const void* data, usize numBytes) = 0;
 
+    template <typename T> Optional<T> Read()
+    {
+        T value;
+        if (Read(&value, sizeof(T)) > 0)
+            return value;
+        else
+            return {};
+    }
+
     virtual bool32 GetLine(String& line) = 0;
 
     virtual void Flush() = 0;
@@ -54,7 +63,7 @@ class BufferedFile : public File
 
     ~BufferedFile() override;
 
-    int Read(void* buf, usize) override;
+    int Read(void* buf, usize size) override;
 
     int Write(const void* data, usize size) override;
 

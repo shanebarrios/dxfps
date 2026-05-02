@@ -101,7 +101,7 @@ template <typename T> struct IsConst<const T>
     static constexpr bool Value = true;
 };
 
-template <typename T> constexpr RemoveReference<T>::Type Move(T&& t)
+template <typename T> constexpr RemoveReference<T>::Type&& Move(T&& t)
 {
     return static_cast<RemoveReference<T>::Type&&>(t);
 }

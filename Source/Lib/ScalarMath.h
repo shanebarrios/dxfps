@@ -88,4 +88,15 @@ template <typename T> inline constexpr T Square(T val)
 {
     return val * val;
 }
+
+inline float Pow(float base, float exp)
+{
+    return std::pow(base, exp);
+}
+
+inline double Pow(double base, double exp)
+{
+    return std::pow(base, exp);
+}
+
 } // namespace Math
