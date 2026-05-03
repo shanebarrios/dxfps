@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Common.h"
+#include "Lib/Types.h"
 #include "Graphics/Graphics.h"
 #include "Graphics/ShaderShared.h"
 #include "Lib/DynArray.h"

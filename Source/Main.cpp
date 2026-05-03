@@ -95,9 +95,10 @@ static void MainLoop()
 int RealMain()
 {
     BigInit();
-    Optional<Json> json = Json::Parse("foo.json");
+    Optional<Json> json = Json::ParseStr("{ \"hello\": 3.23 }");
+    LOG_INFO("%f", *((*json->AsObject())["hello"].AsNumber()));
+
     MainLoop();
     BigShutdown();
-
     return 0;
 }

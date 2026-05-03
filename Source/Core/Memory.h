@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Common.h"
+#include "Lib/Types.h"
 
 constexpr usize operator""_KB(usize bytes)
 {

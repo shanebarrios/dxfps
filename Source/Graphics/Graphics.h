@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Common.h"
+#include "Lib/Types.h"
 #include "Core/Memory.h"
 #include "Graphics/DX12Common.h"
 #include "Lib/Array.h"

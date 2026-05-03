@@ -1,6 +1,7 @@
 #include "Graphics/UploadBuffer.h"
 #include "Graphics/DX12Utils.h"
 #include "Graphics/GraphicsDevice.h"
+#include "Lib/Assert.h"
 #include "Lib/String.h"
 #include "Lib/Utility.h"
 #include "Platform/Win32/Win32Common.h"

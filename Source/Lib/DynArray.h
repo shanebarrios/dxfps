@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Core/Common.h"
-#include "Core/Memory.h"
+#include "Lib/Assert.h"
+#include "Lib/Types.h"
 #include "Lib/Utility.h"
 
 template <typename T> class DynArray

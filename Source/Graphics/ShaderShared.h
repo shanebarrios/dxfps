@@ -1,6 +1,6 @@
 #ifdef __cplusplus
 #pragma once
-#include "Core/Common.h"
+#include "Lib/Types.h"
 #include "Lib/Math.h"
 
 #define uint u32

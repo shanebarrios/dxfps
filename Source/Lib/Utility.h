@@ -1,6 +1,7 @@
 #pragma once
 
-#include "Core/Common.h"
+#include "Lib/Assert.h"
+#include "Lib/Types.h"
 // TODO:
 #include <cstring>
 
@@ -175,9 +176,54 @@ template <typename T> class Optional
   public:
     constexpr Optional() : mHasValue{false} {}
     constexpr Optional(NullOptT) : mHasValue{false} {}
-    constexpr ~Optional() {}
+    constexpr ~Optional() { Reset(); }
 
     constexpr Optional(const T& t) : mHasValue{true} { new (&mStorage) T(t); }
+    constexpr Optional(T&& t) : mHasValue{true} { new (&mStorage) T(Move(t)); }
+    constexpr Optional(Optional&& other) : mHasValue{other.mHasValue}
+    {
+        if (mHasValue)
+        {
+            new (&mStorage) T(Move(other.Value()));
+            other.Reset();
+        }
+    }
+    constexpr Optional(const Optional& other) : mHasValue{other.mHasValue}
+    {
+        if (mHasValue)
+        {
+            new (&mStorage) T(other.Value());
+        }
+    }
+    constexpr Optional& operator=(const Optional& other)
+    {
+        if (this != &other)
+        {
+            if (mHasValue)
+                Reset();
+            if (other.mHasValue)
+            {
+                new (&mStorage) T(other.Value());
+                mHasValue = true;
+            }
+        }
+        return *this;
+    }
+    constexpr Optional& operator=(Optional&& other)
+    {
+        if (this != &other)
+        {
+            if (mHasValue)
+                Reset();
+            if (other.mHasValue)
+            {
+                new (&mStorage) T(Move(other.Value()));
+                mHasValue = true;
+                other.Reset();
+            }
+        }
+        return *this;
+    }
 
     template <typename... Args> constexpr void Emplace(Args&&... args)
     {
@@ -193,6 +239,7 @@ template <typename T> class Optional
         if (mHasValue)
         {
             Value().~T();
+            mHasValue = false;
         }
     }
 
@@ -206,7 +253,7 @@ template <typename T> class Optional
     constexpr T* operator->() { return reinterpret_cast<T*>(mStorage); }
     constexpr const T* operator->() const
     {
-        return reintrerpret_cast<const T*>(mStorage);
+        return reinterpret_cast<const T*>(mStorage);
     }
 
     constexpr T& operator*() { return Value(); }

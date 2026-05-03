@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Core/Common.h"
 #include "Lib/DynArray.h"
 #include "Lib/String.h"
+#include "Lib/Types.h"
 #include "Platform/Platform.h"
 
 // NOTE: This is very barebones
@@ -101,6 +101,8 @@ class FileSystem
     File* OpenFileRead(StringView relativePath);
     File* OpenFileWrite(StringView relativePath);
     File* OpenFile(StringView relativePath, FileMode mode);
+
+    void Close(File* file);
 
   private:
     String mBasePath{};

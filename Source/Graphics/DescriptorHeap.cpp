@@ -1,5 +1,6 @@
 #include "Graphics/DescriptorHeap.h"
 #include "Platform/Win32/Win32Common.h"
+#include "Lib/Assert.h"
 
 namespace Graphics
 {

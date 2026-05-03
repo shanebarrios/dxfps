@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Core/Common.h"
 #include "Lib/String.h"
+#include "Lib/Types.h"
 #include "Lib/Utility.h"
 #include <intrin.h>
 
@@ -170,8 +170,11 @@ inline HashTable<K, V>::HashTable(usize capacityHint)
     };
     const usize initCapacity = nextPow2(capacityHint);
     ASSERT(initCapacity > 0);
-    mKeys = new KeyEntry[initCapacity]{};
-    mVals = new V[initCapacity]{};
+    mKeys =
+        static_cast<KeyEntry*>(::operator new(sizeof(KeyEntry) * initCapacity));
+    for (size_t i = 0; i < initCapacity; i++)
+        mKeys[i].present = false;
+    mVals = static_cast<V*>(::operator new(sizeof(V) * initCapacity));
     mCapacity = initCapacity;
     mSize = 0;
 }
@@ -181,13 +184,18 @@ inline HashTable<K, V>::HashTable(const HashTable& other)
 {
     mCapacity = other.mCapacity;
     mSize = other.mSize;
-    mKeys = new KeyEntry[mCapacity];
-    mVals = new V[mCapacity];
+    mKeys =
+        static_cast<KeyEntry*>(::operator new(sizeof(KeyEntry) * mCapacity));
+    mVals = static_cast<V*>(::operator new(sizeof(V) * mCapacity));
 
     for (usize i = 0; i < mCapacity; i++)
     {
-        mKeys[i] = other.mKeys[i];
-        mVals[i] = other.mVals[i];
+        mKeys[i].present = other.mKeys[i].present;
+        if (mKeys[i].present)
+        {
+            new (&mKeys[i].key) K{other.mKeys[i].key};
+            new (&mVals[i]) V{other.mVals[i]};
+        }
     }
 }
 
@@ -200,6 +208,8 @@ inline HashTable<K, V>::HashTable(HashTable&& other)
     mSize = other.mSize;
     other.mKeys = nullptr;
     other.mVals = nullptr;
+    other.mCapacity = 0;
+    other.mSize = 0;
 }
 
 template <typename K, typename V>
@@ -210,13 +220,20 @@ inline HashTable<K, V>& HashTable<K, V>::operator=(const HashTable& other)
         Free();
         mCapacity = other.mCapacity;
         mSize = other.mSize;
-        mKeys = new KeyEntry[mCapacity];
-        mVals = new V[mCapacity];
+        mKeys = static_cast<KeyEntry*>(
+            ::operator new(sizeof(KeyEntry) * mCapacity));
+        for (usize i = 0; i < mCapacity; i++)
+            mKeys[i].present = false;
+        mVals = static_cast<V*>(::operator new(sizeof(V) * mCapacity));
 
         for (usize i = 0; i < mCapacity; i++)
         {
-            mKeys[i] = other.mKeys[i];
-            mVals[i] = other.mVals[i];
+            mKeys[i].present = other.mKeys[i].present;
+            if (mKeys[i].present)
+            {
+                new (&mKeys[i].key) K{other.mKeys[i].key};
+                new (&mVals[i]) V{other.mVals[i]};
+            }
         }
     }
     return *this;
@@ -234,6 +251,8 @@ inline HashTable<K, V>& HashTable<K, V>::operator=(HashTable&& other)
         mVals = other.mVals;
         other.mKeys = nullptr;
         other.mVals = nullptr;
+        other.mCapacity = 0;
+        other.mSize = 0;
     }
     return *this;
 }
@@ -245,8 +264,16 @@ template <typename K, typename V> inline HashTable<K, V>::~HashTable()
 
 template <typename K, typename V> inline void HashTable<K, V>::HashTable::Free()
 {
-    delete[] mKeys;
-    delete[] mVals;
+    for (size_t i = 0; i < mCapacity; i++)
+    {
+        if (mKeys[i].present)
+        {
+            mKeys[i].key.~K();
+            mVals[i].~V();
+        }
+    }
+    ::operator delete(mKeys);
+    ::operator delete(mVals);
     mKeys = nullptr;
     mVals = nullptr;
 }
@@ -256,7 +283,12 @@ inline void HashTable<K, V>::HashTable::Clear()
 {
     for (usize i = 0; i < mCapacity; i++)
     {
-        mKeys[i].present = false;
+        if (mKeys[i].present)
+        {
+            mKeys[i].key.~K();
+            mVals[i].~V();
+            mKeys[i].present = false;
+        }
     }
     mSize = 0;
 }
@@ -288,7 +320,7 @@ inline Pair<typename HashTable<K, V>::Iterator, bool32> HashTable<
         }
     }
 
-    mKeys[i].key = key;
+    new (&mKeys[i].key) K{key};
     mKeys[i].present = true;
     new (&mVals[i]) V(Forward<Args>(args)...);
     mSize++;
@@ -314,9 +346,9 @@ inline Pair<typename HashTable<K, V>::Iterator, bool32> HashTable<
         }
     }
 
-    mKeys[i].key = Forward<Ka>(key);
+    new (&mKeys[i].key) K{Forward<Ka>(key)};
     mKeys[i].present = true;
-    mVals[i] = Forward<Va>(val);
+    new (&mVals[i]) V{Forward<Va>(val)};
     mSize++;
     return {Iterator{*this, i}, true};
 }
@@ -351,19 +383,24 @@ template <typename K, typename V> inline void HashTable<K, V>::GrowIfNeeded()
     V* oldVals = mVals;
 
     mCapacity = mCapacity == 0 ? 8 : mCapacity << 1;
-    mKeys = new KeyEntry[mCapacity]{};
-    mVals = new V[mCapacity]{};
+    mKeys =
+        static_cast<KeyEntry*>(::operator new(sizeof(KeyEntry) * mCapacity));
+    mVals = static_cast<V*>(::operator new(sizeof(V) * mCapacity));
+    for (usize i = 0; i < mCapacity; i++)
+        mKeys[i].present = false;
 
     for (usize i = 0; i < oldCap; i++)
     {
         if (oldKeys[i].present)
         {
             InsertInternal(Move(oldKeys[i].key), Move(oldVals[i]));
+            oldKeys[i].key.~K();
+            oldVals[i].~V();
         }
     }
 
-    delete[] oldKeys;
-    delete[] oldVals;
+    ::operator delete(oldKeys);
+    ::operator delete(oldVals);
 }
 
 template <typename K, typename V>
@@ -377,8 +414,9 @@ inline bool32 HashTable<K, V>::Remove(const K& key)
         if (mKeys[i].key != key)
             continue;
 
-        mKeys[i] = {};
-        mVals[i] = {};
+        mKeys[i].key.~K();
+        mKeys[i].present = false;
+        mVals[i].~V();
 
         for (usize j = (i + 1) & mask; mKeys[j].present; j = (j + 1) & mask)
         {
@@ -386,10 +424,12 @@ inline bool32 HashTable<K, V>::Remove(const K& key)
             if (((j - ideal + mCapacity) & mask) >=
                 ((j - i + mCapacity) & mask))
             {
-                mKeys[i] = mKeys[j];
-                mVals[i] = mVals[j];
-                mKeys[j] = {};
-                mVals[j] = {};
+                new (&mKeys[i].key) K{Move(mKeys[j].key)};
+                mKeys[i].present = true;
+                new (&mVals[i]) V{Move(mVals[j])};
+                mKeys[j].key.~K();
+                mVals[j].~V();
+                mKeys[j].present = false;
                 i = j;
             }
         }
@@ -404,7 +444,9 @@ template <typename K, typename V>
 inline V& HashTable<K, V>::operator[](const K& key)
 {
     if (mCapacity == 0)
-        GrowIfNeeded();
+    {
+        return (Insert(key, V{}).first)->second;
+    }
 
     const u64 hash = HashU64<K>(key);
     const u64 mask = mCapacity - 1;
@@ -417,11 +459,5 @@ inline V& HashTable<K, V>::operator[](const K& key)
     }
 
     // not found, insert
-
-    GrowIfNeeded();
-
-    mKeys[i].key = key;
-    mKeys[i].present = true;
-    mSize++;
-    return mVals[i];
+    return (Insert(key, V{}).first)->second;
 }

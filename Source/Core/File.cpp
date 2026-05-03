@@ -221,3 +221,8 @@ File* FileSystem::OpenFileWrite(StringView relativePath)
     file->mPath = Move(path);
     return file;
 }
+
+void FileSystem::Close(File* file)
+{
+    delete file;
+}

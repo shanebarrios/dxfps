@@ -257,7 +257,7 @@ static Optional<String> ParseString(StringView& str)
                     const bool32 isDigit = IsDigit(c);
                     const bool32 isHexLower = c >= 'a' && c <= 'f';
                     const bool32 isHexUpper = c >= 'A' && c <= 'F';
-                    u32 fourBit = 0;
+                    u8 fourBit = 0;
                     if (isDigit)
                         fourBit = c - '0';
                     else if (isHexLower)
@@ -396,7 +396,17 @@ static Optional<Json> ParseValue(StringView& str)
     }
 }
 
-Optional<Json> Json::Parse(StringView path)
+Optional<Json> Json::ParseStr(StringView str)
+{
+    SkipWhiteSpace(str);
+    Optional<Json> val = ParseValue(str);
+    SkipWhiteSpace(str);
+    if (str.Size() != 0)
+        return {};
+    return val;
+}
+
+Optional<Json> Json::ParseFromFile(StringView path)
 {
     DynArray<char> mem{};
     File* file = gFileSystem.OpenFileRead(path);
@@ -405,17 +415,11 @@ Optional<Json> Json::Parse(StringView path)
 
     mem.Resize(file->GetSize());
     const int read = file->Read(mem.Data(), mem.Size());
-    delete file;
-    if (read < mem.Size())
+    gFileSystem.Close(file);
+    if (read < static_cast<int>(mem.Size()))
     {
         return {};
     }
     StringView str{mem.Data(), mem.Size()};
-
-    SkipWhiteSpace(str);
-    Optional<Json> val = ParseValue(str);
-    SkipWhiteSpace(str);
-    if (str.Size() != 0)
-        return {};
-    return val;
+    return ParseStr(str);
 }

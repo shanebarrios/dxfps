@@ -1,7 +1,5 @@
 #pragma once
 
-#include "Core/Types.h"
-
 #ifndef ENABLE_ASSERTS
 #ifdef _DEBUG
 #define ENABLE_ASSERTS 1

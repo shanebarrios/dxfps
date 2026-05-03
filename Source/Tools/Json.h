@@ -12,7 +12,8 @@ class Json
     using Array = DynArray<Json>;
     using Object = HashTable<String, Json>;
 
-    static Optional<Json> Parse(StringView path);
+    static Optional<Json> ParseStr(StringView str);
+    static Optional<Json> ParseFromFile(StringView path);
 
     Json() : mType{Type::Null} { new (&mAsNull) nullptr_t{nullptr}; }
     Json(bool b) : mType{Type::Bool} { new (&mAsBool) bool{b}; }

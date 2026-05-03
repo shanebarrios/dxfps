@@ -1,7 +1,6 @@
 #pragma once
 
-#include "Core/Common.h"
-#include <DirectXMath.h>
+#include "Lib/Types.h"
 #include <immintrin.h>
 
 #if defined(_MSC_VER)

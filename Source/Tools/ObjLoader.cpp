@@ -210,7 +210,7 @@ static Optional<MTLFile> LoadMTLFile(DynArray<Material>& materials,
         }
     }
 
-    delete file;
+    gFileSystem.Close(file);
     return mtlFile;
 }
 
@@ -273,7 +273,7 @@ Optional<Model> Load(StringView path)
         {
             if (!HandleFace(model, vertexCache, line, attribs))
             {
-                delete file;
+                gFileSystem.Close(file);
                 return {};
             }
         }
@@ -288,7 +288,7 @@ Optional<Model> Load(StringView path)
                     LoadMTLFile(model.materials, path, matFile);
                 if (!mtlFile)
                 {
-                    delete file;
+                    gFileSystem.Close(file);
                     return {};
                 }
                 auto [insertIt, _] = mtlFiles.Insert(sid, Move(*mtlFile));
@@ -307,7 +307,7 @@ Optional<Model> Load(StringView path)
             if (curMtlFile == nullptr)
             {
                 sErrReason = "MTL file was never specified";
-                delete file;
+                gFileSystem.Close(file);
                 return {};
             }
 
@@ -315,7 +315,7 @@ Optional<Model> Load(StringView path)
             if (it == curMtlFile->materials.end())
             {
                 sErrReason = "Could not find material in MTL file";
-                delete file;
+                gFileSystem.Close(file);
                 return {};
             }
 
@@ -336,7 +336,7 @@ Optional<Model> Load(StringView path)
         {.indexBegin = curSubmeshBegin,
          .indexCount = static_cast<u32>(model.indices.Size() - curSubmeshBegin),
          .materialIndex = curMat});
-    delete file;
+    gFileSystem.Close(file);
     return model;
 }
 

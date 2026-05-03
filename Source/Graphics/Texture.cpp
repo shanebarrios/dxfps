@@ -100,7 +100,7 @@ Texture* LoadTextureFromDDS(const char* name)
     if (magic != MAKEFOURCC('D', 'D', 'S', ' '))
     {
         LOG_ERROR("Invalid DDS file at %s", path);
-        delete file;
+        gFileSystem.Close(file);
         return nullptr;
     }
 
@@ -124,21 +124,21 @@ Texture* LoadTextureFromDDS(const char* name)
     if ((header.dwFlags & requiredFlags) != requiredFlags)
     {
         LOG_ERROR("Missing required DDS flags");
-        delete file;
+        gFileSystem.Close(file);
         return nullptr;
     }
 
     if (header.dwSize != 124)
     {
         LOG_ERROR("Invalid dwSize");
-        delete file;
+        gFileSystem.Close(file);
         return nullptr;
     }
 
     if (!(header.ddspf.dwFlags & DDS_FOURCC))
     {
         LOG_ERROR("Expected texture to have DDS_FOURCC flag set");
-        delete file;
+        gFileSystem.Close(file);
         return nullptr;
     }
 
@@ -192,7 +192,7 @@ Texture* LoadTextureFromDDS(const char* name)
         case 116: format = DXGI_FORMAT_R32G32B32A32_FLOAT; break;
         default:
             LOG_ERROR("Unsupported texture format %d", header.ddspf.dwFourCC);
-            delete file;
+            gFileSystem.Close(file);
             return nullptr;
         }
     }
@@ -223,7 +223,7 @@ Texture* LoadTextureFromDDS(const char* name)
     const TextureDesc desc = {.resourceDesc = resourceDesc,
                               .viewFlags = TextureView_Srv};
     Texture* ret = gGraphicsDevice.CreateTexture(desc, textureData);
-    delete file;
+    gFileSystem.Close(file);
     return ret;
 } // namespace DX12
 } // namespace Graphics

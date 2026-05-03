@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Common.h"
+#include "Lib/Types.h"
 #include "Lib/Utility.h"
 
 inline constexpr usize DynamicSize = SIZE_MAX;

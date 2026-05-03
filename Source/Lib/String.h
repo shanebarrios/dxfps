@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Core/Common.h"
 #include "Lib/ScalarMath.h"
+#include "Lib/Types.h"
 #include "Lib/Utility.h"
 
 template <typename CharT> constexpr usize StrLen(const CharT* str)
@@ -228,7 +228,7 @@ template <typename CharT> class BasicString
         if (mSize != other.mSize)
             return false;
 
-        return std::memcmp(mPtr, other.mPtr, mSize);
+        return std::memcmp(mPtr, other.mPtr, mSize) == 0;
     }
 
     bool operator!=(const BasicString& other) const

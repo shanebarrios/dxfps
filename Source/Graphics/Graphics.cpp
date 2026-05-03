@@ -1,6 +1,7 @@
 #include "Graphics/Graphics.h"
 #include "Graphics/DX12Utils.h"
 #include "Graphics/GraphicsDevice.h"
+#include "Lib/Assert.h"
 
 namespace Graphics
 {
