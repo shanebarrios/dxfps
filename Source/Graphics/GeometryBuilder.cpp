@@ -54,8 +54,8 @@ CPUGeometry BuildCube()
     DynArray<Vertex> vertices(sizeof(staticVertices) / sizeof(Vertex));
     DynArray<u16> indices(sizeof(staticIndices) / sizeof(u16));
 
-    std::memcpy(vertices.Data(), staticVertices, sizeof(staticVertices));
-    std::memcpy(indices.Data(), staticIndices, sizeof(staticIndices));
+    memcpy(vertices.Data(), staticVertices, sizeof(staticVertices));
+    memcpy(indices.Data(), staticIndices, sizeof(staticIndices));
 
     return {Move(vertices), Move(indices)};
 }
@@ -71,8 +71,8 @@ CPUGeometry BuildTriangle()
 
     DynArray<Vertex> vertices(3);
     DynArray<u16> indices(3);
-    std::memcpy(vertices.Data(), staticVertices, sizeof(staticVertices));
-    std::memcpy(indices.Data(), staticIndices, sizeof(staticIndices));
+    memcpy(vertices.Data(), staticVertices, sizeof(staticVertices));
+    memcpy(indices.Data(), staticIndices, sizeof(staticIndices));
     return {Move(vertices), Move(indices)};
 }
 
@@ -203,7 +203,7 @@ CPUGeometry BuildGeosphere(int subdivisions)
     DynArray<Vertex> vertices(sizeof(staticPositions) / sizeof(Float3));
     DynArray<u16> indices(sizeof(staticIndices) / sizeof(u16));
 
-    std::memcpy(indices.Data(), staticIndices, sizeof(staticIndices));
+    memcpy(indices.Data(), staticIndices, sizeof(staticIndices));
     for (usize i = 0; i < vertices.Size(); i++)
     {
         Vertex& vertex = vertices[i];

@@ -76,7 +76,7 @@ template <typename T> DynArray<T>::DynArray(usize size)
         for (usize i = 0; i < size; i++)
             ::new (mData + i) T{};
     else
-        std::memset(mData, 0, size * sizeof(T));
+        memset(mData, 0, size * sizeof(T));
     mCapacity = size;
     mSize = size;
 }

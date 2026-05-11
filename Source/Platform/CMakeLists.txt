@@ -1,0 +1,7 @@
+
+file (GLOB_RECURSE SRC_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
+add_library(Platform STATIC ${SRC_FILES})
+cmake_path(GET CMAKE_CURRENT_SOURCE_DIR PARENT_PATH PARENT_DIR)
+target_include_directories(Lib PUBLIC ${PARENT_DIR})

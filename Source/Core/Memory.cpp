@@ -23,12 +23,12 @@ static uintptr_t RoundPageUp(uintptr_t addr)
     return AlignAddress(addr, Platform::gInfo.pageSize);
 }
 
-ArenaAllocator::ArenaAllocator(size_t committed, size_t reserved)
+Arena::Arena(size_t committed, size_t reserved)
 {
     Init(committed, reserved);
 }
 
-ArenaAllocator::ArenaAllocator(ArenaAllocator&& other)
+Arena::Arena(Arena&& other)
     : mBase{other.mBase}, mOffset{other.mOffset}, mCommitted{other.mCommitted},
       mReserved{other.mReserved}
 
@@ -39,7 +39,7 @@ ArenaAllocator::ArenaAllocator(ArenaAllocator&& other)
     other.mReserved = 0;
 }
 
-ArenaAllocator& ArenaAllocator::operator=(ArenaAllocator&& other)
+Arena& Arena::operator=(Arena&& other)
 {
     if (&other == this)
         return *this;
@@ -58,7 +58,7 @@ ArenaAllocator& ArenaAllocator::operator=(ArenaAllocator&& other)
     return *this;
 }
 
-void* ArenaAllocator::Allocate(size_t numBytes, size_t align)
+void* Arena::Allocate(size_t numBytes, size_t align)
 {
     const size_t alignedOff = AlignAddress(mOffset, align);
     const size_t offsetNew = alignedOff + numBytes;
@@ -80,24 +80,24 @@ void* ArenaAllocator::Allocate(size_t numBytes, size_t align)
     return ptr;
 }
 
-void ArenaAllocator::RestoreMarker(ArenaMarker marker)
+void Arena::RestoreMarker(ArenaMarker marker)
 {
     ASSERT(marker <= mOffset);
     mOffset = marker;
 }
 
-void ArenaAllocator::Reset()
+void Arena::Reset()
 {
     mOffset = 0;
 }
 
-void ArenaAllocator::Free()
+void Arena::Free()
 {
     if (mBase != nullptr)
         Platform::FreePages(mBase, mReserved);
 }
 
-void ArenaAllocator::Init(size_t committed, size_t reserved)
+void Arena::Init(size_t committed, size_t reserved)
 {
     if (reserved == 0)
         reserved = committed;

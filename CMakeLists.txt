@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15...4.0)
+cmake_minimum_required(VERSION 3.15...4.1)
 
 project(DXPlayground VERSION 1.0 LANGUAGES CXX)
 
@@ -15,6 +15,19 @@ else()
     message(FATAL_ERROR "Only MSVC is supported!")
 endif()
 
+function(glob_sources subdir out)
+    file(GLOB_RECURSE tmp
+        "${CMAKE_SOURCE_DIR}/Source/${subdir}/*.cpp"
+        "${CMAKE_SOURCE_DIR}/Source/${subdir}/*.h") 
+    set(${out} ${tmp} PARENT_SCOPE)
+endfunction()
+
+glob_sources("Platform" PLATFORM_FILES)
+glob_sources("Core" CORE_FILES)
+glob_sources("Graphics" GRAPHICS_FILES)
+glob_sources("Lib" LIB_FILES)
+glob_sources("Tools" TOOLS_FILES)
+set(SRC_FILES ${PLATFORM_FILES} ${CORE_FILES} ${GRAPHICS_FILES} ${LIB_FILES} ${TOOLS_FILES})
 file(GLOB_RECURSE SRC_FILES
     "${CMAKE_SOURCE_DIR}/Source/*.cpp"
     "${CMAKE_SOURCE_DIR}/Source/*.h"

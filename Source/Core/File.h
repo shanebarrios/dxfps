@@ -7,7 +7,7 @@
 
 // NOTE: This is very barebones
 class FileSystem;
-class ArenaAllocator;
+class Arena;
 
 enum FileMode : u32
 {
@@ -96,7 +96,7 @@ class FileSystem
     void Init();
     void Shutdown();
 
-    FileData ReadBinaryEntire(StringView relativePath, ArenaAllocator& arena);
+    FileData ReadBinaryEntire(StringView relativePath, Arena& arena);
 
     File* OpenFileRead(StringView relativePath);
     File* OpenFileWrite(StringView relativePath);

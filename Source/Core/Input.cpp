@@ -1,8 +1,8 @@
 #include "Core/Input.h"
-#include "Lib/Types.h"
 #include "Lib/Assert.h"
+#include "Lib/String.h"
+#include "Lib/Types.h"
 #include "Platform/Platform.h"
-#include <cstring>
 
 namespace Input
 {
@@ -34,7 +34,7 @@ void UpdateMouseDelta(int dx, int dy)
 
 void Frame()
 {
-    std::memcpy(&sPrevState, &sCurState, sizeof(InputState));
+    memcpy(&sPrevState, &sCurState, sizeof(InputState));
     sCurState.mouseDeltaX = 0;
     sCurState.mouseDeltaY = 0;
 }

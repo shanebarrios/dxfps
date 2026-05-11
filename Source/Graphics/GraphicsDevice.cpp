@@ -508,8 +508,8 @@ Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
                       (footprints[i].Offset - uploadCtx.bufferOffset);
             for (usize row = 0; row < numRows[i]; row++)
             {
-                std::memcpy(dst + row * footprints[i].Footprint.RowPitch,
-                            texData, rowSizes[i]);
+                memcpy(dst + row * footprints[i].Footprint.RowPitch, texData,
+                       rowSizes[i]);
                 texData += rowSizes[i];
             }
             const D3D12_TEXTURE_COPY_LOCATION dstRegion = {

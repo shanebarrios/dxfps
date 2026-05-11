@@ -1,6 +1,7 @@
 #include "ObjLoader.h"
 
 #include "Core/File.h"
+#include "Core/Memory.h"
 #include "Lib/String.h"
 
 namespace Obj
@@ -140,8 +141,8 @@ static Optional<MTLFile> LoadMTLFile(DynArray<Material>& materials,
     const usize pathSize = i + name.Size() + 1;
     ASSERT(pathSize < 256);
 
-    std::memcpy(path, objPath.Data(), i + 1);
-    std::memcpy(path + i + 1, name.Data(), name.Size());
+    memcpy(path, objPath.Data(), i + 1);
+    memcpy(path + i + 1, name.Data(), name.Size());
     path[pathSize] = '\0';
 
     File* file = gFileSystem.OpenFileRead(path);

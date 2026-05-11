@@ -1,9 +1,8 @@
 #pragma once
 
+#include "Core/Memory.h"
 #include "Lib/Assert.h"
 #include "Lib/Types.h"
-// TODO:
-#include <cstring>
 
 constexpr bool IsConstantEvaluated()
 {
@@ -126,7 +125,7 @@ constexpr void CopyRange(T* dst, const T* src, usize count)
     {
         if (!IsConstantEvaluated())
         {
-            std::memcpy(dst, src, count * sizeof(T));
+            memcpy(dst, src, count * sizeof(T));
         }
         else
         {
@@ -147,7 +146,7 @@ template <typename T> inline void MoveRange(T* dst, T* src, usize count)
 {
     if constexpr (IsTriviallyCopyable<T>::Value)
     {
-        std::memcpy(dst, src, count * sizeof(T));
+        memcpy(dst, src, count * sizeof(T));
     }
     else
     {

@@ -2,6 +2,15 @@
 
 #include "Lib/Types.h"
 
+extern "C"
+{
+    void* memcpy(void* dst, const void* src, usize n);
+    void* memset(void* dst, int val, usize n);
+    int memcmp(const void* s1, const void* s2, usize n);
+}
+
+#pragma intrinsic(memcpy, memset, memcmp)
+
 constexpr usize operator""_KB(usize bytes)
 {
     return bytes << 10;
@@ -24,17 +33,17 @@ constexpr usize operator""_TB(usize bytes)
 
 using ArenaMarker = size_t;
 
-class ArenaAllocator
+class Arena
 {
   public:
-    ArenaAllocator() = default;
-    ArenaAllocator(size_t committed, size_t reserved);
+    Arena() = default;
+    Arena(size_t committed, size_t reserved);
 
-    ArenaAllocator(const ArenaAllocator&) = delete;
-    ArenaAllocator(ArenaAllocator&&);
+    Arena(const Arena&) = delete;
+    Arena(Arena&&);
 
-    ArenaAllocator& operator=(const ArenaAllocator&) = delete;
-    ArenaAllocator& operator=(ArenaAllocator&&);
+    Arena& operator=(const Arena&) = delete;
+    Arena& operator=(Arena&&);
 
     template <typename T> T* Allocate()
     {
@@ -70,14 +79,14 @@ class ArenaAllocator
 class ArenaScope
 {
   public:
-    explicit ArenaScope(ArenaAllocator& alloc)
+    explicit ArenaScope(Arena& alloc)
         : mAlloc{alloc}, mMarker{alloc.GetMarker()}
     {
     }
 
     ~ArenaScope() { mAlloc.RestoreMarker(mMarker); }
 
-    ArenaAllocator& GetArena() const { return mAlloc; }
+    Arena& GetArena() const { return mAlloc; }
 
     template <typename T> T* Allocate() { return mAlloc.Allocate<T>(); }
 
@@ -94,15 +103,15 @@ class ArenaScope
     }
 
   private:
-    ArenaAllocator& mAlloc;
+    Arena& mAlloc;
     ArenaMarker mMarker;
 };
 
 // NOTE: These would need to be thread safe or duplicated per thread once I
 // implement multithreading
-inline ArenaAllocator gSingleFrameAllocator;
-inline ArenaAllocator gPermanentAllocator;
-inline thread_local ArenaAllocator gScratchAllocator;
+inline Arena gSingleFrameAllocator;
+inline Arena gPermanentAllocator;
+inline thread_local Arena gScratchAllocator;
 
 enum class AllocTag
 {

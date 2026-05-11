@@ -4,6 +4,15 @@
 #include "Lib/Types.h"
 #include "Lib/Utility.h"
 
+#pragma intrinsic(memcpy, memset, memcmp)
+
+extern "C"
+{
+    void* memcpy(void* dst, const void* src, usize n);
+    void* memset(void* dst, int val, usize n);
+    int memcmp(const void* s1, const void* s2, usize n);
+}
+
 template <typename CharT> constexpr usize StrLen(const CharT* str)
 {
     usize len = 0;
@@ -161,7 +170,7 @@ template <typename CharT> class BasicString
             }
             const SizeType copyBegin = path[0] == '/' ? 1 : 0;
             const SizeType toCopy = path.Size() - copyBegin;
-            std::memcpy(mPtr + mSize, path.Data() + copyBegin, toCopy);
+            memcpy(mPtr + mSize, path.Data() + copyBegin, toCopy);
             mSize += toCopy;
             mPtr[mSize] = '\0';
         }
@@ -228,7 +237,7 @@ template <typename CharT> class BasicString
         if (mSize != other.mSize)
             return false;
 
-        return std::memcmp(mPtr, other.mPtr, mSize) == 0;
+        return memcmp(mPtr, other.mPtr, mSize) == 0;
     }
 
     bool operator!=(const BasicString& other) const
@@ -241,7 +250,7 @@ template <typename CharT> class BasicString
         const usize len = StrLen(cstr);
         if (static_cast<u32>(len) != mSize)
             return false;
-        return std::memcmp(mPtr, cstr, mSize);
+        return memcmp(mPtr, cstr, mSize);
     }
 
     bool operator!=(const CharT* cstr) const { return !(*this == cstr); }

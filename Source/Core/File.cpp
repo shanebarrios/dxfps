@@ -2,8 +2,8 @@
 #include "Core/Logger.h"
 #include "Core/Memory.h"
 #include "Lib/Math.h"
+#include "Lib/String.h"
 #include "Platform/Platform.h"
-#include <cstring>
 
 static void FixSeparators(String& path)
 {
@@ -38,7 +38,7 @@ int BufferedFile::Read(void* buf, usize numBytes)
             mBufSize = result;
         }
         const usize toRead = Math::Min(numBytes - read, mBufSize - mBufPos);
-        std::memcpy(writeBuf + read, mBuf + mBufPos, toRead);
+        memcpy(writeBuf + read, mBuf + mBufPos, toRead);
         read += toRead;
         mBufPos += toRead;
     }
@@ -60,7 +60,7 @@ int BufferedFile::Write(const void* data, usize size)
             Flush();
         }
         const usize toWrite = Math::Min(size - written, mBufSize - mBufPos);
-        std::memcpy(mBuf + mBufPos, readBuf + written, toWrite);
+        memcpy(mBuf + mBufPos, readBuf + written, toWrite);
         written += toWrite;
         mBufPos += toWrite;
     }
@@ -129,7 +129,7 @@ void FileSystem::Init()
 
 void FileSystem::Shutdown() {}
 
-FileData FileSystem::ReadBinaryEntire(StringView fname, ArenaAllocator& arena)
+FileData FileSystem::ReadBinaryEntire(StringView fname, Arena& arena)
 {
     Platform::FileHandle file =
         Platform::OpenFile(fname.Data(), Platform::FileMode_Read);

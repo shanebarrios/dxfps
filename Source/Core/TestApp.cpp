@@ -323,7 +323,7 @@ void TestApp::UploadMaterials()
 
 void TestApp::Submit(Mesh* mesh, const Math::Mat4& transform, bool shadow)
 {
-    Math::Mat4 shadowTransform;
+    Math::Mat4 shadowTransform{};
     if (shadow)
     {
         const Math::Vec4 shadowPlane{0.0f, 1.0f, 0.0f, 0.0f};
@@ -421,12 +421,11 @@ void TestApp::SetFrameConstants(bool mirrored)
     constants.numLights = static_cast<i32>(mLights.Size());
     constants.materialBufferIndex = mMaterialBuffer->srvDescriptor.index;
 
-    std::memcpy(&constants.lights, mLights.Data(),
-                mLights.Size() * sizeof(Light));
+    memcpy(&constants.lights, mLights.Data(), mLights.Size() * sizeof(Light));
 
-    std::memcpy(mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()]->mapped +
-                    mConstantBufferOffset,
-                &constants, sizeof(FrameConstants));
+    memcpy(mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()]->mapped +
+               mConstantBufferOffset,
+           &constants, sizeof(FrameConstants));
 
     mGraphicsContext->SetConstantBuffer(
         1, mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()],
@@ -615,8 +614,8 @@ MeshBuffers TestApp::UploadMeshData(Span<const Vertex> vertices,
     const UploadContext ctx =
         gGraphicsDevice.GetUploadBuffer().ResourceUploadBegin(
             vertexSize + indexSize, 0);
-    std::memcpy(ctx.mapped, vertices.Data(), vertexSize);
-    std::memcpy(ctx.mapped + vertexSize, indices.Data(), indexSize);
+    memcpy(ctx.mapped, vertices.Data(), vertexSize);
+    memcpy(ctx.mapped + vertexSize, indices.Data(), indexSize);
     ctx.cmdList->CopyBufferRegion(vertexBuffer->resource, 0, ctx.buffer,
                                   ctx.bufferOffset, vertexSize);
     ctx.cmdList->CopyBufferRegion(indexBuffer->resource, 0, ctx.buffer,

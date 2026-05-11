@@ -79,8 +79,8 @@ Texture* LoadTextureFromDDS(const char* name)
     constexpr usize rootLen = StrLen(textureRoot);
     const usize nameLen = StrLen(name);
     ASSERT(rootLen + nameLen + 1 < 256);
-    std::memcpy(path, textureRoot, rootLen);
-    std::memcpy(path + rootLen, name, nameLen);
+    memcpy(path, textureRoot, rootLen);
+    memcpy(path + rootLen, name, nameLen);
     path[rootLen + nameLen] = '\0';
 
     File* file = gFileSystem.OpenFileRead(path);
