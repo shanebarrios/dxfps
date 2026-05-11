@@ -81,28 +81,30 @@ float4 PS(VertexOut vout) : SV_TARGET
     sampleState.ambient = material.ambient;
     sampleState.shininess = material.shininess;
 
+    float2 uv = material.uvScale * vout.uv;
+
     if (material.specularMap != INVALID_TEX_INDEX)
     {
         Texture2D tex = ResourceDescriptorHeap[material.specularMap];
-        float3 samp = tex.Sample(gSamplerPointWrap, vout.uv).xyz;
+        float3 samp = tex.Sample(gSamplerPointWrap, uv).xyz;
         sampleState.specular *= samp;
     }
     if (material.diffuseMap != INVALID_TEX_INDEX)
     {
         Texture2D tex = ResourceDescriptorHeap[material.diffuseMap];
-        float3 samp = tex.Sample(gSamplerPointWrap, vout.uv).xyz;
+        float3 samp = tex.Sample(gSamplerPointWrap, uv).xyz;
         sampleState.diffuse *= samp;
     }
     if (material.ambientMap != INVALID_TEX_INDEX)
     {
         Texture2D tex = ResourceDescriptorHeap[material.ambientMap];
-        float3 samp = tex.Sample(gSamplerPointWrap, vout.uv).xyz;
+        float3 samp = tex.Sample(gSamplerPointWrap, uv).xyz;
         sampleState.ambient *= samp;
     }
     if (material.shininessMap != INVALID_TEX_INDEX)
     {
         Texture2D<float> tex = ResourceDescriptorHeap[material.shininessMap];
-        float samp = tex.Sample(gSamplerPointWrap, vout.uv);
+        float samp = tex.Sample(gSamplerPointWrap, uv);
         sampleState.shininess *= samp;
     }
 

@@ -88,80 +88,29 @@ void TestApp::InitScene()
     ASSERT(model);
     mMeshes["gamepad"_sid] = CreateMesh(*model);
 
-    Graphics::Texture* tex1 = LoadTextureFromDDS("checkboard.dds");
-    Graphics::Texture* tex2 = LoadTextureFromDDS("bricks.dds");
-    Graphics::Texture* tex3 = LoadTextureFromDDS("ice.dds");
-    mTextures["checkerboard"_sid] = tex1;
-    mTextures["bricks"_sid] = tex2;
-    mTextures["ice"_sid] = tex3;
+    CPUGeometry hills = GeometryBuilder::BuildGrid(10.0f, 10.0f, 50, 50);
+    for (int x = 0; x < 50; x++)
+    {
+        for (int z = 0; z < 50; z++)
+        {
+        }
+    }
 
-    Material& floorMat = CreateMaterial("floor"_sid);
-    floorMat.ambientMap = tex1;
-    floorMat.diffuseMap = tex1;
-    floorMat.specularMap = tex1;
+    MeshBuffers buffers = UploadMeshData(hills.vertices, hills.indices);
 
-    Material& wallMat = CreateMaterial("wall"_sid);
-    wallMat.ambientMap = tex2;
-    wallMat.diffuseMap = tex2;
-    wallMat.specularMap = tex2;
+    mTextures["grass"_sid] = LoadTextureFromDDS("grass.dds");
 
-    Material& mirrorMat = CreateMaterial("mirror"_sid);
-    mirrorMat.ambientMap = tex3;
-    mirrorMat.diffuseMap = tex3;
-    mirrorMat.specularMap = tex3;
-    mirrorMat.dissolve = 0.3f;
-    mirrorMat.passType = PassType::Mirror;
+    Material& mat = CreateMaterial("grass"_sid);
+    mat.ambientMap = mTextures["grass"_sid];
+    mat.diffuseMap = mTextures["grass"_sid];
+    mat.specularMap = mTextures["grass"_sid];
+    mat.uvScale = {4.0f, 4.0f};
 
-    Material& shadowMat = CreateMaterial("shadow"_sid);
-    shadowMat.ambient = {};
-    shadowMat.diffuse = {};
-    shadowMat.specular = {};
-    shadowMat.dissolve = 0.5f;
-
-    static constexpr Array<Vertex, 20> vertices = {
-        // Floor: Observe we tile texture coordinates.
-        Vertex{{-3.5f, 0.0f, -10.0f}, 0.0f, {0.0f, 1.0f, 0.0f}, 4.0f}, // 0
-        Vertex{{-3.5f, 0.0f, 0.0f}, 0.0f, {0.0f, 1.0f, 0.0f}, 0.0f},
-        Vertex{{7.5f, 0.0f, 0.0f}, 4.0f, {0.0f, 1.0f, 0.0f}, 0.0f},
-        Vertex{{7.5f, 0.0f, -10.0f}, 4.0f, {0.0f, 1.0f, 0.0f}, 4.0f},
-
-        // Wall: Observe we tile texture coordinates, and that we
-        // leave a gap in the middle for the mirror.
-        Vertex{{-3.5f, 0.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 2.0f}, // 4
-        Vertex{{-3.5f, 4.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
-        Vertex{{-2.5f, 4.0f, 0.0f}, 0.5f, {0.0f, 0.0f, -1.0f}, 0.0f},
-        Vertex{{-2.5f, 0.0f, 0.0f}, 0.5f, {0.0f, 0.0f, -1.0f}, 2.0f},
-
-        Vertex{{2.5f, 0.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 2.0f}, // 8
-        Vertex{{2.5f, 4.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
-        Vertex{{7.5f, 4.0f, 0.0f}, 2.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
-        Vertex{{7.5f, 0.0f, 0.0f}, 2.0f, {0.0f, 0.0f, -1.0f}, 2.0f},
-
-        Vertex{{-3.5f, 4.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 1.0f}, // 12
-        Vertex{{-3.5f, 6.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
-        Vertex{{7.5f, 6.0f, 0.0f}, 6.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
-        Vertex{{7.5f, 4.0f, 0.0f}, 6.0f, {0.0f, 0.0f, -1.0f}, 1.0f},
-
-        // Mirror
-        Vertex{{-2.5f, 0.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 1.0f}, // 16
-        Vertex{{-2.5f, 4.0f, 0.0f}, 0.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
-        Vertex{{2.5f, 4.0f, 0.0f}, 1.0f, {0.0f, 0.0f, -1.0f}, 0.0f},
-        Vertex{{2.5f, 0.0f, 0.0f}, 1.0f, {0.0f, 0.0f, -1.0f}, 1.0f}};
-
-    static constexpr Array<u16, 30> indices = {// Floor
-                                               0, 1, 2, 0, 2, 3,
-                                               // Walls
-                                               4, 5, 6, 4, 6, 7, 8, 9, 10, 8,
-                                               10, 11, 12, 13, 14, 12, 14, 15,
-                                               // Mirror
-                                               16, 17, 18, 16, 18, 19};
-
-    Mesh* roomMesh = new Mesh{};
-    roomMesh->buffers = UploadMeshData(vertices, indices);
-    roomMesh->submeshes.Append({0, 6, mMaterialMap["floor"_sid]});
-    roomMesh->submeshes.Append({6, 18, mMaterialMap["wall"_sid]});
-    roomMesh->submeshes.Append({24, 6, mMaterialMap["mirror"_sid]});
-    mMeshes["room"_sid] = roomMesh;
+    Mesh* hillsMesh = new Mesh{};
+    hillsMesh->buffers = buffers;
+    hillsMesh->submeshes.Append(Submesh{
+        0, static_cast<u32>(hills.indices.Size()), mMaterialMap["grass"_sid]});
+    mMeshes["hills"_sid] = hillsMesh;
 
     UploadMaterials();
     gGraphicsDevice.GetUploadBuffer().Flush();
@@ -256,28 +205,13 @@ void TestApp::Render()
     mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     SetFrameConstants();
 
-    Submit(mMeshes["room"_sid]);
-    Submit(mMeshes["gamepad"_sid], mControllerTransform, true);
+    Submit(mMeshes["hills"_sid]);
 
     mGraphicsContext->SetPipeline(mOpaquePipeline);
     DrawRenderables(mDrawQueue.opaqueObjects);
 
-    mGraphicsContext->SetPipeline(mMarkStencilPipeline);
-    mGraphicsContext->cmdList->OMSetStencilRef(1);
-    DrawRenderables(mDrawQueue.mirrors);
-
-    mGraphicsContext->SetPipeline(mDrawReflectionsPipeline);
-    mGraphicsContext->cmdList->OMSetStencilRef(1);
-    SetFrameConstants(true);
-    DrawRenderables(mDrawQueue.opaqueObjects);
-
     mGraphicsContext->SetPipeline(mTransparentPipeline);
-    mGraphicsContext->cmdList->OMSetStencilRef(0);
-    SetFrameConstants(false);
     DrawRenderables(mDrawQueue.transparentObjects);
-
-    mGraphicsContext->SetPipeline(mShadowPipeline);
-    DrawRenderables(mDrawQueue.shadowed);
 
     mGraphicsContext->InsertBarrier(gGraphicsDevice.GetBackbuffer(),
                                     D3D12_RESOURCE_STATE_PRESENT);
@@ -315,7 +249,7 @@ void TestApp::UploadMaterials()
             shaderMat.shininessMap = mat.shininessMap
                                          ? mat.shininessMap->srvDescriptor.index
                                          : INVALID_TEX_INDEX;
-            shaderMat.uvScale = {1.0f, 1.0f};
+            shaderMat.uvScale = mat.uvScale;
             mat.dirty = false;
         }
     }

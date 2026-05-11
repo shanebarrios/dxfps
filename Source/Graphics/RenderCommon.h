@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Lib/Types.h"
 #include "Graphics/Graphics.h"
 #include "Graphics/ShaderShared.h"
 #include "Lib/DynArray.h"
+#include "Lib/Types.h"
 
 using MaterialIndex = usize;
 
@@ -22,6 +22,8 @@ struct Material
     float shininess;
     float dissolve;
 
+    Float2 uvScale;
+
     Graphics::Texture* ambientMap;
     Graphics::Texture* specularMap;
     Graphics::Texture* diffuseMap;
@@ -37,6 +39,7 @@ struct Material
         diffuse = {1.0f, 1.0f, 1.0f};
         shininess = 32;
         dissolve = 1.0f;
+        uvScale = {1.0f, 1.0f};
         ambientMap = nullptr;
         specularMap = nullptr;
         diffuseMap = nullptr;

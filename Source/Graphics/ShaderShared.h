@@ -1,7 +1,7 @@
 #ifdef __cplusplus
 #pragma once
-#include "Lib/Types.h"
 #include "Lib/Math.h"
+#include "Lib/Types.h"
 
 #define uint u32
 #define float2 Float2
