@@ -22,10 +22,10 @@ void TestApp::Init()
         buf = gGraphicsDevice.CreateBuffer({.size = TempBufferSize,
                                             .stride = 0,
                                             .viewFlags = BufferView_None,
-                                            .access = BufferAccess::Upload});
+                                            .access = BufferAccess::GPUUpload});
     }
 
-    const TextureDesc desc{
+    const TextureDesc depthDesc{
         .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
                          .Alignment = 0,
                          .Width = gGraphicsDevice.GetDisplayWidth(),
@@ -33,11 +33,31 @@ void TestApp::Init()
                          .DepthOrArraySize = 1,
                          .MipLevels = 1,
                          .Format = DXGI_FORMAT_D24_UNORM_S8_UINT,
-                         .SampleDesc = {.Count = 1, .Quality = 0},
+                         .SampleDesc = {.Count = 4, .Quality = 0},
                          .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
                          .Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL},
-        .viewFlags = TextureView_Dsv};
-    mDepthBuffer = gGraphicsDevice.CreateTexture(desc, nullptr);
+        .viewFlags = TextureView_Dsv,
+        .optimizedClear = {
+            ClearValue{.type = ClearValue::DepthStencil,
+                       .depthStencil = {.depth = 1.0f, .stencil = 0}}}};
+    mDepthBuffer = gGraphicsDevice.CreateTexture(depthDesc, nullptr);
+
+    const TextureDesc backDesc{
+        .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+                         .Alignment = 0,
+                         .Width = gGraphicsDevice.GetDisplayWidth(),
+                         .Height = gGraphicsDevice.GetDisplayHeight(),
+                         .DepthOrArraySize = 1,
+                         .MipLevels = 1,
+                         .Format = DX12::BackBufferFormat,
+                         .SampleDesc = {.Count = 4, .Quality = 0},
+                         .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
+                         .Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET},
+        .viewFlags = TextureView_Rtv,
+        .optimizedClear = {
+            ClearValue{.type = ClearValue::Color,
+                       .color = {.value = {0.05f, 0.05f, 0.05f, 1.0f}}}}};
+    mRenderTex = gGraphicsDevice.CreateTexture(backDesc, nullptr);
 
     const BufferDesc materialDesc{.size = sizeof(ShaderMaterial) * MaxMaterials,
                                   .stride = sizeof(ShaderMaterial),
@@ -53,11 +73,11 @@ void TestApp::Init()
 void TestApp::Shutdown()
 {
     gGraphicsDevice.WaitIdle();
-    gGraphicsDevice.DestroyPipeline(mOpaquePipeline);
-    gGraphicsDevice.DestroyPipeline(mMarkStencilPipeline);
-    gGraphicsDevice.DestroyPipeline(mTransparentPipeline);
-    gGraphicsDevice.DestroyPipeline(mDrawReflectionsPipeline);
-    gGraphicsDevice.DestroyPipeline(mShadowPipeline);
+
+    for (auto [_, pipeline] : mPipelines)
+    {
+        gGraphicsDevice.DestroyPipeline(pipeline);
+    }
 
     for (GPUBuffer* buf : mFrameConstantBuffers)
     {
@@ -67,6 +87,7 @@ void TestApp::Shutdown()
     gGraphicsDevice.DestroyContext(mGraphicsContext);
     gGraphicsDevice.DestroyTexture(mDepthBuffer);
     gGraphicsDevice.DestroyBuffer(mMaterialBuffer);
+    gGraphicsDevice.DestroyBuffer(mBillboardVertices);
 
     for (auto [_, tex] : mTextures)
     {
@@ -78,39 +99,58 @@ void TestApp::Shutdown()
         gGraphicsDevice.DestroyBuffer(mesh->buffers.index);
         delete mesh;
     }
+    gGraphicsDevice.DestroyTexture(mRenderTex);
 
     gGraphicsDevice.Shutdown();
 }
+
+void TestApp::OnResize(int width, int height)
+{
+    gGraphicsDevice.ResizeDrawWindow(width, height);
+
+    gGraphicsDevice.DestroyTexture(mDepthBuffer);
+    gGraphicsDevice.DestroyTexture(mRenderTex);
+
+    const TextureDesc depthDesc{
+        .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+                         .Alignment = 0,
+                         .Width = gGraphicsDevice.GetDisplayWidth(),
+                         .Height = gGraphicsDevice.GetDisplayHeight(),
+                         .DepthOrArraySize = 1,
+                         .MipLevels = 1,
+                         .Format = DXGI_FORMAT_D24_UNORM_S8_UINT,
+                         .SampleDesc = {.Count = 4, .Quality = 0},
+                         .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
+                         .Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL},
+        .viewFlags = TextureView_Dsv,
+        .optimizedClear = {
+            ClearValue{.type = ClearValue::DepthStencil,
+                       .depthStencil = {.depth = 1.0f, .stencil = 0}}}};
+    mDepthBuffer = gGraphicsDevice.CreateTexture(depthDesc, nullptr);
+
+    const TextureDesc backDesc{
+        .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+                         .Alignment = 0,
+                         .Width = gGraphicsDevice.GetDisplayWidth(),
+                         .Height = gGraphicsDevice.GetDisplayHeight(),
+                         .DepthOrArraySize = 1,
+                         .MipLevels = 1,
+                         .Format = DX12::BackBufferFormat,
+                         .SampleDesc = {.Count = 4, .Quality = 0},
+                         .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
+                         .Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET},
+        .viewFlags = TextureView_Rtv,
+        .optimizedClear = {
+            ClearValue{.type = ClearValue::Color,
+                       .color = {.value = {0.05f, 0.05f, 0.05f, 1.0f}}}}};
+
+    mRenderTex = gGraphicsDevice.CreateTexture(backDesc, nullptr);
+}
+
 void TestApp::InitScene()
 {
-    Optional<Obj::Model> model = Obj::Load("Models/Gamepad/Gamepad.obj");
-
-    ASSERT(model);
-    mMeshes["gamepad"_sid] = CreateMesh(*model);
-
-    CPUGeometry hills = GeometryBuilder::BuildGrid(10.0f, 10.0f, 50, 50);
-    for (int x = 0; x < 50; x++)
-    {
-        for (int z = 0; z < 50; z++)
-        {
-        }
-    }
-
-    MeshBuffers buffers = UploadMeshData(hills.vertices, hills.indices);
-
-    mTextures["grass"_sid] = LoadTextureFromDDS("grass.dds");
-
-    Material& mat = CreateMaterial("grass"_sid);
-    mat.ambientMap = mTextures["grass"_sid];
-    mat.diffuseMap = mTextures["grass"_sid];
-    mat.specularMap = mTextures["grass"_sid];
-    mat.uvScale = {4.0f, 4.0f};
-
-    Mesh* hillsMesh = new Mesh{};
-    hillsMesh->buffers = buffers;
-    hillsMesh->submeshes.Append(Submesh{
-        0, static_cast<u32>(hills.indices.Size()), mMaterialMap["grass"_sid]});
-    mMeshes["hills"_sid] = hillsMesh;
+    InitMaterials();
+    InitGeometry();
 
     UploadMaterials();
     gGraphicsDevice.GetUploadBuffer().Flush();
@@ -121,6 +161,123 @@ void TestApp::InitScene()
                          .specular = {1.0f, 1.0f, 1.0f},
                          .diffuse = {1.0f, 1.0f, 1.0f},
                          .direction = dir});
+}
+
+void TestApp::InitMaterials()
+{
+    mTextures["grass"_sid] = LoadTextureFromDDS("grass.dds");
+    mTextures["water"_sid] = LoadTextureFromDDS("water1.dds");
+    mTextures["tree1"_sid] = LoadTextureFromDDS("tree1.dds");
+    mTextures["tree2"_sid] = LoadTextureFromDDS("tree2.dds");
+    mTextures["tree3"_sid] = LoadTextureFromDDS("tree3.dds");
+
+    Material& waterMat = CreateMaterial("water"_sid);
+    waterMat.ambientMap = mTextures["water"_sid];
+    waterMat.diffuseMap = mTextures["water"_sid];
+    waterMat.specularMap = mTextures["water"_sid];
+    waterMat.uvScale = {4.0f, 4.0f};
+    waterMat.dissolve = 0.8f;
+    waterMat.passType = PassType::Transparent;
+
+    Material& mat = CreateMaterial("grass"_sid);
+    mat.ambientMap = mTextures["grass"_sid];
+    mat.diffuseMap = mTextures["grass"_sid];
+    mat.specularMap = mTextures["grass"_sid];
+    mat.uvScale = {8.0f, 8.0f};
+}
+
+void TestApp::InitGeometry()
+{
+    CPUGeometry hills = GeometryBuilder::BuildGrid(160.0f, 160.0f, 100, 100);
+
+    auto heightFun = [](float x, float z) -> float {
+        return .3f * z * Math::Sin(.1f * x) + .3f * x * Math::Cos(.1f * z);
+    };
+
+    auto partialX = [](float x, float z) -> float {
+        return .03f * z * Math::Cos(.1f * x) + .3f * Math::Cos(.1f * z);
+    };
+
+    auto partialZ = [](float x, float z) -> float {
+        return .3f * Math::Sin(.1f * x) - .03f * x * Math::Sin(.1f * z);
+    };
+
+    auto normalFunGen = [](auto&& partialX, auto&& partialZ) -> auto {
+        return [&](float x, float z) -> Float3 {
+            return Math::Normalized({-partialX(x, z), 1.f, -partialZ(x, z)});
+        };
+    };
+
+    auto normalFun = normalFunGen(partialX, partialZ);
+
+    for (auto& vertex : hills.vertices)
+    {
+        vertex.pos.y = heightFun(vertex.pos.x, vertex.pos.z);
+        vertex.normal = normalFun(vertex.pos.x, vertex.pos.z);
+    }
+
+    const MeshBuffers hillsBuffers =
+        UploadMeshData(hills.vertices, hills.indices);
+
+    Mesh* hillsMesh = new Mesh{};
+    hillsMesh->buffers = hillsBuffers;
+    hillsMesh->submeshes.Append(Submesh{
+        0, static_cast<u32>(hills.indices.Size()), mMaterialMap["grass"_sid]});
+    mMeshes["hills"_sid] = hillsMesh;
+
+    const CPUGeometry waterGeom =
+        GeometryBuilder::BuildGrid(160.0f, 160.0f, 1, 1);
+    const MeshBuffers waterBuffers =
+        UploadMeshData(waterGeom.vertices, waterGeom.indices);
+
+    Mesh* waterMesh = new Mesh{};
+    waterMesh->buffers = waterBuffers;
+    waterMesh->submeshes.Append(
+        Submesh{0, static_cast<u32>(waterGeom.indices.Size()),
+                mMaterialMap["water"_sid]});
+    mMeshes["water"_sid] = waterMesh;
+
+    DynArray<BillboardVertex> billboardVertices{};
+
+    for (int i = 0; i < 100;)
+    {
+        const float x = Math::RandInRange(-80.0f, 80.0f);
+        const float z = Math::RandInRange(-80.0f, 80.0f);
+
+        const float y = heightFun(x, z) + 8.0f;
+        if (y <= 8.0f)
+            continue;
+
+        Graphics::Texture* texs[] = {mTextures["tree1"_sid],
+                                     mTextures["tree2"_sid],
+                                     mTextures["tree3"_sid]};
+
+        billboardVertices.Append({.pos = {x, y, z},
+                                  .texIndex = texs[i % 3]->srvDescriptor.index,
+                                  .size = {20.0f, 20.0f}});
+
+        i++;
+    }
+    billboardVertices.Append(
+        {.pos = {0.0f, 5.0f, 0.0f},
+         .texIndex = mTextures["tree1"_sid]->srvDescriptor.index,
+         .size = {20.0f, 20.0f}});
+
+    mBillboardVertices = gGraphicsDevice.CreateBuffer(
+        {.size = sizeof(BillboardVertex) * billboardVertices.Size(),
+         .stride = sizeof(BillboardVertex),
+         .viewFlags = BufferView_Srv,
+         .access = BufferAccess::GPULocal});
+
+    const UploadContext ctx =
+        gGraphicsDevice.GetUploadBuffer().ResourceUploadBegin(
+            billboardVertices.Size() * sizeof(BillboardVertex), 0);
+    memcpy(ctx.mapped, billboardVertices.Data(),
+           billboardVertices.Size() * sizeof(BillboardVertex));
+    ctx.cmdList->CopyBufferRegion(
+        mBillboardVertices->resource, 0, ctx.buffer, ctx.bufferOffset,
+        billboardVertices.Size() * sizeof(BillboardVertex));
+    gGraphicsDevice.GetUploadBuffer().ResourceUploadSubmit(ctx);
 }
 
 void TestApp::Update(const Timer& timer)
@@ -166,10 +323,22 @@ void TestApp::Update(const Timer& timer)
         Math::Mat4::RotateAxis({1.0f, 1.0f, 1.0f}, timer.GetTotalTime()) *
         Math::Mat4::Translate(0.0f, 1.0f, -4.0f);
 
-    // const float theta =
-    //     Math::Sin(timer.GetTotalTime() * 0.5f) * Math::Pi / 3.0f +
-    //     Math::Pi / 2.0f;
-    // mLights[0].direction = {-Math::Cos(theta), -Math::Sin(theta), 0.0f};
+    Material& waterMat = mMaterials[mMaterialMap["water"_sid]];
+    waterMat.uvTranslate.x += 0.1f * timer.GetDeltaTime();
+    waterMat.uvTranslate.y += 0.02f * timer.GetDeltaTime();
+    if (waterMat.uvTranslate.x > 1.0f)
+        waterMat.uvTranslate.x -= 1.0f;
+    if (waterMat.uvTranslate.y > 1.0f)
+        waterMat.uvTranslate.y -= 1.0f;
+
+    waterMat.dirty = true;
+
+    UploadMaterials();
+
+    const float theta =
+        Math::Sin(timer.GetTotalTime() * 0.5f) * Math::Pi / 3.0f +
+        Math::Pi / 2.0f;
+    mLights[0].direction = {-Math::Cos(theta), -Math::Sin(theta), 0.0f};
 }
 
 void TestApp::Render()
@@ -178,10 +347,9 @@ void TestApp::Render()
     mConstantBufferOffset = 0;
     mGraphicsContext->Reset();
 
-    Texture* backbuffer = gGraphicsDevice.GetBackbuffer();
-
-    mGraphicsContext->InsertBarrier(backbuffer,
+    mGraphicsContext->InsertBarrier(mRenderTex,
                                     D3D12_RESOURCE_STATE_RENDER_TARGET);
+    mGraphicsContext->FlushBarriers();
     const Viewport viewport{
         .rect = {0.0f, 0.0f,
                  static_cast<float>(gGraphicsDevice.GetDisplayWidth()),
@@ -198,23 +366,44 @@ void TestApp::Render()
     mGraphicsContext->SetScissorRects({&scissors, 1});
 
     mGraphicsContext->ClearRenderTarget(
-        backbuffer, RGBA32F{.r = 0.05f, .g = 0.05f, .b = 0.05f, .a = 1.0f});
+        mRenderTex, RGBA32F{.r = 0.05f, .g = 0.05f, .b = 0.05f, .a = 1.0f});
     mGraphicsContext->ClearDepthStencil(mDepthBuffer, 1.0f, 0);
 
-    mGraphicsContext->SetRenderTargets({&backbuffer, 1}, mDepthBuffer);
-    mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    mGraphicsContext->SetRenderTargets({&mRenderTex, 1}, mDepthBuffer);
     SetFrameConstants();
 
     Submit(mMeshes["hills"_sid]);
+    Submit(mMeshes["water"_sid]);
 
-    mGraphicsContext->SetPipeline(mOpaquePipeline);
+    mGraphicsContext->SetPipeline(mPipelines["debug_normals"_sid]);
+    mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     DrawRenderables(mDrawQueue.opaqueObjects);
 
-    mGraphicsContext->SetPipeline(mTransparentPipeline);
+    mGraphicsContext->SetPipeline(mPipelines["opaque"_sid]);
+    mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    DrawRenderables(mDrawQueue.opaqueObjects);
+
+    mGraphicsContext->SetPipeline(mPipelines["billboard"_sid]);
+    mGraphicsContext->SetPushConstants(
+        0, &mBillboardVertices->srvDescriptor.index, 4,
+        offsetof(ObjectPushConstants, vertexBufferIndex));
+    mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_POINTLIST);
+    mGraphicsContext->DrawInstanced(20, 1, 0, 0);
+
+    mGraphicsContext->SetPipeline(mPipelines["transparent"_sid]);
+    mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     DrawRenderables(mDrawQueue.transparentObjects);
 
+    mGraphicsContext->InsertBarrier(mRenderTex,
+                                    D3D12_RESOURCE_STATE_RESOLVE_SOURCE);
+    mGraphicsContext->InsertBarrier(gGraphicsDevice.GetBackbuffer(),
+                                    D3D12_RESOURCE_STATE_RESOLVE_DEST);
+    mGraphicsContext->FlushBarriers();
+    mGraphicsContext->ResolveImage(mRenderTex, gGraphicsDevice.GetBackbuffer());
     mGraphicsContext->InsertBarrier(gGraphicsDevice.GetBackbuffer(),
                                     D3D12_RESOURCE_STATE_PRESENT);
+    mGraphicsContext->FlushBarriers();
+
     gGraphicsDevice.SubmitContext(mGraphicsContext);
     gGraphicsDevice.EndFrame();
     gGraphicsDevice.Present();
@@ -250,6 +439,7 @@ void TestApp::UploadMaterials()
                                          ? mat.shininessMap->srvDescriptor.index
                                          : INVALID_TEX_INDEX;
             shaderMat.uvScale = mat.uvScale;
+            shaderMat.uvTranslate = mat.uvTranslate;
             mat.dirty = false;
         }
     }
@@ -371,19 +561,26 @@ void TestApp::InitPipelines()
 {
     const ArenaScope scope{gScratchAllocator};
 
-    const FileData vsData =
-        gFileSystem.ReadBinaryEntire("Shaders/Basic_vs.cso", gScratchAllocator);
-    const FileData psData =
-        gFileSystem.ReadBinaryEntire("Shaders/Basic_ps.cso", gScratchAllocator);
-    ASSERT(vsData.mem && psData.mem);
+    const FileData basicVS =
+        gFileSystem.ReadBinaryEntire("Shaders/BasicVS.cso", gScratchAllocator);
+    const FileData basicPS =
+        gFileSystem.ReadBinaryEntire("Shaders/BasicPS.cso", gScratchAllocator);
+    const FileData billboardVS = gFileSystem.ReadBinaryEntire(
+        "Shaders/BillboardVS.cso", gScratchAllocator);
+    const FileData billboardPS = gFileSystem.ReadBinaryEntire(
+        "Shaders/BillboardPS.cso", gScratchAllocator);
+    const FileData billboardGS = gFileSystem.ReadBinaryEntire(
+        "Shaders/BillboardGS.cso", gScratchAllocator);
+    const FileData debugNormalsVS = gFileSystem.ReadBinaryEntire(
+        "Shaders/DebugNormalsVS.cso", gScratchAllocator);
+    const FileData debugNormalsGS = gFileSystem.ReadBinaryEntire(
+        "Shaders/DebugNormalsGS.cso", gScratchAllocator);
+    const FileData debugNormalsPS = gFileSystem.ReadBinaryEntire(
+        "Shaders/DebugNormalsPS.cso", gScratchAllocator);
 
     const GraphicsPipelineDesc desc{
-        .vertexShader = {.type = ShaderType::Vertex,
-                         .code = vsData.mem,
-                         .codeSize = vsData.size},
-        .pixelShader = {.type = ShaderType::Pixel,
-                        .code = psData.mem,
-                        .codeSize = psData.size},
+        .vertexShader = {.code = basicVS.mem, .codeSize = basicVS.size},
+        .pixelShader = {.code = basicPS.mem, .codeSize = basicPS.size},
         .rasterizerDesc = {.FillMode = D3D12_FILL_MODE_SOLID,
                            .CullMode = D3D12_CULL_MODE_BACK,
                            .FrontCounterClockwise = FALSE,
@@ -429,7 +626,7 @@ void TestApp::InitPipelines()
         .sampleDesc = {.Count = 1, .Quality = 0},
         .topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE};
 
-    mOpaquePipeline = gGraphicsDevice.CreateGraphicsPipeline(desc);
+    mPipelines["opaque"_sid] = gGraphicsDevice.CreateGraphicsPipeline(desc);
 
     GraphicsPipelineDesc transparentDesc = desc;
     transparentDesc.blendDesc.RenderTarget[0] = {
@@ -444,48 +641,34 @@ void TestApp::InitPipelines()
         .LogicOp = D3D12_LOGIC_OP_NOOP,
         .RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL};
 
-    mTransparentPipeline =
+    mPipelines["transparent"_sid] =
         gGraphicsDevice.CreateGraphicsPipeline(transparentDesc);
 
-    GraphicsPipelineDesc markStencilDesc = desc;
-    markStencilDesc.blendDesc.RenderTarget[0].RenderTargetWriteMask = 0;
-    markStencilDesc.depthStencilDesc.DepthWriteMask =
-        D3D12_DEPTH_WRITE_MASK_ZERO;
-    markStencilDesc.depthStencilDesc.StencilEnable = TRUE;
-    markStencilDesc.depthStencilDesc.FrontFace = {
-        .StencilFailOp = D3D12_STENCIL_OP_KEEP,
-        .StencilDepthFailOp = D3D12_STENCIL_OP_KEEP,
-        .StencilPassOp = D3D12_STENCIL_OP_REPLACE,
-        .StencilFunc = D3D12_COMPARISON_FUNC_ALWAYS};
-    markStencilDesc.depthStencilDesc.BackFace =
-        markStencilDesc.depthStencilDesc.FrontFace;
+    GraphicsPipelineDesc billboardDesc = desc;
+    billboardDesc.vertexShader = {.code = billboardVS.mem,
+                                  .codeSize = billboardVS.size};
+    billboardDesc.geomShader = {.code = billboardGS.mem,
+                                .codeSize = billboardGS.size};
+    billboardDesc.pixelShader = {.code = billboardPS.mem,
+                                 .codeSize = billboardPS.size};
+    billboardDesc.topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_POINT;
+    billboardDesc.rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
+    billboardDesc.blendDesc.AlphaToCoverageEnable = TRUE;
 
-    mMarkStencilPipeline =
-        gGraphicsDevice.CreateGraphicsPipeline(markStencilDesc);
+    mPipelines["billboard"_sid] =
+        gGraphicsDevice.CreateGraphicsPipeline(billboardDesc);
 
-    GraphicsPipelineDesc drawReflectionsDesc = desc;
-    drawReflectionsDesc.rasterizerDesc.CullMode = D3D12_CULL_MODE_FRONT;
-    drawReflectionsDesc.depthStencilDesc.StencilEnable = TRUE;
-    drawReflectionsDesc.depthStencilDesc.FrontFace = {
-        .StencilFailOp = D3D12_STENCIL_OP_KEEP,
-        .StencilDepthFailOp = D3D12_STENCIL_OP_KEEP,
-        .StencilPassOp = D3D12_STENCIL_OP_KEEP,
-        .StencilFunc = D3D12_COMPARISON_FUNC_EQUAL};
-    drawReflectionsDesc.depthStencilDesc.BackFace =
-        drawReflectionsDesc.depthStencilDesc.FrontFace;
+    GraphicsPipelineDesc showNormalsDesc = desc;
+    showNormalsDesc.vertexShader = {.code = debugNormalsVS.mem,
+                                    .codeSize = debugNormalsVS.size};
+    showNormalsDesc.geomShader = {.code = debugNormalsGS.mem,
+                                  .codeSize = debugNormalsGS.size};
+    showNormalsDesc.pixelShader = {.code = debugNormalsPS.mem,
+                                   .codeSize = debugNormalsPS.size};
+    showNormalsDesc.topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 
-    mDrawReflectionsPipeline =
-        gGraphicsDevice.CreateGraphicsPipeline(drawReflectionsDesc);
-
-    GraphicsPipelineDesc shadowDesc = transparentDesc;
-    shadowDesc.depthStencilDesc.StencilEnable = TRUE;
-    shadowDesc.depthStencilDesc.FrontFace = {
-        .StencilFailOp = D3D12_STENCIL_OP_KEEP,
-        .StencilDepthFailOp = D3D12_STENCIL_OP_KEEP,
-        .StencilPassOp = D3D12_STENCIL_OP_INCR,
-        .StencilFunc = D3D12_COMPARISON_FUNC_EQUAL};
-
-    mShadowPipeline = gGraphicsDevice.CreateGraphicsPipeline(shadowDesc);
+    mPipelines["debug_normals"_sid] =
+        gGraphicsDevice.CreateGraphicsPipeline(showNormalsDesc);
 }
 
 Mesh* TestApp::CreateMesh(const Obj::Model& model)

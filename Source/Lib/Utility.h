@@ -130,7 +130,7 @@ constexpr void CopyRange(T* dst, const T* src, usize count)
         else
         {
             for (usize i = 0; i < count; i++)
-                dst[i] = src[i];
+                ::new (dst + i) T(src[i]);
         }
     }
     else

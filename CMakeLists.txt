@@ -36,7 +36,7 @@ file(GLOB_RECURSE SRC_FILES
 add_executable(App)
 
 if (WIN32)
-    set_target_properties(App PROPERTIES WIN32_EXECUTABLE TRUE)
+    set_target_properties(App PROPERTIES WIN32_EXECUTABLE TRUE) 
     target_link_libraries(App PRIVATE d3d12 dxgi D3DCompiler)
 else()
     message(FATAL_ERROR "Only Windows is supported!")
@@ -58,17 +58,35 @@ set(CSO_FILES "")
 
 foreach(SHADER_SRC ${SHADER_SRCS})
     get_filename_component(SHADER_NAME ${SHADER_SRC} NAME_WE)
+    string(REGEX MATCH "VS$" IS_VS "${SHADER_NAME}")
+    string(REGEX MATCH "PS$" IS_PS "${SHADER_NAME}")
+    string(REGEX MATCH "GS$" IS_GS "${SHADER_NAME}")
+    string(REGEX MATCH "CS$" IS_CS "${SHADER_NAME}")
 
-    set(CSO_OUT_VS "${SHADER_BUILD_PATH}/${SHADER_NAME}_vs.cso")
-    set(CSO_OUT_PS "${SHADER_BUILD_PATH}/${SHADER_NAME}_ps.cso")
+    set(CSO_OUT "${SHADER_BUILD_PATH}/${SHADER_NAME}.cso")
+
+    if(IS_VS)
+        set(SHADER_TARGET "vs_6_6")
+        set(SHADER_ENTRY "VS")
+    elseif(IS_PS)
+        set(SHADER_TARGET "ps_6_6")
+        set(SHADER_ENTRY "PS")
+    elseif(IS_GS)
+        set(SHADER_TARGET "gs_6_6")
+        set(SHADER_ENTRY "GS")
+    elseif(IS_CS)
+        set(SHADER_TARGET "cs_6_6")
+        set(SHADER_ENTRY "CS")
+    else() 
+        message(FATAL_ERROR "Unexpected shader filename! Must end in one of VS/GS/PS")
+    endif()
+
     add_custom_command(
-        OUTPUT ${CSO_OUT_VS} ${CSO_OUT_PS}
-        COMMAND dxc ${SHADER_SRC} /Od /Zi /T vs_6_6 /E "VS" /Fo ${CSO_OUT_VS} /Qembed_debug /I "${CMAKE_SOURCE_DIR}/Source"
-        COMMAND dxc ${SHADER_SRC} /Od /Zi /T ps_6_6 /E "PS" /Fo ${CSO_OUT_PS} /Qembed_debug /I "${CMAKE_SOURCE_DIR}/Source"
+        OUTPUT ${CSO_OUT}
+        COMMAND dxc ${SHADER_SRC} /Od /Zi /T ${SHADER_TARGET} /E ${SHADER_ENTRY} /Fo ${CSO_OUT} /Qembed_debug /I "${CMAKE_SOURCE_DIR}/Source"
         DEPENDS ${SHADER_SRC}
     )
-    list(APPEND CSO_FILES ${CSO_OUT_VS})
-    list(APPEND CSO_FILES ${CSO_OUT_PS})
+    list(APPEND CSO_FILES ${CSO_OUT})
 endforeach()
 
 add_custom_target(

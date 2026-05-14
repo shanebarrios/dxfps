@@ -1,6 +1,9 @@
 #include "Core/Events.h"
 #include "Core/Logger.h"
 #include "Graphics/GraphicsDevice.h"
+#include "Core/TestApp.h"
+
+extern TestApp app;
 
 void EventSystem::Init() {}
 
@@ -31,7 +34,7 @@ void EventSystem::HandleEvents()
         }
         break;
         case EventType::Resize: {
-            gGraphicsDevice.ResizeDrawWindow(event.resize.x, event.resize.y);
+            app.OnResize(event.resize.x, event.resize.y);
         }
         break;
         default: break;

@@ -13,12 +13,19 @@
                 "CMAKE_BUILD_TYPE": "Debug"
             }
         },
-        {
-            "name": "Release",
-            "inherits": "Default",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release"
-            }
+      {
+        "name": "Release",
+        "inherits": "Default",
+        "cacheVariables": {
+          "CMAKE_BUILD_TYPE": "Release"
         }
+      },
+      {
+        "name": "RelWithDebInfo",
+        "inherits": "Default",
+        "cacheVariables": {
+          "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+        }
+      }
     ]
 }

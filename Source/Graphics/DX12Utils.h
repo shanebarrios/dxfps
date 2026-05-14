@@ -1,11 +1,12 @@
 #pragma once
 
-#include "Lib/Types.h"
 #include "Graphics/DX12Common.h"
+#include "Lib/Types.h"
 
 namespace DX12::Utils
 {
-constexpr D3D12_RESOURCE_DESC BufferResourceDesc(usize size)
+constexpr D3D12_RESOURCE_DESC BufferResourceDesc(
+    usize size, D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE)
 {
     D3D12_RESOURCE_DESC bufferDesc;
     bufferDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
@@ -18,7 +19,7 @@ constexpr D3D12_RESOURCE_DESC BufferResourceDesc(usize size)
     bufferDesc.SampleDesc.Count = 1;
     bufferDesc.SampleDesc.Quality = 0;
     bufferDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    bufferDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+    bufferDesc.Flags = flags;
     return bufferDesc;
 }
 

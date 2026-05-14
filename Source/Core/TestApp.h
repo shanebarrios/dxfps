@@ -24,11 +24,17 @@ class TestApp
     void Update(const Timer& gameTimer);
 
     void Render();
+    
+    void OnResize(int width, int height);
 
   private:
     void InitPipelines();
 
     void InitScene();
+
+    void InitMaterials();
+
+    void InitGeometry();
 
     void Submit(Mesh* mesh,
                 const Math::Mat4& transform = Math::Mat4::Identity(),
@@ -55,14 +61,8 @@ class TestApp
 
     Graphics::GraphicsContext* mGraphicsContext = nullptr;
 
-    Graphics::Pipeline* mOpaquePipeline = nullptr;
-    Graphics::Pipeline* mMarkStencilPipeline = nullptr;
-    Graphics::Pipeline* mTransparentPipeline = nullptr;
-    Graphics::Pipeline* mDrawReflectionsPipeline = nullptr;
-    Graphics::Pipeline* mShadowPipeline = nullptr;
-
+    Graphics::Texture* mRenderTex = nullptr;
     Graphics::Texture* mDepthBuffer = nullptr;
-
     Graphics::GPUBuffer* mMaterialBuffer = nullptr;
 
     StaticArr<Material, 256> mMaterials{};
@@ -74,6 +74,10 @@ class TestApp
     HashTable<StringID, Mesh*> mMeshes{};
     HashTable<StringID, Graphics::Texture*> mTextures{};
     HashTable<StringID, MaterialIndex> mMaterialMap{};
+    HashTable<StringID, Graphics::Pipeline*> mPipelines{};
+
+    Graphics::GPUBuffer* mBillboardVertices{};
+
     Math::Mat4 mControllerTransform;
 
     DrawQueue mDrawQueue{};

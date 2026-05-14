@@ -107,12 +107,24 @@ void GrabCursor(bool32 grabbed)
         MapWindowPoints(gWin32.mainHwnd, nullptr,
                         reinterpret_cast<LPPOINT>(&rect), 2);
         ClipCursor(&rect);
-        ShowCursor(FALSE);
+        for (int i = 0; i < 10; i++)
+        {
+            if (::ShowCursor(FALSE) < 0)
+            {
+                break;
+            }
+        }
     }
     else
     {
         ClipCursor(nullptr);
-        ShowCursor(TRUE);
+        for (int i = 0; i < 10; i++)
+        {
+            if (::ShowCursor(TRUE) >= 0)
+            {
+                break;
+            }
+        }
     }
 }
 

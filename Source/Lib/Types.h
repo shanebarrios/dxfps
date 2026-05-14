@@ -86,3 +86,13 @@ template <> struct Tuple4<float>
 using Float2 = Tuple2<float>;
 using Float3 = Tuple3<float>;
 using Float4 = Tuple4<float>;
+
+template <typename T> struct Matrix3
+{
+    T data[9];
+};
+
+template <typename T> struct Matrix4
+{
+    T data[16];
+};

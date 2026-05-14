@@ -81,16 +81,18 @@ void Device::InitContext()
         DXGI_ADAPTER_DESC1 desc;
         adapter1->GetDesc1(&desc);
 
+        ID3D12Device* device = nullptr;
         if (!(desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) &&
             desc.DedicatedVideoMemory > maxVideoMemory &&
             SUCCEEDED(D3D12CreateDevice(adapter1, D3D_FEATURE_LEVEL_12_0,
-                                        IID_PPV_ARGS(&mDevice))))
+                                        IID_PPV_ARGS(&device))))
         {
             maxVideoMemory = desc.DedicatedVideoMemory;
             if (adapter4)
-            {
                 adapter4->Release();
-            }
+            if (mDevice)
+                mDevice->Release();
+            mDevice = device;
             HR_CHECK(adapter1->QueryInterface(IID_PPV_ARGS(&adapter4)));
         }
         adapter1->Release();
@@ -111,23 +113,49 @@ void Device::InitContext()
 
 void Device::InitQueues()
 {
-    D3D12_COMMAND_QUEUE_DESC queueDesc{};
-    queueDesc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
-    queueDesc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
+    const D3D12_COMMAND_QUEUE_DESC graphicsDesc{
+        .Type = D3D12_COMMAND_LIST_TYPE_DIRECT,
+        .Priority = 0,
+        .Flags = D3D12_COMMAND_QUEUE_FLAG_NONE,
+        .NodeMask = 0};
 
-    HR_CHECK(mDevice->CreateCommandQueue(&queueDesc,
+    HR_CHECK(mDevice->CreateCommandQueue(&graphicsDesc,
                                          IID_PPV_ARGS(&mGraphicsQueue.queue)));
     HR_CHECK(mDevice->CreateFence(0, D3D12_FENCE_FLAG_NONE,
                                   IID_PPV_ARGS(&mGraphicsQueue.fence)));
     mGraphicsQueue.fenceValue = 0;
     mGraphicsQueue.fenceEventHandle =
         CreateEventEx(nullptr, nullptr, 0, EVENT_ALL_ACCESS);
+    mGraphicsQueue.type = QueueType::Graphics;
+
+    const D3D12_COMMAND_QUEUE_DESC computeDesc{
+        .Type = D3D12_COMMAND_LIST_TYPE_COMPUTE,
+        .Priority = 0,
+        .Flags = D3D12_COMMAND_QUEUE_FLAG_NONE,
+        .NodeMask = 0};
+
+    HR_CHECK(mDevice->CreateCommandQueue(&computeDesc,
+                                         IID_PPV_ARGS(&mComputeQueue.queue)));
+    HR_CHECK(mDevice->CreateFence(0, D3D12_FENCE_FLAG_NONE,
+                                  IID_PPV_ARGS(&mComputeQueue.fence)));
+    mComputeQueue.fenceValue = 0;
+    mComputeQueue.fenceEventHandle =
+        CreateEventEx(nullptr, nullptr, 0, EVENT_ALL_ACCESS);
+    mComputeQueue.type = QueueType::Compute;
 }
 
 void Device::InitSwapchain()
 {
     if (mSwapChain)
-        mSwapChain->Release();
+    {
+        UINT flags = 0;
+        if (mTearingSupported)
+            flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
+        HR_CHECK(mSwapChain->ResizeBuffers(SwapchainLength, mDisplayWidth,
+                                           mDisplayHeight,
+                                           DX12::BackBufferFormat, flags));
+        return;
+    }
 
     UINT flags = 0;
     IDXGIFactory4* factory4 = nullptr;
@@ -173,15 +201,14 @@ void Device::InitSwapchain()
         reinterpret_cast<HWND>(gMainWindow.GetNativeHandle()), &desc, nullptr,
         nullptr, &swapchain));
     HR_CHECK(swapchain->QueryInterface(IID_PPV_ARGS(&mSwapChain)));
+    swapchain->Release();
 }
 
 void Device::InitDescriptorHeaps()
 {
-    // 1 view per back buffer
-    mRtvStagingHeap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
-                         SwapchainLength);
-    // Only 1 depth shader view (resused)
-    mDsvStagingHeap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1);
+    mRtvStagingHeap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 1024);
+    // Only 1 depth shader view (reused)
+    mDsvStagingHeap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1024);
     mSrvStagingHeap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
                          ResourceDescriptorHeapSize);
     mPassDescriptorHeap.Init(mDevice, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
@@ -231,21 +258,37 @@ void Device::InitRootSignature()
 {
     constexpr usize RootSigParamCount = 3;
 
-    static constexpr Array StaticSamplers = {{D3D12_STATIC_SAMPLER_DESC1{
-        .Filter = D3D12_FILTER_MIN_MAG_MIP_POINT,
-        .AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-        .AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-        .AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-        .MipLODBias = 0.0f,
-        .MaxAnisotropy = 1,
-        .ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS,
-        .BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK,
-        .MinLOD = 0.0f,
-        .MaxLOD = D3D12_FLOAT32_MAX,
-        .ShaderRegister = 0,
-        .RegisterSpace = 0,
-        .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL,
-        .Flags = D3D12_SAMPLER_FLAG_NONE}}};
+    static constexpr Array StaticSamplers = {
+        {D3D12_STATIC_SAMPLER_DESC1{
+             .Filter = D3D12_FILTER_MIN_MAG_MIP_POINT,
+             .AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+             .AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+             .AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+             .MipLODBias = 0.0f,
+             .MaxAnisotropy = 1,
+             .ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS,
+             .BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK,
+             .MinLOD = 0.0f,
+             .MaxLOD = D3D12_FLOAT32_MAX,
+             .ShaderRegister = 0,
+             .RegisterSpace = 0,
+             .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL,
+             .Flags = D3D12_SAMPLER_FLAG_NONE},
+         D3D12_STATIC_SAMPLER_DESC1{
+             .Filter = D3D12_FILTER_ANISOTROPIC,
+             .AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+             .AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+             .AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+             .MipLODBias = 0.0f,
+             .MaxAnisotropy = 8,
+             .ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS,
+             .BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK,
+             .MinLOD = 0.0f,
+             .MaxLOD = D3D12_FLOAT32_MAX,
+             .ShaderRegister = 1,
+             .RegisterSpace = 0,
+             .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL,
+             .Flags = D3D12_SAMPLER_FLAG_NONE}}};
 
     static constexpr Array<D3D12_ROOT_PARAMETER1, RootSigParamCount>
         rootParams = []() {
@@ -303,7 +346,6 @@ void Device::Shutdown()
 {
     // TODO: Make this part of the Queue class
     FlushGraphicsQueue();
-    CloseHandle(mGraphicsQueue.fenceEventHandle);
 
     mUploadBuffer.Flush();
     mUploadBuffer.Shutdown();
@@ -319,25 +361,37 @@ void Device::Shutdown()
         tex = {};
     }
 
-    mSwapChain->Release();
+    mRootSignature->Release();
 
     mGraphicsQueue.fence->Release();
     mGraphicsQueue.queue->Release();
+    CloseHandle(mGraphicsQueue.fenceEventHandle);
+    mComputeQueue.fence->Release();
+    mComputeQueue.queue->Release();
+    CloseHandle(mComputeQueue.fenceEventHandle);
+
+    mAllocator->Release();
+
+    mSwapChain->Release();
 
 #ifdef _DEBUG
     mDebugController->Release();
-    ID3D12DebugDevice* debugDevice;
-    if (SUCCEEDED(mDevice->QueryInterface(IID_PPV_ARGS(&debugDevice))))
+    ID3D12DebugDevice* debugDevice = nullptr;
+    mDevice->QueryInterface(IID_PPV_ARGS(&debugDevice));
+#endif
+
+    mAdapter->Release();
+    mDxgiFactory->Release();
+    mDevice->Release();
+
+#ifdef _DEBUG
+    if (debugDevice)
     {
         debugDevice->ReportLiveDeviceObjects(D3D12_RLDO_DETAIL |
                                              D3D12_RLDO_IGNORE_INTERNAL);
         debugDevice->Release();
     }
 #endif
-
-    mAllocator->Release();
-    mDevice->Release();
-    mDxgiFactory->Release();
 }
 
 void Device::FlushGraphicsQueue()
@@ -368,10 +422,21 @@ void Device::ResizeDrawWindow(int width, int height)
     mDisplayWidth = width;
     mDisplayHeight = height;
 
+    OutputDebugStringA("Ran\n");
+
     FlushGraphicsQueue();
+
+    for (Texture& tex : mSwapchainBuffers)
+    {
+        tex.resource->Release();
+        tex.resource = nullptr;
+        mRtvStagingHeap.FreeDescriptor(tex.rtvDescriptor);
+    }
 
     InitSwapchain();
     InitBackbuffers();
+
+    mSwapchainIndex = mSwapChain->GetCurrentBackBufferIndex();
 }
 
 Pipeline* Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc)
@@ -382,6 +447,9 @@ Pipeline* Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc)
     const D3D12_SHADER_BYTECODE psCode = {
         .pShaderBytecode = desc.pixelShader.code,
         .BytecodeLength = desc.pixelShader.codeSize};
+    const D3D12_SHADER_BYTECODE gsCode = {
+        .pShaderBytecode = desc.geomShader.code,
+        .BytecodeLength = desc.geomShader.codeSize};
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineDesc{
         .pRootSignature = mRootSignature,
@@ -389,7 +457,7 @@ Pipeline* Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc)
         .PS = psCode,
         .DS = {},
         .HS = {},
-        .GS = {},
+        .GS = gsCode,
         .StreamOutput = {},
         .BlendState = desc.blendDesc,
         .SampleMask = UINT_MAX,
@@ -401,7 +469,7 @@ Pipeline* Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc)
         .NumRenderTargets = desc.numRenderTargets,
         .RTVFormats = {},
         .DSVFormat = DX12::DepthStencilFormat,
-        .SampleDesc = {.Count = 1, .Quality = 0},
+        .SampleDesc = {.Count = 4, .Quality = 0},
         .NodeMask = 0,
         .CachedPSO = {},
         .Flags = D3D12_PIPELINE_STATE_FLAG_NONE};
@@ -419,6 +487,25 @@ Pipeline* Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc)
     return pipeline;
 }
 
+Pipeline* Device::CreateComputePipeline(const ComputePipelineDesc& desc)
+{
+    const D3D12_COMPUTE_PIPELINE_STATE_DESC pipelineDesc{
+        .pRootSignature = mRootSignature,
+        .CS = {.pShaderBytecode = desc.computeShader.code,
+               .BytecodeLength = desc.computeShader.codeSize},
+        .NodeMask = 0,
+        .CachedPSO = {},
+        .Flags = D3D12_PIPELINE_STATE_FLAG_NONE};
+
+    Pipeline* pipeline = new Pipeline{};
+    HR_CHECK(mDevice->CreateComputePipelineState(
+        &pipelineDesc, IID_PPV_ARGS(&pipeline->pipeline)));
+    pipeline->rootSignature = mRootSignature;
+    pipeline->type = PipelineType::Compute;
+
+    return pipeline;
+}
+
 GraphicsContext* Device::CreateGraphicsContext()
 {
     GraphicsContext* ctx = new GraphicsContext{};
@@ -431,6 +518,23 @@ GraphicsContext* Device::CreateGraphicsContext()
                                         ctx->cmdAllocators[mFrameIndex],
                                         nullptr, IID_PPV_ARGS(&ctx->cmdList)));
     ctx->cmdList->Close();
+    ctx->type = ContextType::Graphics;
+    return ctx;
+}
+
+ComputeContext* Device::CreateComputeContext()
+{
+    ComputeContext* ctx = new ComputeContext{};
+    for (ID3D12CommandAllocator*& cmdAlloc : ctx->cmdAllocators)
+    {
+        HR_CHECK(mDevice->CreateCommandAllocator(
+            D3D12_COMMAND_LIST_TYPE_COMPUTE, IID_PPV_ARGS(&cmdAlloc)));
+    }
+    HR_CHECK(mDevice->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_COMPUTE,
+                                        ctx->cmdAllocators[mFrameIndex],
+                                        nullptr, IID_PPV_ARGS(&ctx->cmdList)));
+    ctx->cmdList->Close();
+    ctx->type = ContextType::Compute;
     return ctx;
 }
 
@@ -454,12 +558,29 @@ Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
     D3D12_RESOURCE_STATES initState = D3D12_RESOURCE_STATE_COMMON;
     const D3D12_CLEAR_VALUE* pClearValue = nullptr;
 
-    if (desc.viewFlags & TextureView_Dsv)
+    if (desc.optimizedClear)
     {
         clearValue.Format = desc.resourceDesc.Format;
-        clearValue.DepthStencil.Depth = 1.0f;
-        clearValue.DepthStencil.Stencil = 0;
+        if (desc.optimizedClear->type == ClearValue::DepthStencil)
+        {
+            clearValue.DepthStencil.Depth =
+                desc.optimizedClear->depthStencil.depth;
+            clearValue.DepthStencil.Stencil =
+                static_cast<UINT8>(desc.optimizedClear->depthStencil.stencil);
+        }
+        else
+        {
+            const Float4& value = desc.optimizedClear->color.value;
+            clearValue.Color[0] = value.x;
+            clearValue.Color[1] = value.y;
+            clearValue.Color[2] = value.z;
+            clearValue.Color[3] = value.w;
+        }
         pClearValue = &clearValue;
+    }
+
+    if (desc.viewFlags & TextureView_Dsv)
+    {
         initState = D3D12_RESOURCE_STATE_DEPTH_WRITE;
     }
 
@@ -563,12 +684,22 @@ Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
     {
         const D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc = {
             .Format = tex->desc.Format,
-            .ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D,
+            .ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2DMS,
             .Flags = D3D12_DSV_FLAG_NONE,
             .Texture2D = {.MipSlice = 0}};
         tex->dsvDescriptor = mDsvStagingHeap.AllocDescriptor();
         mDevice->CreateDepthStencilView(resource, &dsvDesc,
                                         tex->dsvDescriptor.handleCpu);
+    }
+    if (desc.viewFlags & TextureView_Rtv)
+    {
+        const D3D12_RENDER_TARGET_VIEW_DESC rtvDesc{
+            .Format = tex->desc.Format,
+            .ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2DMS,
+            .Texture2DMS = {}};
+        tex->rtvDescriptor = mRtvStagingHeap.AllocDescriptor();
+        mDevice->CreateRenderTargetView(resource, &rtvDesc,
+                                        tex->rtvDescriptor.handleCpu);
     }
 
     return tex;
@@ -581,15 +712,23 @@ GPUBuffer* Device::CreateBuffer(const BufferDesc& desc)
     {
     case BufferAccess::GPULocal: heapType = D3D12_HEAP_TYPE_DEFAULT; break;
     case BufferAccess::Upload: heapType = D3D12_HEAP_TYPE_UPLOAD; break;
+    case BufferAccess::GPUUpload: heapType = D3D12_HEAP_TYPE_GPU_UPLOAD; break;
+    case BufferAccess::Readback: heapType = D3D12_HEAP_TYPE_READBACK; break;
     default: break;
     }
-    const D3D12_RESOURCE_DESC resourceDesc =
+    D3D12_RESOURCE_DESC resourceDesc =
         DX12::Utils::BufferResourceDesc(desc.size);
+    if (desc.viewFlags & BufferView_Uav)
+    {
+        resourceDesc.Flags |= D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+    }
+
+    const D3D12_RESOURCE_STATES initState = D3D12_RESOURCE_STATE_COMMON;
 
     GPUBuffer* buf = new GPUBuffer{};
     buf->type = GPUResourceType::Buffer;
     buf->desc = resourceDesc;
-    buf->state = D3D12_RESOURCE_STATE_COMMON;
+    buf->state = initState;
     buf->resourceOffset = 0;
     buf->resourceSize = desc.size;
 
@@ -600,13 +739,15 @@ GPUBuffer* Device::CreateBuffer(const BufferDesc& desc)
         .CustomPool = nullptr,
         .pPrivateData = nullptr};
 
-    HR_CHECK(mAllocator->CreateResource(
-        &allocDesc, &resourceDesc, D3D12_RESOURCE_STATE_COMMON, nullptr,
-        &buf->allocation, IID_PPV_ARGS(&buf->resource)));
+    HR_CHECK(mAllocator->CreateResource(&allocDesc, &resourceDesc, initState,
+                                        nullptr, &buf->allocation,
+                                        IID_PPV_ARGS(&buf->resource)));
 
     buf->gpuAddress = buf->resource->GetGPUVirtualAddress();
     buf->stride = desc.stride;
-    if (desc.access == BufferAccess::Upload)
+    if (desc.access == BufferAccess::Upload ||
+        desc.access == BufferAccess::GPUUpload ||
+        desc.access == BufferAccess::Readback)
     {
         buf->resource->Map(0, nullptr, reinterpret_cast<void**>(&buf->mapped));
     }
@@ -639,7 +780,21 @@ GPUBuffer* Device::CreateBuffer(const BufferDesc& desc)
     }
     if (desc.viewFlags & BufferView_Uav)
     {
-        // TODO
+        const UINT numElements =
+            static_cast<UINT>(desc.stride == 0 ? 1 : desc.size / desc.stride);
+        const D3D12_UNORDERED_ACCESS_VIEW_DESC viewDesc{
+            .Format = resourceDesc.Format,
+            .ViewDimension = D3D12_UAV_DIMENSION_BUFFER,
+            .Buffer = {
+                .FirstElement = 0,
+                .NumElements = numElements,
+                .StructureByteStride = static_cast<UINT>(desc.stride),
+                .CounterOffsetInBytes = 0,
+                .Flags = D3D12_BUFFER_UAV_FLAG_NONE,
+            }};
+        buf->uavDescriptor = mPassDescriptorHeap.AllocReservedDescriptor();
+        mDevice->CreateUnorderedAccessView(buf->resource, nullptr, &viewDesc,
+                                           buf->uavDescriptor.handleCpu);
     }
 
     return buf;
@@ -651,7 +806,7 @@ void Device::DestroyPipeline(Pipeline* pipeline)
     delete pipeline;
 }
 
-void Device::DestroyContext(GraphicsContext* context)
+void Device::DestroyContext(Context* context)
 {
     context->cmdList->Release();
     for (ID3D12CommandAllocator* alloc : context->cmdAllocators)
@@ -699,15 +854,60 @@ void Device::DestroyBuffer(GPUBuffer* buffer)
     delete buffer;
 }
 
-void Device::SubmitContext(GraphicsContext* ctx)
+Receipt Device::SubmitContext(Context* ctx)
 {
-    // TODO: Only Graphics queue for now. Also we may want to get receipt
     ctx->cmdList->Close();
     ID3D12CommandList* list = ctx->cmdList;
 
-    mGraphicsQueue.queue->ExecuteCommandLists(1, &list);
-    mGraphicsQueue.queue->Signal(mGraphicsQueue.fence,
-                                 ++mGraphicsQueue.fenceValue);
+    QueueType queueType;
+    if (ctx->type == ContextType::Graphics)
+        queueType = QueueType::Graphics;
+    else if (ctx->type == ContextType::Compute)
+        queueType = QueueType::Compute;
+    else
+        ASSERT(false);
+
+    Queue& queue = GetQueue(queueType);
+    queue.queue->ExecuteCommandLists(1, &list);
+    queue.queue->Signal(queue.fence, ++queue.fenceValue);
+
+    return Receipt{.queueType = queueType, .fenceValue = queue.fenceValue};
+}
+
+void Device::WaitOnWork(const Receipt& receipt, WaitType type)
+{
+    Queue& submittedQueue = GetQueue(receipt.queueType);
+    if (type == WaitType::CPU)
+    {
+        if (submittedQueue.fence->GetCompletedValue() < receipt.fenceValue)
+        {
+            submittedQueue.fence->SetEventOnCompletion(
+                receipt.fenceValue, submittedQueue.fenceEventHandle);
+            WaitForSingleObject(submittedQueue.fenceEventHandle, INFINITE);
+        }
+        return;
+    }
+
+    QueueType queueType;
+    if (type == WaitType::Graphics)
+        queueType = QueueType::Graphics;
+    else if (type == WaitType::Compute)
+        queueType = QueueType::Compute;
+    else
+        ASSERT(false);
+
+    Queue& queue = GetQueue(queueType);
+    queue.queue->Wait(submittedQueue.fence, receipt.fenceValue);
+}
+
+Queue& Device::GetQueue(QueueType type)
+{
+    switch (type)
+    {
+    case QueueType::Graphics: return mGraphicsQueue;
+    case QueueType::Compute: return mComputeQueue;
+    default: __assume(false);
+    }
 }
 
 } // namespace Graphics

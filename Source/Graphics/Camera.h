@@ -20,7 +20,7 @@ struct CameraSpec
     float verticalFov = 45.0f;
     float aspect = 16.0f / 9.0f;
     float nearPlane = 0.1f;
-    float farPlane = 100.0f;
+    float farPlane = 1000.0f;
 };
 
 // TODO: eventually this would be attached to some entity

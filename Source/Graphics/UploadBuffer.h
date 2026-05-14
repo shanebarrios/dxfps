@@ -1,7 +1,8 @@
 #pragma once
 
-#include "Lib/Types.h"
 #include "Graphics/DX12Common.h"
+#include "Graphics/Graphics.h"
+#include "Lib/Types.h"
 
 namespace Graphics
 {

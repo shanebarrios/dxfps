@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Lib/Types.h"
 #include <cmath>
 #include <intrin.h>
 
@@ -90,6 +91,11 @@ template <typename T> inline constexpr T Square(T val)
     return val * val;
 }
 
+inline float Exp(float exp)
+{
+    return std::expf(exp);
+}
+
 inline float Pow(float base, float exp)
 {
     return std::pow(base, exp);
@@ -98,6 +104,19 @@ inline float Pow(float base, float exp)
 inline double Pow(double base, double exp)
 {
     return std::pow(base, exp);
+}
+
+inline float RandInRange(float lower, float upper)
+{
+    static u32 seed = 0;
+    // Stolen from Stack Overflow
+    seed = (seed ^ 61) ^ (seed >> 16);
+    seed = seed + (seed << 3);
+    seed = seed ^ (seed >> 4);
+    seed = seed * 0x27d4eb2d;
+    seed = seed ^ (seed >> 15);
+
+    return (static_cast<float>(seed) / UINT_MAX) * (upper - lower) + lower;
 }
 
 } // namespace Math

@@ -62,8 +62,10 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
         const UINT height = HIWORD(lParam);
         window->clientWidth = width;
         window->clientHeight = height;
-
-        gEventSystem.QueueResizeEvent(width, height);
+    }
+    break;
+    case WM_EXITSIZEMOVE: {
+        gEventSystem.QueueResizeEvent(window->clientWidth, window->clientHeight);
     }
     break;
     case WM_INPUT: {

@@ -15,6 +15,19 @@ class Allocator;
 namespace Graphics
 {
 
+struct Receipt
+{
+    QueueType queueType;
+    u64 fenceValue;
+};
+
+enum class WaitType
+{
+    CPU,
+    Graphics,
+    Compute
+};
+
 class Device
 {
   public:
@@ -46,17 +59,23 @@ class Device
     Texture* GetBackbuffer() { return &mSwapchainBuffers[mSwapchainIndex]; }
 
     Pipeline* CreateGraphicsPipeline(const GraphicsPipelineDesc& desc);
+    Pipeline* CreateComputePipeline(const ComputePipelineDesc& desc);
+
     GraphicsContext* CreateGraphicsContext();
+    ComputeContext* CreateComputeContext();
+
     Texture* CreateTexture(const TextureDesc& desc, const void* data);
     GPUBuffer* CreateBuffer(const BufferDesc& desc);
 
     // TODO
     void DestroyPipeline(Pipeline* pipeline);
-    void DestroyContext(GraphicsContext* context);
+    void DestroyContext(Context* context);
     void DestroyTexture(Texture* texture);
     void DestroyBuffer(GPUBuffer* buffer);
 
-    void SubmitContext(GraphicsContext* ctx);
+    Receipt SubmitContext(Context* ctx);
+
+    void WaitOnWork(const Receipt& receipt, WaitType type);
 
     ID3D12RootSignature* GetDefaultRootSignature() { return mRootSignature; }
 
@@ -69,12 +88,14 @@ class Device
     void InitDataBuffers();
     void InitRootSignature();
 
+    Queue& GetQueue(QueueType type);
+
     // TODO: Remove this, make it part of Queue class
     void FlushGraphicsQueue();
 
   private:
 #ifdef _DEBUG
-    ID3D12Debug1* mDebugController;
+    ID3D12Debug3* mDebugController;
 #endif
     IDXGIFactory7* mDxgiFactory;
     ID3D12Device* mDevice;
@@ -87,6 +108,7 @@ class Device
 
   private:
     Queue mGraphicsQueue;
+    Queue mComputeQueue;
 
     D3D12MA::Allocator* mAllocator;
 

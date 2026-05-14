@@ -5,7 +5,7 @@
 
 namespace Graphics
 {
-void GraphicsContext::Shutdown()
+void Context::Shutdown()
 {
     cmdList->Release();
     for (ID3D12CommandAllocator* alloc : cmdAllocators)
@@ -14,7 +14,7 @@ void GraphicsContext::Shutdown()
     }
 }
 
-void GraphicsContext::Reset()
+void Context::Reset()
 {
     const usize frameIndex = gGraphicsDevice.GetFrameIndex();
     cmdAllocators[frameIndex]->Reset();
@@ -22,18 +22,39 @@ void GraphicsContext::Reset()
     ID3D12DescriptorHeap* heaps[] = {
         gGraphicsDevice.GetPassDescriptorHeap().GetNativeHeap()};
     cmdList->SetDescriptorHeaps(1, heaps);
-    cmdList->SetGraphicsRootSignature(
-        gGraphicsDevice.GetDefaultRootSignature());
+    if (type == ContextType::Graphics)
+        cmdList->SetGraphicsRootSignature(
+            gGraphicsDevice.GetDefaultRootSignature());
+    else
+        cmdList->SetComputeRootSignature(
+            gGraphicsDevice.GetDefaultRootSignature());
 }
 
-void GraphicsContext::InsertBarrier(GPUResource* resource,
-                                    D3D12_RESOURCE_STATES newState)
+void Context::CopyResource(const GPUResource* dst, const GPUResource* src)
 {
-    // TODO: Batch these
+    cmdList->CopyResource(dst->resource, src->resource);
+}
+
+void Context::InsertBarrier(GPUResource* resource,
+                            D3D12_RESOURCE_STATES newState)
+{
+    if (newState == resource->state)
+        return;
+
+    if (pendingBarriers.Size() == pendingBarriers.Capacity())
+        FlushBarriers();
+
     const D3D12_RESOURCE_BARRIER barrier = DX12::Utils::ResourceBarrier(
         resource->resource, resource->state, newState);
-    cmdList->ResourceBarrier(1, &barrier);
+
+    pendingBarriers.Append(barrier);
     resource->state = newState;
+}
+
+void Context::FlushBarriers()
+{
+    cmdList->ResourceBarrier(pendingBarriers.Size(), pendingBarriers.Data());
+    pendingBarriers.Clear();
 }
 
 void GraphicsContext::SetViewports(Span<const Viewport> viewports)
@@ -123,7 +144,7 @@ void GraphicsContext::SetPushConstants(u32 slot, const void* data, usize size,
     ASSERT(size % 4 == 0);
     cmdList->SetGraphicsRoot32BitConstants(static_cast<UINT>(slot),
                                            static_cast<UINT>(size / 4), data,
-                                           static_cast<UINT>(offset));
+                                           static_cast<UINT>(offset / 4));
 }
 
 void GraphicsContext::ClearRenderTarget(const Texture* tex,
@@ -154,6 +175,40 @@ void GraphicsContext::DrawIndexedInstanced(usize indexCount,
         static_cast<UINT>(indexCount), static_cast<UINT>(instanceCount),
         static_cast<UINT>(startIndex), static_cast<UINT>(startVertex),
         static_cast<UINT>(startInstance));
+}
+
+void GraphicsContext::DrawInstanced(usize vertexCount, usize instanceCount,
+                                    usize startVertex, usize startInstance)
+{
+    cmdList->DrawInstanced(
+        static_cast<UINT>(vertexCount), static_cast<UINT>(instanceCount),
+        static_cast<UINT>(startVertex), static_cast<UINT>(startInstance));
+}
+
+void GraphicsContext::ResolveImage(const Texture* src, const Texture* dst)
+{
+    cmdList->ResolveSubresource(dst->resource, 0, src->resource, 0,
+                                src->desc.Format);
+}
+
+void ComputeContext::SetPipeline(const Pipeline* pipeline)
+{
+    ASSERT(pipeline->type == PipelineType::Compute);
+    cmdList->SetPipelineState(pipeline->pipeline);
+}
+
+void ComputeContext::Dispatch(u32 groupCountX, u32 groupCountY, u32 groupCountZ)
+{
+    cmdList->Dispatch(groupCountX, groupCountY, groupCountZ);
+}
+
+void ComputeContext::SetPushConstants(u32 slot, const void* data, usize size,
+                                      usize offset)
+{
+    ASSERT(size % 4 == 0);
+    cmdList->SetComputeRoot32BitConstants(static_cast<UINT>(slot),
+                                          static_cast<UINT>(size / 4), data,
+                                          static_cast<UINT>(offset / 4));
 }
 
 } // namespace Graphics

@@ -84,6 +84,7 @@ struct ShaderMaterial
     uint shininessMap;
 
     float2 uvScale;
+    float2 uvTranslate;
 
     void Init()
     {
@@ -97,6 +98,7 @@ struct ShaderMaterial
         diffuseMap = INVALID_TEX_INDEX;
         shininessMap = INVALID_TEX_INDEX;
         uvScale = float2(1.0f, 1.0f);
+        uvTranslate = float2(0.0f, 0.0f);
     }
 };
 
@@ -110,6 +112,13 @@ struct Vertex
 #ifdef __cplusplus
     bool operator==(const Vertex& other) const = default;
 #endif
+};
+
+struct BillboardVertex
+{
+    float3 pos;
+    uint texIndex;
+    float2 size;
 };
 
 #ifdef __cplusplus

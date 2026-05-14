@@ -1,12 +1,12 @@
 #pragma once
 
-#include "Lib/Types.h"
 #include "Core/Memory.h"
 #include "Graphics/DX12Common.h"
 #include "Lib/Array.h"
 #include "Lib/Math.h"
 #include "Lib/Span.h"
 #include "Lib/StaticArr.h"
+#include "Lib/Types.h"
 
 namespace D3D12MA
 {
@@ -52,7 +52,9 @@ enum TextureViewFlags
 enum class BufferAccess
 {
     GPULocal,
-    Upload
+    Upload,
+    GPUUpload,
+    Readback
 };
 
 enum class GPUResourceType
@@ -61,15 +63,10 @@ enum class GPUResourceType
     Texture
 };
 
-enum class ShaderType
-{
-    Vertex,
-    Pixel
-};
-
 enum class PipelineType
 {
-    Graphics
+    Graphics,
+    Compute
 };
 
 struct BufferDesc
@@ -80,10 +77,33 @@ struct BufferDesc
     BufferAccess access;
 };
 
+struct ClearValue
+{
+    enum Type
+    {
+        DepthStencil,
+        Color
+    };
+    Type type;
+
+    union {
+        struct
+        {
+            float depth;
+            u32 stencil;
+        } depthStencil;
+        struct
+        {
+            Float4 value;
+        } color;
+    };
+};
+
 struct TextureDesc
 {
     D3D12_RESOURCE_DESC resourceDesc;
     TextureViewFlags viewFlags;
+    Optional<ClearValue> optimizedClear;
 };
 
 using DescriptorIndex = u32;
@@ -133,50 +153,8 @@ struct Texture : public GPUResource
     Descriptor uavDescriptor;
 };
 
-struct DescriptorBinding
-{
-    u32 index;
-    GPUResource* resource;
-    bool isRoot;
-};
-
-class DescriptorSet
-{
-  public:
-    void SetCbvBinding(GPUBuffer* buf);
-
-    void SetSrvBinding(const DescriptorBinding& binding);
-
-    void SetUavBinding(const DescriptorBinding& binding);
-
-    const GPUBuffer* GetCbvBinding() const { return mCbvBinding; }
-
-    Span<const DescriptorBinding> GetSrvBindings() const
-    {
-        return mSrvBindings;
-    }
-
-    Span<const DescriptorBinding> GetUavBindings() const
-    {
-        return mUavBindings;
-    }
-
-  private:
-    GPUBuffer* mCbvBinding = nullptr;
-    StaticArr<DescriptorBinding, MaxDescriptorBindings> mSrvBindings = {};
-    StaticArr<DescriptorBinding, MaxDescriptorBindings> mUavBindings = {};
-    u32 mNumSrvBindings = 0;
-    u32 mNumUavBindings = 0;
-};
-
-struct DescriptorSetLayout
-{
-    StaticArr<DescriptorSet, MaxDescriptorSets> sets;
-};
-
 struct Shader
 {
-    ShaderType type;
     void* code;
     usize codeSize;
 };
@@ -185,6 +163,7 @@ struct GraphicsPipelineDesc
 {
     Shader vertexShader;
     Shader pixelShader;
+    Shader geomShader;
     D3D12_RASTERIZER_DESC rasterizerDesc;
     D3D12_BLEND_DESC blendDesc;
     D3D12_DEPTH_STENCIL_DESC depthStencilDesc;
@@ -194,6 +173,11 @@ struct GraphicsPipelineDesc
     D3D12_PRIMITIVE_TOPOLOGY_TYPE topology;
 };
 
+struct ComputePipelineDesc
+{
+    Shader computeShader;
+};
+
 struct Pipeline
 {
     PipelineType type;
@@ -201,8 +185,15 @@ struct Pipeline
     ID3D12RootSignature* rootSignature;
 };
 
+enum class QueueType
+{
+    Graphics,
+    Compute
+};
+
 struct Queue
 {
+    QueueType type;
     ID3D12CommandQueue* queue;
     ID3D12Fence* fence;
     HANDLE fenceEventHandle;
@@ -224,17 +215,32 @@ struct RGBA32F
     float a;
 };
 
-struct GraphicsContext
+enum class ContextType
 {
+    Graphics,
+    Compute
+};
+
+struct Context
+{
+    ContextType type;
     ID3D12GraphicsCommandList* cmdList;
     Array<ID3D12CommandAllocator*, FramesInFlight> cmdAllocators;
+    StaticArr<D3D12_RESOURCE_BARRIER, 16> pendingBarriers{};
 
     void Shutdown();
 
     void Reset();
 
+    void CopyResource(const GPUResource* dst, const GPUResource* src);
+
     void InsertBarrier(GPUResource* resource, D3D12_RESOURCE_STATES newState);
 
+    void FlushBarriers();
+};
+
+struct GraphicsContext : public Context
+{
     void SetViewports(Span<const Viewport> viewports);
     void SetScissorRects(Span<const RectInt> rects);
     void SetRenderTargets(Span<Texture* const> renderTargets,
@@ -252,6 +258,19 @@ struct GraphicsContext
     void DrawIndexedInstanced(usize indexCount, usize instanceCount,
                               usize startIndex, usize startVertex,
                               usize startInstance);
+    void DrawInstanced(usize vertexCount, usize instanceCount,
+                       usize startVertex, usize startInstance);
+
+    void ResolveImage(const Texture* src, const Texture* dst);
+};
+
+struct ComputeContext : public Context
+{
+    void SetPipeline(const Pipeline* pipeline);
+
+    void Dispatch(u32 groupCountX, u32 groupCountY, u32 groupCountZ);
+
+    void SetPushConstants(u32 slot, const void* data, usize size, usize offset);
 };
 
 } // namespace Graphics

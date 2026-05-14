@@ -6,6 +6,7 @@
 #include "Core/Memory.h"
 #include "Core/TestApp.h"
 #include "Core/Window.h"
+#include "Graphics/GraphicsDevice.h"
 #include "Lib/Timer.h"
 #include "Platform/Platform.h"
 #include <cstdio>
@@ -21,7 +22,7 @@ struct FrameStats
 FrameStats gFrameStats;
 bool32 gShouldQuit = false;
 
-static TestApp app;
+TestApp app;
 
 static void BigInit()
 {

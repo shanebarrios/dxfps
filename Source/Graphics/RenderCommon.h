@@ -23,6 +23,7 @@ struct Material
     float dissolve;
 
     Float2 uvScale;
+    Float2 uvTranslate;
 
     Graphics::Texture* ambientMap;
     Graphics::Texture* specularMap;
@@ -40,6 +41,7 @@ struct Material
         shininess = 32;
         dissolve = 1.0f;
         uvScale = {1.0f, 1.0f};
+        uvTranslate = {0.0f, 0.0f};
         ambientMap = nullptr;
         specularMap = nullptr;
         diffuseMap = nullptr;
