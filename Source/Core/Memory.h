@@ -113,6 +113,14 @@ inline Arena gSingleFrameAllocator;
 inline Arena gPermanentAllocator;
 inline thread_local Arena gScratchAllocator;
 
+template <typename T> class Allocator
+{
+    using Pointer = T*;
+    using ConstPointer = const T*;
+    using VoidPointer = void*;
+    using ConstVoidPointer = const void*;
+};
+
 enum class AllocTag
 {
     SingleFrame,

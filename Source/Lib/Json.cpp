@@ -294,7 +294,7 @@ static Optional<String> ParseString(StringView& str)
     return {};
 }
 
-Optional<Json> ParseValue(StringView& str);
+static Optional<Json> ParseValue(StringView& str);
 
 static Optional<Json> ParseElement(StringView& str)
 {

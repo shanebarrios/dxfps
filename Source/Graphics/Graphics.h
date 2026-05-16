@@ -115,6 +115,11 @@ struct Descriptor
     D3D12_CPU_DESCRIPTOR_HANDLE handleCpu;
     D3D12_GPU_DESCRIPTOR_HANDLE handleGpu;
     DescriptorIndex index;
+
+    constexpr operator bool() const { return IsValid(); }
+    constexpr bool operator!() const { return !IsValid(); }
+
+    constexpr bool IsValid() const { return handleCpu.ptr != 0; }
 };
 
 struct DescriptorAllocation
@@ -134,6 +139,15 @@ struct GPUResource
     ID3D12Resource* resource;
     usize resourceOffset;
     usize resourceSize;
+
+    Descriptor srvDescriptor;
+    Descriptor uavDescriptor;
+
+    bool HasSRV() const { return srvDescriptor.IsValid(); }
+    bool HasUAV() const { return uavDescriptor.IsValid(); }
+
+    DescriptorIndex GetSRVIndex() const { return srvDescriptor.index; }
+    DescriptorIndex GetUAVIndex() const { return uavDescriptor.index; }
 };
 
 struct GPUBuffer : public GPUResource
@@ -141,16 +155,22 @@ struct GPUBuffer : public GPUResource
     u8* mapped;
     usize stride;
     Descriptor cbvDescriptor;
-    Descriptor srvDescriptor;
-    Descriptor uavDescriptor;
+
+    bool HasCBV() const { return cbvDescriptor.IsValid(); }
+
+    DescriptorIndex GetCBVIndex() const { return cbvDescriptor.index; }
 };
 
 struct Texture : public GPUResource
 {
     Descriptor rtvDescriptor;
     Descriptor dsvDescriptor;
-    Descriptor srvDescriptor;
-    Descriptor uavDescriptor;
+
+    bool HasRTV() const { return rtvDescriptor.IsValid(); }
+    bool HasDSV() const { return dsvDescriptor.IsValid(); }
+
+    DescriptorIndex GetRTVIndex() const { return rtvDescriptor.index; }
+    DescriptorIndex GetDSVIndex() const { return dsvDescriptor.index; }
 };
 
 struct Shader
@@ -185,21 +205,6 @@ struct Pipeline
     ID3D12RootSignature* rootSignature;
 };
 
-enum class QueueType
-{
-    Graphics,
-    Compute
-};
-
-struct Queue
-{
-    QueueType type;
-    ID3D12CommandQueue* queue;
-    ID3D12Fence* fence;
-    HANDLE fenceEventHandle;
-    u64 fenceValue;
-};
-
 struct Viewport
 {
     Rect rect;
@@ -224,6 +229,7 @@ enum class ContextType
 struct Context
 {
     ContextType type;
+    const Pipeline* activePipeline;
     ID3D12GraphicsCommandList* cmdList;
     Array<ID3D12CommandAllocator*, FramesInFlight> cmdAllocators;
     StaticArr<D3D12_RESOURCE_BARRIER, 16> pendingBarriers{};
@@ -250,7 +256,11 @@ struct GraphicsContext : public Context
     void SetIndexBuffer(const GPUBuffer* buffer);
 
     void SetConstantBuffer(u32 slot, const GPUBuffer* buf, usize offset);
-    void SetPushConstants(u32 slot, const void* data, usize size, usize offset);
+    void SetPushConstants(const void* data, usize size, usize offset);
+    template <typename T> void SetPushConstants(const T& val)
+    {
+        SetPushConstants(&val, sizeof(val), 0);
+    }
 
     void ClearRenderTarget(const Texture* tex, const RGBA32F& color);
     void ClearDepthStencil(const Texture* tex, float depth, u8 stencil);
@@ -262,6 +272,8 @@ struct GraphicsContext : public Context
                        usize startVertex, usize startInstance);
 
     void ResolveImage(const Texture* src, const Texture* dst);
+
+    void Dispatch(u32 groupCountX, u32 groupCountY, u32 groupCountZ);
 };
 
 struct ComputeContext : public Context
@@ -270,7 +282,12 @@ struct ComputeContext : public Context
 
     void Dispatch(u32 groupCountX, u32 groupCountY, u32 groupCountZ);
 
-    void SetPushConstants(u32 slot, const void* data, usize size, usize offset);
+    void SetPushConstants(const void* data, usize size, usize offset);
+
+    template <typename T> void SetPushConstants(const T& val)
+    {
+        SetPushConstants(&val, sizeof(val), 0);
+    }
 };
 
 } // namespace Graphics

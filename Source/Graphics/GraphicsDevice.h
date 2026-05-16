@@ -15,17 +15,39 @@ class Allocator;
 namespace Graphics
 {
 
+enum class WaitType
+{
+    CPU,
+    Graphics,
+    Compute
+};
+
+enum class QueueType
+{
+    Graphics,
+    Compute
+};
+
 struct Receipt
 {
     QueueType queueType;
     u64 fenceValue;
 };
 
-enum class WaitType
+struct Queue
 {
-    CPU,
-    Graphics,
-    Compute
+    QueueType type;
+    ID3D12CommandQueue* queue;
+    ID3D12Fence* fence;
+    HANDLE fenceEventHandle;
+    u64 fenceValue;
+
+    void Init(QueueType type);
+    void Shutdown();
+
+    void WaitForFenceCPU(u64 value);
+
+    void WaitIdle();
 };
 
 class Device
@@ -90,9 +112,6 @@ class Device
 
     Queue& GetQueue(QueueType type);
 
-    // TODO: Remove this, make it part of Queue class
-    void FlushGraphicsQueue();
-
   private:
 #ifdef _DEBUG
     ID3D12Debug3* mDebugController;
@@ -120,7 +139,13 @@ class Device
     StagingDescriptorHeap mSrvStagingHeap;
     PassDescriptorHeap mPassDescriptorHeap;
 
-    Array<u64, FramesInFlight> mFrameEndFences;
+    struct FrameFences
+    {
+        u64 graphics;
+        u64 compute;
+    };
+
+    Array<FrameFences, FramesInFlight> mFrameEndFences;
 
     usize mSwapchainIndex;
     usize mFrameIndex;

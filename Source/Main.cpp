@@ -7,6 +7,7 @@
 #include "Core/TestApp.h"
 #include "Core/Window.h"
 #include "Graphics/GraphicsDevice.h"
+#include "Lib/EnumMap.h"
 #include "Lib/Timer.h"
 #include "Platform/Platform.h"
 #include <cstdio>

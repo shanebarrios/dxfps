@@ -119,4 +119,14 @@ inline float RandInRange(float lower, float upper)
     return (static_cast<float>(seed) / UINT_MAX) * (upper - lower) + lower;
 }
 
+inline constexpr int CeilingDiv(int numer, int denom)
+{
+    return (numer + denom - 1) / denom;
+}
+
+inline float Gaussian(float x, float sigma)
+{
+    return Exp(-x * x / (2.0f * sigma * sigma));
+}
+
 } // namespace Math

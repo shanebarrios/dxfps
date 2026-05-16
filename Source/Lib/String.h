@@ -430,9 +430,7 @@ BasicString<CharT>& BasicString<CharT>::operator=(
     return *this;
 }
 
-using StringID = u64;
-
-constexpr StringID ToStringID(StringView str)
+constexpr u64 ToStringID(StringView str)
 {
     constexpr u64 fnvOffsetBasis = 14695981039346656037ull;
     constexpr u64 fnvPrime = 1099511628211ull;
@@ -446,6 +444,17 @@ constexpr StringID ToStringID(StringView str)
     }
     return hash;
 }
+
+struct StringID
+{
+    constexpr StringID(u64 value_ = 0) : value{value_} {}
+    constexpr StringID(StringView str) : value{ToStringID(str)} {}
+    constexpr StringID(const char* str) : value{ToStringID(StringView{str})} {}
+
+    u64 value;
+
+    constexpr operator u64() const { return value; }
+};
 
 constexpr StringID operator""_sid(const char* str, usize)
 {

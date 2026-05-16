@@ -66,7 +66,6 @@ void UploadBuffer::Init(usize size, const wchar_t* name)
 
 void UploadBuffer::Shutdown()
 {
-    Flush();
     mBuffer->Unmap(0, nullptr);
 
     for (usize i = 0; i < MAX_SUBMISSIONS; i++)

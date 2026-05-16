@@ -42,7 +42,7 @@ void TestApp::Init()
                        .depthStencil = {.depth = 1.0f, .stencil = 0}}}};
     mDepthBuffer = gGraphicsDevice.CreateTexture(depthDesc, nullptr);
 
-    const TextureDesc backDesc{
+    const TextureDesc backMSAADesc{
         .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
                          .Alignment = 0,
                          .Width = gGraphicsDevice.GetDisplayWidth(),
@@ -57,7 +57,25 @@ void TestApp::Init()
         .optimizedClear = {
             ClearValue{.type = ClearValue::Color,
                        .color = {.value = {0.05f, 0.05f, 0.05f, 1.0f}}}}};
-    mRenderTex = gGraphicsDevice.CreateTexture(backDesc, nullptr);
+    mMSAARenderTex = gGraphicsDevice.CreateTexture(backMSAADesc, nullptr);
+
+    const TextureDesc tmpDesc{
+        .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+                         .Alignment = 0,
+                         .Width = gGraphicsDevice.GetDisplayWidth(),
+                         .Height = gGraphicsDevice.GetDisplayHeight(),
+                         .DepthOrArraySize = 1,
+                         .MipLevels = 1,
+                         .Format = DX12::BackBufferFormat,
+                         .SampleDesc = {.Count = 1, .Quality = 0},
+                         .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
+                         .Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS},
+        .viewFlags =
+            static_cast<TextureViewFlags>(TextureView_Uav | TextureView_Srv),
+        .optimizedClear = {}};
+
+    mScratchTex0 = gGraphicsDevice.CreateTexture(tmpDesc, nullptr);
+    mScratchTex1 = gGraphicsDevice.CreateTexture(tmpDesc, nullptr);
 
     const BufferDesc materialDesc{.size = sizeof(ShaderMaterial) * MaxMaterials,
                                   .stride = sizeof(ShaderMaterial),
@@ -66,6 +84,7 @@ void TestApp::Init()
 
     mMaterialBuffer = gGraphicsDevice.CreateBuffer(materialDesc);
     mGraphicsContext = gGraphicsDevice.CreateGraphicsContext();
+    mComputeContext = gGraphicsDevice.CreateComputeContext();
 
     InitScene();
 }
@@ -85,6 +104,7 @@ void TestApp::Shutdown()
     }
 
     gGraphicsDevice.DestroyContext(mGraphicsContext);
+    gGraphicsDevice.DestroyContext(mComputeContext);
     gGraphicsDevice.DestroyTexture(mDepthBuffer);
     gGraphicsDevice.DestroyBuffer(mMaterialBuffer);
     gGraphicsDevice.DestroyBuffer(mBillboardVertices);
@@ -99,7 +119,9 @@ void TestApp::Shutdown()
         gGraphicsDevice.DestroyBuffer(mesh->buffers.index);
         delete mesh;
     }
-    gGraphicsDevice.DestroyTexture(mRenderTex);
+    gGraphicsDevice.DestroyTexture(mMSAARenderTex);
+    gGraphicsDevice.DestroyTexture(mScratchTex0);
+    gGraphicsDevice.DestroyTexture(mScratchTex1);
 
     gGraphicsDevice.Shutdown();
 }
@@ -109,7 +131,9 @@ void TestApp::OnResize(int width, int height)
     gGraphicsDevice.ResizeDrawWindow(width, height);
 
     gGraphicsDevice.DestroyTexture(mDepthBuffer);
-    gGraphicsDevice.DestroyTexture(mRenderTex);
+    gGraphicsDevice.DestroyTexture(mScratchTex0);
+    gGraphicsDevice.DestroyTexture(mScratchTex1);
+    gGraphicsDevice.DestroyTexture(mMSAARenderTex);
 
     const TextureDesc depthDesc{
         .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
@@ -128,7 +152,7 @@ void TestApp::OnResize(int width, int height)
                        .depthStencil = {.depth = 1.0f, .stencil = 0}}}};
     mDepthBuffer = gGraphicsDevice.CreateTexture(depthDesc, nullptr);
 
-    const TextureDesc backDesc{
+    const TextureDesc backDescMSAA{
         .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
                          .Alignment = 0,
                          .Width = gGraphicsDevice.GetDisplayWidth(),
@@ -144,7 +168,25 @@ void TestApp::OnResize(int width, int height)
             ClearValue{.type = ClearValue::Color,
                        .color = {.value = {0.05f, 0.05f, 0.05f, 1.0f}}}}};
 
-    mRenderTex = gGraphicsDevice.CreateTexture(backDesc, nullptr);
+    const TextureDesc tmpDesc{
+        .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+                         .Alignment = 0,
+                         .Width = gGraphicsDevice.GetDisplayWidth(),
+                         .Height = gGraphicsDevice.GetDisplayHeight(),
+                         .DepthOrArraySize = 1,
+                         .MipLevels = 1,
+                         .Format = DX12::BackBufferFormat,
+                         .SampleDesc = {.Count = 1, .Quality = 0},
+                         .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
+                         .Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS},
+        .viewFlags =
+            static_cast<TextureViewFlags>(TextureView_Uav | TextureView_Srv),
+        .optimizedClear = {}};
+
+    mMSAARenderTex = gGraphicsDevice.CreateTexture(backDescMSAA, nullptr);
+
+    mScratchTex0 = gGraphicsDevice.CreateTexture(tmpDesc, nullptr);
+    mScratchTex1 = gGraphicsDevice.CreateTexture(tmpDesc, nullptr);
 }
 
 void TestApp::InitScene()
@@ -253,15 +295,14 @@ void TestApp::InitGeometry()
                                      mTextures["tree3"_sid]};
 
         billboardVertices.Append({.pos = {x, y, z},
-                                  .texIndex = texs[i % 3]->srvDescriptor.index,
+                                  .texIndex = texs[i % 3]->GetSRVIndex(),
                                   .size = {20.0f, 20.0f}});
 
         i++;
     }
-    billboardVertices.Append(
-        {.pos = {0.0f, 5.0f, 0.0f},
-         .texIndex = mTextures["tree1"_sid]->srvDescriptor.index,
-         .size = {20.0f, 20.0f}});
+    billboardVertices.Append({.pos = {0.0f, 5.0f, 0.0f},
+                              .texIndex = mTextures["tree1"_sid]->GetSRVIndex(),
+                              .size = {20.0f, 20.0f}});
 
     mBillboardVertices = gGraphicsDevice.CreateBuffer(
         {.size = sizeof(BillboardVertex) * billboardVertices.Size(),
@@ -347,7 +388,7 @@ void TestApp::Render()
     mConstantBufferOffset = 0;
     mGraphicsContext->Reset();
 
-    mGraphicsContext->InsertBarrier(mRenderTex,
+    mGraphicsContext->InsertBarrier(mMSAARenderTex,
                                     D3D12_RESOURCE_STATE_RENDER_TARGET);
     mGraphicsContext->FlushBarriers();
     const Viewport viewport{
@@ -366,42 +407,49 @@ void TestApp::Render()
     mGraphicsContext->SetScissorRects({&scissors, 1});
 
     mGraphicsContext->ClearRenderTarget(
-        mRenderTex, RGBA32F{.r = 0.05f, .g = 0.05f, .b = 0.05f, .a = 1.0f});
+        mMSAARenderTex, RGBA32F{.r = 0.05f, .g = 0.05f, .b = 0.05f, .a = 1.0f});
     mGraphicsContext->ClearDepthStencil(mDepthBuffer, 1.0f, 0);
 
-    mGraphicsContext->SetRenderTargets({&mRenderTex, 1}, mDepthBuffer);
-    SetFrameConstants();
+    mGraphicsContext->SetRenderTargets({&mMSAARenderTex, 1}, mDepthBuffer);
 
     Submit(mMeshes["hills"_sid]);
     Submit(mMeshes["water"_sid]);
 
-    mGraphicsContext->SetPipeline(mPipelines["debug_normals"_sid]);
-    mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    DrawRenderables(mDrawQueue.opaqueObjects);
-
     mGraphicsContext->SetPipeline(mPipelines["opaque"_sid]);
+    SetFrameConstants();
     mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    DrawRenderables(mDrawQueue.opaqueObjects);
+    DrawRenderables(mGraphicsContext, mDrawQueue.opaqueObjects);
 
     mGraphicsContext->SetPipeline(mPipelines["billboard"_sid]);
+    const DescriptorIndex billboardInd = mBillboardVertices->GetSRVIndex();
     mGraphicsContext->SetPushConstants(
-        0, &mBillboardVertices->srvDescriptor.index, 4,
-        offsetof(ObjectPushConstants, vertexBufferIndex));
+        &billboardInd, 4, offsetof(ObjectPushConstants, vertexBufferIndex));
     mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_POINTLIST);
     mGraphicsContext->DrawInstanced(20, 1, 0, 0);
 
     mGraphicsContext->SetPipeline(mPipelines["transparent"_sid]);
     mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    DrawRenderables(mDrawQueue.transparentObjects);
+    DrawRenderables(mGraphicsContext, mDrawQueue.transparentObjects);
 
-    mGraphicsContext->InsertBarrier(mRenderTex,
+    mGraphicsContext->InsertBarrier(mMSAARenderTex,
                                     D3D12_RESOURCE_STATE_RESOLVE_SOURCE);
-    mGraphicsContext->InsertBarrier(gGraphicsDevice.GetBackbuffer(),
+    mGraphicsContext->InsertBarrier(mScratchTex0,
                                     D3D12_RESOURCE_STATE_RESOLVE_DEST);
+    ;
     mGraphicsContext->FlushBarriers();
-    mGraphicsContext->ResolveImage(mRenderTex, gGraphicsDevice.GetBackbuffer());
-    mGraphicsContext->InsertBarrier(gGraphicsDevice.GetBackbuffer(),
-                                    D3D12_RESOURCE_STATE_PRESENT);
+    mGraphicsContext->ResolveImage(mMSAARenderTex, mScratchTex0);
+
+    // Graphics::Texture* res = GaussianBlur(mGraphicsContext, mScratchTex0);
+    Graphics::Texture* sobel = SobelOperator(mGraphicsContext, mScratchTex0);
+    Graphics::Texture* backbuffer = gGraphicsDevice.GetBackbuffer();
+    mGraphicsContext->InsertBarrier(backbuffer,
+                                    D3D12_RESOURCE_STATE_RENDER_TARGET);
+    mGraphicsContext->FlushBarriers();
+    mGraphicsContext->SetRenderTargets({&backbuffer, 1}, nullptr);
+
+    DrawFullScreenQuadCombined(mGraphicsContext, sobel, mScratchTex0);
+
+    mGraphicsContext->InsertBarrier(backbuffer, D3D12_RESOURCE_STATE_PRESENT);
     mGraphicsContext->FlushBarriers();
 
     gGraphicsDevice.SubmitContext(mGraphicsContext);
@@ -409,6 +457,138 @@ void TestApp::Render()
     gGraphicsDevice.Present();
 
     mDrawQueue.Clear();
+}
+
+Graphics::Texture* TestApp::GaussianBlur(Graphics::GraphicsContext* ctx,
+                                         Graphics::Texture* in)
+{
+    ASSERT(in->HasSRV() && in->HasUAV());
+
+    Graphics::Texture* scratch0 = in;
+    Graphics::Texture* scratch1 =
+        in == mScratchTex0 ? mScratchTex1 : mScratchTex0;
+    ctx->InsertBarrier(scratch0,
+                       D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+    ctx->InsertBarrier(scratch1, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    ctx->FlushBarriers();
+
+    struct BlurConstants
+    {
+        u32 inTex;
+        u32 outTex;
+        u32 horizontal;
+    };
+
+    BlurConstants blurConstants{.inTex = scratch0->GetSRVIndex(),
+                                .outTex = scratch1->GetUAVIndex(),
+                                .horizontal = true};
+    ctx->SetPipeline(mPipelines["gaussian_blur"]);
+    ctx->SetPushConstants(blurConstants);
+    ctx->Dispatch(Math::CeilingDiv(gGraphicsDevice.GetDisplayWidth(), 256),
+                  gGraphicsDevice.GetDisplayHeight(), 1);
+    ctx->InsertBarrier(scratch1,
+                       D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+    ctx->InsertBarrier(scratch0, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    ctx->FlushBarriers();
+    blurConstants.inTex = scratch1->GetSRVIndex();
+    blurConstants.outTex = scratch0->GetUAVIndex();
+    blurConstants.horizontal = false;
+    ctx->SetPushConstants(blurConstants);
+    ctx->Dispatch(Math::CeilingDiv(gGraphicsDevice.GetDisplayHeight(), 256),
+                  gGraphicsDevice.GetDisplayWidth(), 1);
+    return scratch0;
+}
+
+Graphics::Texture* TestApp::BilateralBlur(Graphics::GraphicsContext* ctx,
+                                          Graphics::Texture* in)
+{
+    ASSERT(in->HasSRV());
+
+    Graphics::Texture* out = mScratchTex0 == in ? mScratchTex1 : mScratchTex0;
+    ctx->InsertBarrier(in, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+    ctx->InsertBarrier(out, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    ctx->FlushBarriers();
+
+    struct BlurConstants
+    {
+        u32 inTex;
+        u32 outTex;
+        float sigmaD;
+        float sigmaS;
+    };
+
+    const BlurConstants blurConstants{.inTex = in->GetSRVIndex(),
+                                      .outTex = out->GetUAVIndex(),
+                                      .sigmaD = 25.0f,
+                                      .sigmaS = 0.8f};
+    ctx->SetPipeline(mPipelines["bilateral_blur"]);
+    ctx->SetPushConstants(blurConstants);
+    ctx->Dispatch(Math::CeilingDiv(gGraphicsDevice.GetDisplayWidth(), 16),
+                  Math::CeilingDiv(gGraphicsDevice.GetDisplayHeight(), 16), 1);
+    return out;
+}
+
+Graphics::Texture* TestApp::SobelOperator(Graphics::GraphicsContext* ctx,
+                                          Graphics::Texture* in)
+{
+    ASSERT(in->HasSRV());
+
+    Graphics::Texture* out = mScratchTex0 == in ? mScratchTex1 : mScratchTex0;
+    ctx->InsertBarrier(in, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+    ctx->InsertBarrier(out, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    ctx->FlushBarriers();
+
+    struct SobelConstants
+    {
+        u32 inTex;
+        u32 outTex;
+    };
+
+    const SobelConstants constants{.inTex = in->GetSRVIndex(),
+                                   .outTex = out->GetUAVIndex()};
+    ctx->SetPipeline(mPipelines["sobel"]);
+    ctx->SetPushConstants(constants);
+    ctx->Dispatch(Math::CeilingDiv(gGraphicsDevice.GetDisplayWidth(), 16),
+                  Math::CeilingDiv(gGraphicsDevice.GetDisplayHeight(), 16), 1);
+    return out;
+}
+
+void TestApp::DrawFullScreenQuad(Graphics::GraphicsContext* ctx,
+                                 Graphics::Texture* tex)
+{
+    ASSERT(tex->HasSRV());
+
+    ctx->InsertBarrier(tex, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    ctx->FlushBarriers();
+
+    ctx->SetPipeline(mPipelines["quad"_sid]);
+    ctx->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+    const u32 texInd = tex->GetSRVIndex();
+    ctx->SetPushConstants(&texInd, 4, 0);
+    ctx->DrawInstanced(4, 1, 0, 0);
+}
+
+void TestApp::DrawFullScreenQuadCombined(Graphics::GraphicsContext* ctx,
+                                         Graphics::Texture* tex1,
+                                         Graphics::Texture* tex2)
+{
+    ASSERT(tex1->HasSRV() && tex2->HasSRV());
+
+    ctx->InsertBarrier(tex1, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    ctx->InsertBarrier(tex2, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    ctx->FlushBarriers();
+
+    ctx->SetPipeline(mPipelines["combined"]);
+    ctx->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+    struct CombinedConstants
+    {
+        u32 tex1;
+        u32 tex2;
+    };
+    const CombinedConstants constants{.tex1 = tex1->GetSRVIndex(),
+                                      .tex2 = tex2->GetSRVIndex()};
+    ctx->SetPushConstants(constants);
+    ctx->DrawInstanced(4, 1, 0, 0);
 }
 
 void TestApp::UploadMaterials()
@@ -427,16 +607,16 @@ void TestApp::UploadMaterials()
             shaderMat.shininess = mat.shininess;
             shaderMat.dissolve = mat.dissolve;
             shaderMat.ambientMap = mat.ambientMap
-                                       ? mat.ambientMap->srvDescriptor.index
+                                       ? mat.ambientMap->GetSRVIndex()
                                        : INVALID_TEX_INDEX;
             shaderMat.specularMap = mat.specularMap
-                                        ? mat.specularMap->srvDescriptor.index
+                                        ? mat.specularMap->GetSRVIndex()
                                         : INVALID_TEX_INDEX;
             shaderMat.diffuseMap = mat.diffuseMap
-                                       ? mat.diffuseMap->srvDescriptor.index
+                                       ? mat.diffuseMap->GetSRVIndex()
                                        : INVALID_TEX_INDEX;
             shaderMat.shininessMap = mat.shininessMap
-                                         ? mat.shininessMap->srvDescriptor.index
+                                         ? mat.shininessMap->GetSRVIndex()
                                          : INVALID_TEX_INDEX;
             shaderMat.uvScale = mat.uvScale;
             shaderMat.uvTranslate = mat.uvTranslate;
@@ -492,19 +672,19 @@ void TestApp::Submit(Mesh* mesh, const Math::Mat4& transform, bool shadow)
     }
 }
 
-void TestApp::DrawRenderables(Span<const Renderable> renderables)
+void TestApp::DrawRenderables(Graphics::GraphicsContext* ctx,
+                              Span<const Renderable> renderables)
 {
     for (const Renderable& renderable : renderables)
     {
-        mGraphicsContext->SetIndexBuffer(renderable.indexBuffer);
+        ctx->SetIndexBuffer(renderable.indexBuffer);
         const ObjectPushConstants objConstants{
             .transform = renderable.transform,
-            .vertexBufferIndex = renderable.vertexBuffer->srvDescriptor.index,
+            .vertexBufferIndex = renderable.vertexBuffer->GetSRVIndex(),
             .materialIndex = static_cast<u32>(renderable.material)};
-        mGraphicsContext->SetPushConstants(0, &objConstants,
-                                           sizeof(objConstants), 0);
-        mGraphicsContext->DrawIndexedInstanced(renderable.indexCount, 1,
-                                               renderable.indexBegin, 0, 0);
+        ctx->SetPushConstants(objConstants);
+        ctx->DrawIndexedInstanced(renderable.indexCount, 1,
+                                  renderable.indexBegin, 0, 0);
     }
 }
 
@@ -543,7 +723,7 @@ void TestApp::SetFrameConstants(bool mirrored)
     constants.deltaTime = 0;
     constants.ambientLight = mAmbientLight;
     constants.numLights = static_cast<i32>(mLights.Size());
-    constants.materialBufferIndex = mMaterialBuffer->srvDescriptor.index;
+    constants.materialBufferIndex = mMaterialBuffer->GetSRVIndex();
 
     memcpy(&constants.lights, mLights.Data(), mLights.Size() * sizeof(Light));
 
@@ -577,10 +757,23 @@ void TestApp::InitPipelines()
         "Shaders/DebugNormalsGS.cso", gScratchAllocator);
     const FileData debugNormalsPS = gFileSystem.ReadBinaryEntire(
         "Shaders/DebugNormalsPS.cso", gScratchAllocator);
+    const FileData gaussianBlurCS = gFileSystem.ReadBinaryEntire(
+        "Shaders/GaussianBlurCS.cso", gScratchAllocator);
+    const FileData bilateralBlurCS = gFileSystem.ReadBinaryEntire(
+        "Shaders/BilateralBlurCS.cso", gScratchAllocator);
+    const FileData quadVS =
+        gFileSystem.ReadBinaryEntire("Shaders/QuadVS.cso", gScratchAllocator);
+    const FileData quadPS =
+        gFileSystem.ReadBinaryEntire("Shaders/QuadPS.cso", gScratchAllocator);
+    const FileData combinePS = gFileSystem.ReadBinaryEntire(
+        "Shaders/CombineImagesPS.cso", gScratchAllocator);
+    const FileData sobelCS = gFileSystem.ReadBinaryEntire(
+        "Shaders/SobelOperatorCS.cso", gScratchAllocator);
 
     const GraphicsPipelineDesc desc{
         .vertexShader = {.code = basicVS.mem, .codeSize = basicVS.size},
         .pixelShader = {.code = basicPS.mem, .codeSize = basicPS.size},
+        .geomShader = {},
         .rasterizerDesc = {.FillMode = D3D12_FILL_MODE_SOLID,
                            .CullMode = D3D12_CULL_MODE_BACK,
                            .FrontCounterClockwise = FALSE,
@@ -623,7 +816,7 @@ void TestApp::InitPipelines()
                           .StencilFunc = D3D12_COMPARISON_FUNC_ALWAYS}},
         .renderTargetFormats = {DX12::BackBufferFormat},
         .numRenderTargets = 1,
-        .sampleDesc = {.Count = 1, .Quality = 0},
+        .sampleDesc = {.Count = 4, .Quality = 0},
         .topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE};
 
     mPipelines["opaque"_sid] = gGraphicsDevice.CreateGraphicsPipeline(desc);
@@ -669,6 +862,30 @@ void TestApp::InitPipelines()
 
     mPipelines["debug_normals"_sid] =
         gGraphicsDevice.CreateGraphicsPipeline(showNormalsDesc);
+
+    mPipelines["gaussian_blur"_sid] = gGraphicsDevice.CreateComputePipeline(
+        {.computeShader = {.code = gaussianBlurCS.mem,
+                           .codeSize = gaussianBlurCS.size}});
+
+    mPipelines["bilateral_blur"_sid] = gGraphicsDevice.CreateComputePipeline(
+        {.computeShader = {.code = bilateralBlurCS.mem,
+                           .codeSize = bilateralBlurCS.size}});
+
+    GraphicsPipelineDesc quadDesc = desc;
+    quadDesc.vertexShader = {.code = quadVS.mem, .codeSize = quadVS.size};
+    quadDesc.pixelShader = {.code = quadPS.mem, .codeSize = quadPS.size};
+    quadDesc.depthStencilDesc.DepthEnable = FALSE;
+    quadDesc.sampleDesc.Count = 1;
+
+    mPipelines["quad"_sid] = gGraphicsDevice.CreateGraphicsPipeline(quadDesc);
+
+    GraphicsPipelineDesc combineDesc = quadDesc;
+    combineDesc.pixelShader = {.code = combinePS.mem,
+                               .codeSize = combinePS.size};
+    mPipelines["combined"] =
+        gGraphicsDevice.CreateGraphicsPipeline(combineDesc);
+    mPipelines["sobel"] = gGraphicsDevice.CreateComputePipeline(
+        {.computeShader = {.code = sobelCS.mem, .codeSize = sobelCS.size}});
 }
 
 Mesh* TestApp::CreateMesh(const Obj::Model& model)

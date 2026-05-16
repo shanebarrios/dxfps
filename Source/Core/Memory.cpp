@@ -1,8 +1,8 @@
 #include "Core/Memory.h"
 
+#include "Lib/Assert.h"
 #include "Lib/Types.h"
 #include "Platform/Platform.h"
-#include "Lib/Assert.h"
 #include <cstdint>
 // Credit Jason Gregory's Game Engine Architecture
 static constexpr uintptr_t AlignAddress(uintptr_t addr, size_t align)

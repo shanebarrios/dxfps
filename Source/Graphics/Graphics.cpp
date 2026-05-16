@@ -38,22 +38,32 @@ void Context::CopyResource(const GPUResource* dst, const GPUResource* src)
 void Context::InsertBarrier(GPUResource* resource,
                             D3D12_RESOURCE_STATES newState)
 {
-    if (newState == resource->state)
-        return;
-
     if (pendingBarriers.Size() == pendingBarriers.Capacity())
         FlushBarriers();
 
-    const D3D12_RESOURCE_BARRIER barrier = DX12::Utils::ResourceBarrier(
-        resource->resource, resource->state, newState);
+    if (resource->state != newState)
+    {
+        const D3D12_RESOURCE_BARRIER barrier = DX12::Utils::ResourceBarrier(
+            resource->resource, resource->state, newState);
 
-    pendingBarriers.Append(barrier);
+        pendingBarriers.Append(barrier);
+    }
+    else if (newState == D3D12_RESOURCE_STATE_UNORDERED_ACCESS)
+    {
+        const D3D12_RESOURCE_BARRIER barrier{
+            .Type = D3D12_RESOURCE_BARRIER_TYPE_UAV,
+            .Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE,
+            .UAV = {.pResource = resource->resource}};
+
+        pendingBarriers.Append(barrier);
+    }
     resource->state = newState;
 }
 
 void Context::FlushBarriers()
 {
-    cmdList->ResourceBarrier(pendingBarriers.Size(), pendingBarriers.Data());
+    cmdList->ResourceBarrier(static_cast<UINT>(pendingBarriers.Size()),
+                             pendingBarriers.Data());
     pendingBarriers.Clear();
 }
 
@@ -116,6 +126,14 @@ void GraphicsContext::SetRenderTargets(Span<Texture* const> targets,
 void GraphicsContext::SetPipeline(const Pipeline* pipeline)
 {
     cmdList->SetPipelineState(pipeline->pipeline);
+    if (activePipeline && activePipeline->type != pipeline->type)
+    {
+        if (pipeline->type == PipelineType::Graphics)
+            cmdList->SetGraphicsRootSignature(pipeline->rootSignature);
+        else if (pipeline->type == PipelineType::Compute)
+            cmdList->SetComputeRootSignature(pipeline->rootSignature);
+    }
+    activePipeline = pipeline;
 }
 
 void GraphicsContext::SetTopology(D3D_PRIMITIVE_TOPOLOGY topology)
@@ -135,16 +153,26 @@ void GraphicsContext::SetIndexBuffer(const GPUBuffer* buffer)
 void GraphicsContext::SetConstantBuffer(u32 slot, const GPUBuffer* buf,
                                         usize offset)
 {
-    cmdList->SetGraphicsRootConstantBufferView(slot, buf->gpuAddress + offset);
+    if (activePipeline->type == PipelineType::Graphics)
+        cmdList->SetGraphicsRootConstantBufferView(slot,
+                                                   buf->gpuAddress + offset);
+    else
+        cmdList->SetComputeRootConstantBufferView(slot,
+                                                  buf->gpuAddress + offset);
 }
 
-void GraphicsContext::SetPushConstants(u32 slot, const void* data, usize size,
+void GraphicsContext::SetPushConstants(const void* data, usize size,
                                        usize offset)
 {
     ASSERT(size % 4 == 0);
-    cmdList->SetGraphicsRoot32BitConstants(static_cast<UINT>(slot),
-                                           static_cast<UINT>(size / 4), data,
-                                           static_cast<UINT>(offset / 4));
+    if (activePipeline->type == PipelineType::Graphics)
+        cmdList->SetGraphicsRoot32BitConstants(0, static_cast<UINT>(size / 4),
+                                               data,
+                                               static_cast<UINT>(offset / 4));
+    else
+        cmdList->SetComputeRoot32BitConstants(0, static_cast<UINT>(size / 4),
+                                              data,
+                                              static_cast<UINT>(offset / 4));
 }
 
 void GraphicsContext::ClearRenderTarget(const Texture* tex,
@@ -191,6 +219,12 @@ void GraphicsContext::ResolveImage(const Texture* src, const Texture* dst)
                                 src->desc.Format);
 }
 
+void GraphicsContext::Dispatch(u32 groupCountX, u32 groupCountY,
+                               u32 groupCountZ)
+{
+    cmdList->Dispatch(groupCountX, groupCountY, groupCountZ);
+}
+
 void ComputeContext::SetPipeline(const Pipeline* pipeline)
 {
     ASSERT(pipeline->type == PipelineType::Compute);
@@ -202,12 +236,11 @@ void ComputeContext::Dispatch(u32 groupCountX, u32 groupCountY, u32 groupCountZ)
     cmdList->Dispatch(groupCountX, groupCountY, groupCountZ);
 }
 
-void ComputeContext::SetPushConstants(u32 slot, const void* data, usize size,
+void ComputeContext::SetPushConstants(const void* data, usize size,
                                       usize offset)
 {
     ASSERT(size % 4 == 0);
-    cmdList->SetComputeRoot32BitConstants(static_cast<UINT>(slot),
-                                          static_cast<UINT>(size / 4), data,
+    cmdList->SetComputeRoot32BitConstants(0, static_cast<UINT>(size / 4), data,
                                           static_cast<UINT>(offset / 4));
 }
 

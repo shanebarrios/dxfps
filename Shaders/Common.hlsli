@@ -9,6 +9,8 @@ ConstantBuffer<FrameConstants> gFrameConstants : register(b1);
 
 SamplerState gSamplerPointWrap : register(s0);
 SamplerState gSamplerAnisotropicWrap : register(s1);
+SamplerState gSamplerLinearClamp : register(s2);
+SamplerState gSamplerPointClamp : register(s3);
 
 struct SampledState
 {
@@ -69,5 +71,10 @@ float SampleOptional1(uint descriptorIndex, SamplerState sampler, float2 uv)
         return tex.Sample(sampler, uv);
     }
     return 1.0f;
+}
+
+float Gaussian(float x, float sigma)
+{
+    return exp(-x * x / (2.0f * sigma * sigma));
 }
 
