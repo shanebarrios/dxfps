@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Lib/DynArray.h"
+#include "Lib/Span.h"
+#include "Lib/String.h"
 #include "Lib/Types.h"
 
 namespace Platform
@@ -77,5 +80,11 @@ FileHandle OpenFile(const char* path, int mode);
 void CloseFile(FileHandle handle);
 
 usize GetExePath(char* out, usize bufSize);
+
+// This could take a templated out iterator instead (could create my own back
+// inserter), but that would be a lot of work.
+// Instead, this just appends to a dynamic array, and returns the number of
+// files
+int EnumerateFiles(StringView path, DynArray<String>& outFiles);
 
 } // namespace Platform

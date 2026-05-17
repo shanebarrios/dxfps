@@ -1,6 +1,7 @@
 #include "Core/TestApp.h"
 #include "Core/File.h"
 #include "Core/Input.h"
+#include "Core/Logger.h"
 #include "Graphics/GeometryBuilder.h"
 #include "Graphics/GraphicsDevice.h"
 #include "Graphics/Texture.h"
@@ -439,7 +440,6 @@ void TestApp::Render()
     mGraphicsContext->FlushBarriers();
     mGraphicsContext->ResolveImage(mMSAARenderTex, mScratchTex0);
 
-    // Graphics::Texture* res = GaussianBlur(mGraphicsContext, mScratchTex0);
     Graphics::Texture* sobel = SobelOperator(mGraphicsContext, mScratchTex0);
     Graphics::Texture* backbuffer = gGraphicsDevice.GetBackbuffer();
     mGraphicsContext->InsertBarrier(backbuffer,
@@ -739,40 +739,36 @@ void TestApp::SetFrameConstants(bool mirrored)
 
 void TestApp::InitPipelines()
 {
-    const ArenaScope scope{gScratchAllocator};
+    const ArenaScope scope{gMemorySystem.GetScratch()};
 
-    const FileData basicVS =
-        gFileSystem.ReadBinaryEntire("Shaders/BasicVS.cso", gScratchAllocator);
-    const FileData basicPS =
-        gFileSystem.ReadBinaryEntire("Shaders/BasicPS.cso", gScratchAllocator);
-    const FileData billboardVS = gFileSystem.ReadBinaryEntire(
-        "Shaders/BillboardVS.cso", gScratchAllocator);
-    const FileData billboardPS = gFileSystem.ReadBinaryEntire(
-        "Shaders/BillboardPS.cso", gScratchAllocator);
-    const FileData billboardGS = gFileSystem.ReadBinaryEntire(
-        "Shaders/BillboardGS.cso", gScratchAllocator);
-    const FileData debugNormalsVS = gFileSystem.ReadBinaryEntire(
-        "Shaders/DebugNormalsVS.cso", gScratchAllocator);
-    const FileData debugNormalsGS = gFileSystem.ReadBinaryEntire(
-        "Shaders/DebugNormalsGS.cso", gScratchAllocator);
-    const FileData debugNormalsPS = gFileSystem.ReadBinaryEntire(
-        "Shaders/DebugNormalsPS.cso", gScratchAllocator);
-    const FileData gaussianBlurCS = gFileSystem.ReadBinaryEntire(
-        "Shaders/GaussianBlurCS.cso", gScratchAllocator);
-    const FileData bilateralBlurCS = gFileSystem.ReadBinaryEntire(
-        "Shaders/BilateralBlurCS.cso", gScratchAllocator);
-    const FileData quadVS =
-        gFileSystem.ReadBinaryEntire("Shaders/QuadVS.cso", gScratchAllocator);
-    const FileData quadPS =
-        gFileSystem.ReadBinaryEntire("Shaders/QuadPS.cso", gScratchAllocator);
-    const FileData combinePS = gFileSystem.ReadBinaryEntire(
-        "Shaders/CombineImagesPS.cso", gScratchAllocator);
-    const FileData sobelCS = gFileSystem.ReadBinaryEntire(
-        "Shaders/SobelOperatorCS.cso", gScratchAllocator);
+    auto loadShader = [&](StringView name) -> Shader {
+        auto path = String{"Shaders/"}.AppendPath(name).AppendExtension("cso");
+        const FileData fileData =
+            gFileSystem.ReadBinaryEntire(path, scope.GetArena());
+        return {.code = fileData.mem, .codeSize = fileData.size};
+    };
+
+    DynArray<String> shaderFiles =
+        gFileSystem.EnumerateFiles("Shaders/", "cso");
+
+    HashTable<String, Shader> shaders{};
+
+    for (String& name : shaderFiles)
+    {
+        name.StripFileExtension();
+        shaders.Insert(name, loadShader(name));
+    }
+
+    auto getShader = [&](StringView name) -> Shader {
+        if (auto it = shaders.Find(name); it != shaders.end())
+            return it->second;
+        LOG_ERROR("Failed to load shader %s", name.Data());
+        return {};
+    };
 
     const GraphicsPipelineDesc desc{
-        .vertexShader = {.code = basicVS.mem, .codeSize = basicVS.size},
-        .pixelShader = {.code = basicPS.mem, .codeSize = basicPS.size},
+        .vertexShader = getShader("BasicVS"),
+        .pixelShader = getShader("BasicPS"),
         .geomShader = {},
         .rasterizerDesc = {.FillMode = D3D12_FILL_MODE_SOLID,
                            .CullMode = D3D12_CULL_MODE_BACK,
@@ -838,12 +834,9 @@ void TestApp::InitPipelines()
         gGraphicsDevice.CreateGraphicsPipeline(transparentDesc);
 
     GraphicsPipelineDesc billboardDesc = desc;
-    billboardDesc.vertexShader = {.code = billboardVS.mem,
-                                  .codeSize = billboardVS.size};
-    billboardDesc.geomShader = {.code = billboardGS.mem,
-                                .codeSize = billboardGS.size};
-    billboardDesc.pixelShader = {.code = billboardPS.mem,
-                                 .codeSize = billboardPS.size};
+    billboardDesc.vertexShader = getShader("BillboardVS");
+    billboardDesc.geomShader = getShader("BillboardGS");
+    billboardDesc.pixelShader = getShader("BillboardPS");
     billboardDesc.topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_POINT;
     billboardDesc.rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
     billboardDesc.blendDesc.AlphaToCoverageEnable = TRUE;
@@ -852,40 +845,34 @@ void TestApp::InitPipelines()
         gGraphicsDevice.CreateGraphicsPipeline(billboardDesc);
 
     GraphicsPipelineDesc showNormalsDesc = desc;
-    showNormalsDesc.vertexShader = {.code = debugNormalsVS.mem,
-                                    .codeSize = debugNormalsVS.size};
-    showNormalsDesc.geomShader = {.code = debugNormalsGS.mem,
-                                  .codeSize = debugNormalsGS.size};
-    showNormalsDesc.pixelShader = {.code = debugNormalsPS.mem,
-                                   .codeSize = debugNormalsPS.size};
+    showNormalsDesc.vertexShader = getShader("DebugNormalsVS");
+    showNormalsDesc.geomShader = getShader("DebugNormalsGS");
+    showNormalsDesc.pixelShader = getShader("DebugNormalsPS");
     showNormalsDesc.topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 
     mPipelines["debug_normals"_sid] =
         gGraphicsDevice.CreateGraphicsPipeline(showNormalsDesc);
 
     mPipelines["gaussian_blur"_sid] = gGraphicsDevice.CreateComputePipeline(
-        {.computeShader = {.code = gaussianBlurCS.mem,
-                           .codeSize = gaussianBlurCS.size}});
+        {.computeShader = getShader("GaussianBlurCS")});
 
     mPipelines["bilateral_blur"_sid] = gGraphicsDevice.CreateComputePipeline(
-        {.computeShader = {.code = bilateralBlurCS.mem,
-                           .codeSize = bilateralBlurCS.size}});
+        {.computeShader = getShader("BilateralBlurCS")});
 
     GraphicsPipelineDesc quadDesc = desc;
-    quadDesc.vertexShader = {.code = quadVS.mem, .codeSize = quadVS.size};
-    quadDesc.pixelShader = {.code = quadPS.mem, .codeSize = quadPS.size};
+    quadDesc.vertexShader = getShader("QuadVS");
+    quadDesc.pixelShader = getShader("QuadPS");
     quadDesc.depthStencilDesc.DepthEnable = FALSE;
     quadDesc.sampleDesc.Count = 1;
 
     mPipelines["quad"_sid] = gGraphicsDevice.CreateGraphicsPipeline(quadDesc);
 
     GraphicsPipelineDesc combineDesc = quadDesc;
-    combineDesc.pixelShader = {.code = combinePS.mem,
-                               .codeSize = combinePS.size};
+    combineDesc.pixelShader = getShader("CombineImagesPS");
     mPipelines["combined"] =
         gGraphicsDevice.CreateGraphicsPipeline(combineDesc);
     mPipelines["sobel"] = gGraphicsDevice.CreateComputePipeline(
-        {.computeShader = {.code = sobelCS.mem, .codeSize = sobelCS.size}});
+        {.computeShader = getShader("SobelOperatorCS")});
 }
 
 Mesh* TestApp::CreateMesh(const Obj::Model& model)

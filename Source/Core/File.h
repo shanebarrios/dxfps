@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Lib/DynArray.h"
+#include "Lib/Span.h"
 #include "Lib/String.h"
 #include "Lib/Types.h"
 #include "Platform/Platform.h"
@@ -103,6 +104,10 @@ class FileSystem
     File* OpenFile(StringView relativePath, FileMode mode);
 
     void Close(File* file);
+
+    // Returns files
+    DynArray<String> EnumerateFiles(StringView relativePath,
+                                    StringView extension);
 
   private:
     String mBasePath{};

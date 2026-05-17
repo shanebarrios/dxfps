@@ -1,6 +1,5 @@
 #include "Core/Events.h"
 #include "Platform/Platform.h"
-
 #include "Platform/Win32/Win32Common.h"
 #include <cstdio>
 
@@ -190,6 +189,33 @@ usize GetExePath(char* out, usize bufSize)
     const DWORD length =
         GetModuleFileNameA(nullptr, out, static_cast<DWORD>(bufSize));
     return static_cast<usize>(length);
+}
+
+int EnumerateFiles(StringView path, DynArray<String>& outFiles)
+{
+    String searchPath = String{path}.AppendPath("*");
+
+    WIN32_FIND_DATA ffd;
+    HANDLE hFind;
+
+    hFind = FindFirstFileA(searchPath.Data(), &ffd);
+    if (hFind == INVALID_HANDLE_VALUE)
+        return {};
+
+    int fileCount = 0;
+
+    do
+    {
+        if (!(ffd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+        {
+            outFiles.Append(ffd.cFileName);
+            fileCount++;
+        }
+    } while (FindNextFileA(hFind, &ffd) != 0);
+
+    FindClose(hFind);
+
+    return fileCount;
 }
 
 } // namespace Platform

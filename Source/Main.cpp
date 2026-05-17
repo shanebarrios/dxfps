@@ -30,9 +30,7 @@ static void BigInit()
     LOG_INFO("Engine beginning initialization");
     Platform::Init();
     // This would likely have to change in the future
-    gPermanentAllocator.Init(4_MB, 512_MB);
-    gSingleFrameAllocator.Init(4_MB, 512_MB);
-    gScratchAllocator.Init(4_MB, 512_MB);
+    gMemorySystem.Init();
     gFileSystem.Init();
     gLogger.Init();
     gMainWindow.Init("Stuff", 1920, 1080);
@@ -51,9 +49,7 @@ static void BigShutdown()
     gFileSystem.Shutdown();
     gLogger.Shutdown();
     gMainWindow.Shutdown();
-    gScratchAllocator.Free();
-    gSingleFrameAllocator.Free();
-    gPermanentAllocator.Free();
+    gMemorySystem.Shutdown();
     Platform::Shutdown();
 }
 
@@ -89,7 +85,7 @@ static void MainLoop()
         app.Update(timer);
         app.Render();
 
-        gSingleFrameAllocator.Reset();
+        gMemorySystem.EndFrame();
     }
 }
 

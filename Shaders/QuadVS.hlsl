@@ -18,7 +18,7 @@ static const float2 UVS[] =
 
 struct VertexOut
 {
-    float4 position : SV_Position;
+    float4 position : SV_POSITION;
     float2 uv : TEXCOORD0;
 };
 

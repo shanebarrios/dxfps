@@ -7,6 +7,9 @@
 template <typename T> class DynArray
 {
   public:
+    using Iterator = T*;
+    using ConstIterator = const T*;
+
     DynArray();
     ~DynArray();
     explicit DynArray(usize size);
@@ -43,14 +46,16 @@ template <typename T> class DynArray
 
     template <typename... Args> void AppendInPlace(Args&&... args);
 
+    Iterator Erase(Iterator first, Iterator last);
+
     T& operator[](usize i);
     const T& operator[](usize i) const;
 
-    T* begin() { return mData; }
-    T* end() { return mData + mSize; }
+    Iterator begin() { return mData; }
+    Iterator end() { return mData + mSize; }
 
-    const T* begin() const { return mData; }
-    const T* end() const { return mData + mSize; }
+    ConstIterator begin() const { return mData; }
+    ConstIterator end() const { return mData + mSize; }
 
   private:
     void DestroyElements();
@@ -201,6 +206,27 @@ void DynArray<T>::AppendInPlace(Args&&... args)
     GrowIfNeeded();
     ::new (mData + mSize) T(Forward<Args>(args)...);
     mSize++;
+}
+
+template <typename T>
+DynArray<T>::Iterator DynArray<T>::Erase(Iterator first,
+                                         Iterator last)
+{
+    const usize n = last - first;
+    const usize offset = first - begin();
+
+    for (; first != last; first++)
+    {
+        T* val = &(*first);
+        val->~T();
+        if (first + n < end())
+        {
+            ::new (val) T(Move(*(first + n)));
+            (first + n)->~T();
+        }
+    }
+    mSize -= n;
+    return begin() + offset;
 }
 
 template <typename T> void DynArray<T>::Fill(const T& val)

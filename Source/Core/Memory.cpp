@@ -1,5 +1,6 @@
 #include "Core/Memory.h"
 
+#include "Lib/Array.h"
 #include "Lib/Assert.h"
 #include "Lib/Types.h"
 #include "Platform/Platform.h"
@@ -94,7 +95,10 @@ void Arena::Reset()
 void Arena::Free()
 {
     if (mBase != nullptr)
+    {
         Platform::FreePages(mBase, mReserved);
+        mBase = nullptr;
+    }
 }
 
 void Arena::Init(size_t committed, size_t reserved)
@@ -113,4 +117,47 @@ void Arena::Init(size_t committed, size_t reserved)
     }
 
     mOffset = 0;
+}
+
+static thread_local Array<Arena, 2> sScratchArenas;
+
+void MemorySystem::Init()
+{
+    mPermanentArena.Init(4_MB, 512_MB);
+    mFrameArena.Init(4_MB, 512_MB);
+    InitThread();
+}
+
+void MemorySystem::InitThread()
+{
+    for (Arena& arena : sScratchArenas)
+    {
+        if (!arena.IsInitialized())
+            arena.Init(4_MB, 512_MB);
+    }
+}
+
+void MemorySystem::Shutdown()
+{
+    mPermanentArena.Free();
+    mFrameArena.Free();
+    ShutdownThread();
+}
+
+void MemorySystem::ShutdownThread()
+{
+    for (Arena& arena : sScratchArenas)
+        arena.Free();
+}
+
+void MemorySystem::EndFrame()
+{
+    mFrameArena.Reset();
+}
+
+Arena& MemorySystem::GetScratch(Arena* conflict)
+{
+    if (&sScratchArenas[0] == conflict)
+        return sScratchArenas[1];
+    return sScratchArenas[0];
 }

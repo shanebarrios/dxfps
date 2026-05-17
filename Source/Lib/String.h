@@ -135,21 +135,7 @@ template <typename CharT> class BasicString
     CharT& operator[](SizeType i) { return mPtr[i]; }
     const CharT& operator[](SizeType i) const { return mPtr[i]; }
 
-    BasicString& Append(const CharT* ptr, SizeType size)
-    {
-        EnsureAlloced(mSize + size + 1, true);
-        CopyRange(mPtr + mSize, ptr, size);
-        mSize += size;
-        mPtr[mSize] = '\0';
-        return *this;
-    }
-
-    BasicString& Append(const BasicString& other)
-    {
-        return Append(other.mPtr, other.mSize);
-    }
-
-    BasicString& Append(const CharT* ptr) { return Append(ptr, StrLen(ptr)); }
+    BasicString& Append(BasicStringView<CharT> str);
 
     BasicString& Append(CharT c)
     {
@@ -159,23 +145,9 @@ template <typename CharT> class BasicString
         return *this;
     }
 
-    BasicString& AppendPath(const BasicString& path)
-    {
-        if (path && *this)
-        {
-            EnsureAlloced(mSize + path.Size() + 2, true);
-            if (mPtr[mSize - 1] != '/')
-            {
-                mPtr[mSize++] = '/';
-            }
-            const SizeType copyBegin = path[0] == '/' ? 1 : 0;
-            const SizeType toCopy = path.Size() - copyBegin;
-            memcpy(mPtr + mSize, path.Data() + copyBegin, toCopy);
-            mSize += toCopy;
-            mPtr[mSize] = '\0';
-        }
-        return *this;
-    }
+    BasicString& AppendPath(BasicStringView<CharT> str);
+
+    BasicString& AppendExtension(BasicStringView<CharT> str);
 
     BasicString& ReplaceEvery(CharT match, CharT with)
     {
@@ -229,8 +201,13 @@ template <typename CharT> class BasicString
         return *this;
     }
 
-    BasicString& operator+=(const BasicString& other) { return Append(other); }
-    BasicString& operator+=(const CharT* ptr) { return Append(ptr); }
+    BasicStringView<CharT> GetExtension() const;
+
+    BasicString& operator+=(BasicStringView<CharT> other)
+    {
+        return Append(other);
+    }
+    // BasicString& operator+=(const CharT* ptr) { return Append(ptr); }
 
     bool operator==(const BasicString& other) const
     {
@@ -255,14 +232,7 @@ template <typename CharT> class BasicString
 
     bool operator!=(const CharT* cstr) const { return !(*this == cstr); }
 
-    BasicString operator+(const BasicString& other) const
-    {
-        BasicString ret{};
-        ret.Reserve(mSize + other.mSize + 1);
-        ret.Append(*this);
-        ret.Append(other);
-        return ret;
-    }
+    BasicString operator+(BasicStringView<CharT> other) const;
 
     CharT& Front() { return mPtr[0]; }
     const CharT& Front() const { return mPtr[0]; }
@@ -404,6 +374,9 @@ template <typename CharT> class BasicStringView
         return !(*this == other);
     }
 
+    constexpr operator bool() const { return !Empty(); }
+    constexpr bool operator!() const { return Empty(); }
+
     constexpr const CharT* begin() const { return mPtr; }
     constexpr const CharT* end() const { return mPtr + mSize; }
 
@@ -428,6 +401,70 @@ BasicString<CharT>& BasicString<CharT>::operator=(
     CopyRange(mPtr, sv.Data(), len);
     mPtr[len] = '\0';
     return *this;
+}
+
+template <typename CharT>
+BasicStringView<CharT> BasicString<CharT>::GetExtension() const
+{
+    if (mSize == 0)
+        return {};
+
+    for (usize i = mSize - 1; i-- > 0;)
+    {
+        if (mPtr[i] == '.')
+            return BasicStringView<CharT>{mPtr + i + 1, mSize - i - 1};
+    }
+    return {};
+}
+
+template <typename CharT>
+BasicString<CharT>& BasicString<CharT>::Append(BasicStringView<CharT> str)
+{
+    EnsureAlloced(mSize + static_cast<SizeType>(str.Size()) + 1, true);
+    CopyRange(mPtr + mSize, str.Data(), str.Size());
+    mSize += static_cast<SizeType>(str.Size());
+    mPtr[mSize] = '\0';
+    return *this;
+}
+
+template <typename CharT>
+BasicString<CharT>& BasicString<CharT>::AppendPath(BasicStringView<CharT> str)
+{
+    if (str && *this)
+    {
+        EnsureAlloced(mSize + static_cast<SizeType>(str.Size()) + 2, true);
+        if (mPtr[mSize - 1] != '/')
+        {
+            mPtr[mSize++] = '/';
+        }
+        const SizeType copyBegin = str[0] == '/' ? 1 : 0;
+        const SizeType toCopy = static_cast<SizeType>(str.Size()) - copyBegin;
+        memcpy(mPtr + mSize, str.Data() + copyBegin, toCopy);
+        mSize += toCopy;
+        mPtr[mSize] = '\0';
+    }
+    return *this;
+}
+
+template <typename CharT>
+BasicString<CharT>& BasicString<CharT>::AppendExtension(
+    BasicStringView<CharT> str)
+{
+    EnsureAlloced(mSize + static_cast<SizeType>(str.Size()) + 1, true);
+    Append('.');
+    Append(str);
+    return *this;
+}
+
+template <typename CharT>
+BasicString<CharT> BasicString<CharT>::operator+(
+    BasicStringView<CharT> other) const
+{
+    BasicString ret{};
+    ret.Reserve(mSize + other.Size() + 1);
+    ret.Append(BasicStringView<CharT>{*this});
+    ret.Append(other);
+    return ret;
 }
 
 constexpr u64 ToStringID(StringView str)

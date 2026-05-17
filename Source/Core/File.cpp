@@ -1,6 +1,7 @@
 #include "Core/File.h"
 #include "Core/Logger.h"
 #include "Core/Memory.h"
+#include "Lib/Algorithm.h"
 #include "Lib/Math.h"
 #include "Lib/String.h"
 #include "Platform/Platform.h"
@@ -124,6 +125,7 @@ void FileSystem::Init()
     String path = String{buf, static_cast<u32>(len)}.StripFileName();
     FixSeparators(path);
     mBasePath = path;
+    mSearchPaths.Append(path);
     mSearchPaths.Append(path.AppendPath("Assets"));
 }
 
@@ -131,27 +133,23 @@ void FileSystem::Shutdown() {}
 
 FileData FileSystem::ReadBinaryEntire(StringView fname, Arena& arena)
 {
-    Platform::FileHandle file =
-        Platform::OpenFile(fname.Data(), Platform::FileMode_Read);
+    File* file = OpenFileRead(fname);
     if (!file)
+        return {};
+
+    const usize fileSize = file->GetSize();
+    void* mem = arena.Allocate(fileSize);
+
+    if (file->Read(mem, fileSize) != fileSize)
     {
+        Close(file);
         return {};
     }
 
-    const usize size = Platform::GetFileSize(file);
-
-    void* mem = arena.Allocate(size);
-
-    const int read = Platform::ReadFile(file, mem, size);
-    if (read != static_cast<int>(size))
-    {
-        Platform::CloseFile(file);
-        return {};
-    }
-
-    Platform::CloseFile(file);
-    return {.mem = mem, .size = static_cast<usize>(read)};
+    Close(file);
+    return {.mem = mem, .size = fileSize};
 }
+
 File* FileSystem::OpenFile(StringView fname, FileMode mode)
 {
     int access = Platform::FileMode_None;
@@ -225,4 +223,21 @@ File* FileSystem::OpenFileWrite(StringView relativePath)
 void FileSystem::Close(File* file)
 {
     delete file;
+}
+
+DynArray<String> FileSystem::EnumerateFiles(StringView relativePath,
+                                            StringView extension)
+{
+    DynArray<String> files{};
+    for (const String& searchPath : mSearchPaths)
+    {
+        const String fullPath = String{searchPath}.AppendPath(relativePath);
+        Platform::EnumerateFiles(fullPath, files);
+    }
+
+    EraseIf(files, [&](const String& filename) {
+        return filename.GetExtension() != extension;
+    });
+
+    return files;
 }

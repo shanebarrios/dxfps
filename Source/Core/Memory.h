@@ -69,11 +69,15 @@ class Arena
 
     void Init(size_t committed, size_t reserved);
 
+    const void* GetCurPtr() const { return mBase; }
+
+    bool32 IsInitialized() const { return mBase != nullptr; }
+
   private:
-    void* mBase;
-    size_t mOffset;
-    size_t mCommitted;
-    size_t mReserved;
+    void* mBase = nullptr;
+    size_t mOffset = 0;
+    size_t mCommitted = 0;
+    size_t mReserved = 0;
 };
 
 class ArenaScope
@@ -107,11 +111,27 @@ class ArenaScope
     ArenaMarker mMarker;
 };
 
-// NOTE: These would need to be thread safe or duplicated per thread once I
-// implement multithreading
-inline Arena gSingleFrameAllocator;
-inline Arena gPermanentAllocator;
-inline thread_local Arena gScratchAllocator;
+class MemorySystem
+{
+  public:
+    void Init();
+    void InitThread();
+    void Shutdown();
+    void ShutdownThread();
+
+    Arena& GetPermanentArena() { return mPermanentArena; }
+    Arena& GetFrameArena() { return mFrameArena; }
+
+    Arena& GetScratch(Arena* conflict = nullptr);
+
+    void EndFrame();
+
+  private:
+    Arena mPermanentArena;
+    Arena mFrameArena;
+};
+
+inline MemorySystem gMemorySystem;
 
 template <typename T> class Allocator
 {
@@ -135,9 +155,9 @@ inline void* operator new(usize size, AllocTag tag, usize align) noexcept
     switch (tag)
     {
     case AllocTag::SingleFrame:
-        return gSingleFrameAllocator.Allocate(size, align);
-    case AllocTag::Permanent: return gPermanentAllocator.Allocate(size, align);
-    case AllocTag::Scratch: return gScratchAllocator.Allocate(size, align);
+        return gMemorySystem.GetFrameArena().Allocate(size, align);
+    case AllocTag::Permanent:
+        return gMemorySystem.GetPermanentArena().Allocate(size, align);
     default: return nullptr;
     }
 }
@@ -146,9 +166,10 @@ inline void* operator new(usize size, AllocTag tag) noexcept
 {
     switch (tag)
     {
-    case AllocTag::SingleFrame: return gSingleFrameAllocator.Allocate(size);
-    case AllocTag::Permanent: return gPermanentAllocator.Allocate(size);
-    case AllocTag::Scratch: return gScratchAllocator.Allocate(size);
+    case AllocTag::SingleFrame:
+        return gMemorySystem.GetFrameArena().Allocate(size);
+    case AllocTag::Permanent:
+        return gMemorySystem.GetPermanentArena().Allocate(size);
     default: return nullptr;
     }
 }

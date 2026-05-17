@@ -1,6 +1,6 @@
 #include "Graphics/DescriptorHeap.h"
-#include "Platform/Win32/Win32Common.h"
 #include "Lib/Assert.h"
+#include "Platform/Win32/Win32Common.h"
 
 namespace Graphics
 {
@@ -58,7 +58,7 @@ void StagingDescriptorHeap::Init(ID3D12Device* device,
 {
     DescriptorHeap::Init(device, type, numDescriptors, false);
     mFreeCount = numDescriptors;
-    mFreeList = gPermanentAllocator.AllocateArr<DescriptorIndex>(mFreeCount);
+    mFreeList = new (AllocTag::Permanent) DescriptorIndex[mFreeCount];
 
     for (u32 i = 0; i < mFreeCount; i++)
     {
@@ -87,7 +87,7 @@ void PassDescriptorHeap::Init(ID3D12Device* device,
 {
     DescriptorHeap::Init(device, type, reserveCount + tempCount, true);
     mFreeCount = reserveCount;
-    mFreeList = gPermanentAllocator.AllocateArr<DescriptorIndex>(mFreeCount);
+    mFreeList = new (AllocTag::Permanent) DescriptorIndex[mFreeCount];
 
     for (u32 i = 0; i < mFreeCount; i++)
     {

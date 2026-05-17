@@ -651,7 +651,7 @@ Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
 
     if (data)
     {
-        ArenaScope arenaScope{gScratchAllocator};
+        ArenaScope arenaScope{gMemorySystem.GetScratch()};
         auto* footprints =
             arenaScope.AllocateArr<D3D12_PLACED_SUBRESOURCE_FOOTPRINT>(
                 numResources);

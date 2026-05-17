@@ -388,6 +388,7 @@ template <typename K, typename V> inline void HashTable<K, V>::GrowIfNeeded()
     mVals = static_cast<V*>(::operator new(sizeof(V) * mCapacity));
     for (usize i = 0; i < mCapacity; i++)
         mKeys[i].present = false;
+    mSize = 0;
 
     for (usize i = 0; i < oldCap; i++)
     {

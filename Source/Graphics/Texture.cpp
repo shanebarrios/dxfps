@@ -216,7 +216,7 @@ Texture* LoadTextureFromDDS(const char* name)
         .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
         .Flags = D3D12_RESOURCE_FLAG_NONE};
 
-    ArenaScope arenaScope{gScratchAllocator};
+    ArenaScope arenaScope{gMemorySystem.GetScratch()};
     auto* textureData = arenaScope.AllocateArr<u8>(dataSize);
     file->Read(textureData, dataSize);
 
