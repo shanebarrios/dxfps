@@ -330,4 +330,41 @@ CPUGeometry BuildGrid(float width, float depth, int xCells, int zCells)
 
     return {Move(vertices), Move(indices)};
 }
+
+CPUPatchGeometry BuildPatchGrid(float width, float depth, u32 patchesX,
+                                u32 patchesZ)
+{
+    const float dx = width / patchesX;
+    const float dz = depth / patchesZ;
+
+    const u32 verticesX = patchesX + 1;
+    const u32 verticesZ = patchesZ + 1;
+
+    DynArray<Float3> vertices(verticesX * verticesZ);
+    ASSERT(vertices.Size() < UINT16_MAX);
+
+    for (u32 z = 0; z < verticesZ; z++)
+    {
+        for (u32 x = 0; x < verticesX; x++)
+        {
+            vertices[z * verticesX + x] = {x * dx - width * 0.5f, 0.0f,
+                                           z * dz - depth * 0.5f};
+        }
+    }
+
+    DynArray<u16> indices(patchesX * patchesZ * 4);
+    u32 i = 0;
+    for (u32 z = 0; z < patchesZ; z++)
+    {
+        for (u32 x = 0; x < patchesX; x++)
+        {
+            indices[i++] = static_cast<u16>((z + 1) * verticesX + x);
+            indices[i++] = static_cast<u16>((z + 1) * verticesX + x + 1);
+            indices[i++] = static_cast<u16>(z * verticesX + x);
+            indices[i++] = static_cast<u16>(z * verticesX + x + 1);
+        }
+    }
+
+    return {Move(vertices), Move(indices)};
+}
 } // namespace GeometryBuilder

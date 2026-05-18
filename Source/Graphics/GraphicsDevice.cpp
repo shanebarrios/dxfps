@@ -484,23 +484,18 @@ void Device::ResizeDrawWindow(int width, int height)
 
 Pipeline* Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc)
 {
-    const D3D12_SHADER_BYTECODE vsCode = {
-        .pShaderBytecode = desc.vertexShader.code,
-        .BytecodeLength = desc.vertexShader.codeSize};
-    const D3D12_SHADER_BYTECODE psCode = {
-        .pShaderBytecode = desc.pixelShader.code,
-        .BytecodeLength = desc.pixelShader.codeSize};
-    const D3D12_SHADER_BYTECODE gsCode = {
-        .pShaderBytecode = desc.geomShader.code,
-        .BytecodeLength = desc.geomShader.codeSize};
+    auto toNativeShader = [](const Shader& shader) -> D3D12_SHADER_BYTECODE {
+        return {.pShaderBytecode = shader.code,
+                .BytecodeLength = shader.codeSize};
+    };
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineDesc{
         .pRootSignature = mRootSignature,
-        .VS = vsCode,
-        .PS = psCode,
-        .DS = {},
-        .HS = {},
-        .GS = gsCode,
+        .VS = toNativeShader(desc.vertexShader),
+        .PS = toNativeShader(desc.pixelShader),
+        .DS = toNativeShader(desc.domainShader),
+        .HS = toNativeShader(desc.hullShader),
+        .GS = toNativeShader(desc.geomShader),
         .StreamOutput = {},
         .BlendState = desc.blendDesc,
         .SampleMask = UINT_MAX,

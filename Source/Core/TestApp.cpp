@@ -108,7 +108,6 @@ void TestApp::Shutdown()
     gGraphicsDevice.DestroyContext(mComputeContext);
     gGraphicsDevice.DestroyTexture(mDepthBuffer);
     gGraphicsDevice.DestroyBuffer(mMaterialBuffer);
-    gGraphicsDevice.DestroyBuffer(mBillboardVertices);
 
     for (auto [_, tex] : mTextures)
     {
@@ -209,117 +208,52 @@ void TestApp::InitScene()
 void TestApp::InitMaterials()
 {
     mTextures["grass"_sid] = LoadTextureFromDDS("grass.dds");
-    mTextures["water"_sid] = LoadTextureFromDDS("water1.dds");
-    mTextures["tree1"_sid] = LoadTextureFromDDS("tree1.dds");
-    mTextures["tree2"_sid] = LoadTextureFromDDS("tree2.dds");
-    mTextures["tree3"_sid] = LoadTextureFromDDS("tree3.dds");
-
-    Material& waterMat = CreateMaterial("water"_sid);
-    waterMat.ambientMap = mTextures["water"_sid];
-    waterMat.diffuseMap = mTextures["water"_sid];
-    waterMat.specularMap = mTextures["water"_sid];
-    waterMat.uvScale = {4.0f, 4.0f};
-    waterMat.dissolve = 0.8f;
-    waterMat.passType = PassType::Transparent;
 
     Material& mat = CreateMaterial("grass"_sid);
     mat.ambientMap = mTextures["grass"_sid];
     mat.diffuseMap = mTextures["grass"_sid];
     mat.specularMap = mTextures["grass"_sid];
     mat.uvScale = {8.0f, 8.0f};
+    mat.passType = PassType::Opaque;
 }
 
 void TestApp::InitGeometry()
 {
-    CPUGeometry hills = GeometryBuilder::BuildGrid(160.0f, 160.0f, 100, 100);
+    constexpr Array<Float3, 16> bezierVertices{{// Row 0
+                                                {-10.0f, -10.0f, +15.0f},
+                                                {-5.0f, 0.0f, +15.0f},
+                                                {+5.0f, 0.0f, +15.0f},
+                                                {+10.0f, 0.0f, +15.0f},
 
-    auto heightFun = [](float x, float z) -> float {
-        return .3f * z * Math::Sin(.1f * x) + .3f * x * Math::Cos(.1f * z);
-    };
+                                                // Row 1
+                                                {-15.0f, 0.0f, +5.0f},
+                                                {-5.0f, 0.0f, +5.0f},
+                                                {+5.0f, 20.0f, +5.0f},
+                                                {+15.0f, 0.0f, +5.0f},
 
-    auto partialX = [](float x, float z) -> float {
-        return .03f * z * Math::Cos(.1f * x) + .3f * Math::Cos(.1f * z);
-    };
+                                                // Row 2
+                                                {-15.0f, 0.0f, -5.0f},
+                                                {-5.0f, 0.0f, -5.0f},
+                                                {+5.0f, 0.0f, -5.0f},
+                                                {+15.0f, 0.0f, -5.0f},
 
-    auto partialZ = [](float x, float z) -> float {
-        return .3f * Math::Sin(.1f * x) - .03f * x * Math::Sin(.1f * z);
-    };
+                                                // Row 3
+                                                {-10.0f, 10.0f, -15.0f},
+                                                {-5.0f, 0.0f, -15.0f},
+                                                {+5.0f, 0.0f, -15.0f},
+                                                {+25.0f, 10.0f, -15.0f}}};
 
-    auto normalFunGen = [](auto&& partialX, auto&& partialZ) -> auto {
-        return [&](float x, float z) -> Float3 {
-            return Math::Normalized({-partialX(x, z), 1.f, -partialZ(x, z)});
-        };
-    };
+    constexpr Array<u16, 16> bezierIndices{0, 1, 2,  3,  4,  5,  6,  7,
+                                           8, 9, 10, 11, 12, 13, 14, 15};
 
-    auto normalFun = normalFunGen(partialX, partialZ);
+    Mesh* bezierMesh = new Mesh{};
+    bezierMesh->buffers = UploadMeshData(Span<const Float3>{bezierVertices},
+                                         Span<const u16>{bezierIndices});
+    bezierMesh->submeshes.Append({.indexBegin = 0,
+                                  .indexCount = bezierIndices.Size(),
+                                  .material = mMaterialMap["grass"]});
 
-    for (auto& vertex : hills.vertices)
-    {
-        vertex.pos.y = heightFun(vertex.pos.x, vertex.pos.z);
-        vertex.normal = normalFun(vertex.pos.x, vertex.pos.z);
-    }
-
-    const MeshBuffers hillsBuffers =
-        UploadMeshData(hills.vertices, hills.indices);
-
-    Mesh* hillsMesh = new Mesh{};
-    hillsMesh->buffers = hillsBuffers;
-    hillsMesh->submeshes.Append(Submesh{
-        0, static_cast<u32>(hills.indices.Size()), mMaterialMap["grass"_sid]});
-    mMeshes["hills"_sid] = hillsMesh;
-
-    const CPUGeometry waterGeom =
-        GeometryBuilder::BuildGrid(160.0f, 160.0f, 1, 1);
-    const MeshBuffers waterBuffers =
-        UploadMeshData(waterGeom.vertices, waterGeom.indices);
-
-    Mesh* waterMesh = new Mesh{};
-    waterMesh->buffers = waterBuffers;
-    waterMesh->submeshes.Append(
-        Submesh{0, static_cast<u32>(waterGeom.indices.Size()),
-                mMaterialMap["water"_sid]});
-    mMeshes["water"_sid] = waterMesh;
-
-    DynArray<BillboardVertex> billboardVertices{};
-
-    for (int i = 0; i < 100;)
-    {
-        const float x = Math::RandInRange(-80.0f, 80.0f);
-        const float z = Math::RandInRange(-80.0f, 80.0f);
-
-        const float y = heightFun(x, z) + 8.0f;
-        if (y <= 8.0f)
-            continue;
-
-        Graphics::Texture* texs[] = {mTextures["tree1"_sid],
-                                     mTextures["tree2"_sid],
-                                     mTextures["tree3"_sid]};
-
-        billboardVertices.Append({.pos = {x, y, z},
-                                  .texIndex = texs[i % 3]->GetSRVIndex(),
-                                  .size = {20.0f, 20.0f}});
-
-        i++;
-    }
-    billboardVertices.Append({.pos = {0.0f, 5.0f, 0.0f},
-                              .texIndex = mTextures["tree1"_sid]->GetSRVIndex(),
-                              .size = {20.0f, 20.0f}});
-
-    mBillboardVertices = gGraphicsDevice.CreateBuffer(
-        {.size = sizeof(BillboardVertex) * billboardVertices.Size(),
-         .stride = sizeof(BillboardVertex),
-         .viewFlags = BufferView_Srv,
-         .access = BufferAccess::GPULocal});
-
-    const UploadContext ctx =
-        gGraphicsDevice.GetUploadBuffer().ResourceUploadBegin(
-            billboardVertices.Size() * sizeof(BillboardVertex), 0);
-    memcpy(ctx.mapped, billboardVertices.Data(),
-           billboardVertices.Size() * sizeof(BillboardVertex));
-    ctx.cmdList->CopyBufferRegion(
-        mBillboardVertices->resource, 0, ctx.buffer, ctx.bufferOffset,
-        billboardVertices.Size() * sizeof(BillboardVertex));
-    gGraphicsDevice.GetUploadBuffer().ResourceUploadSubmit(ctx);
+    mMeshes["bezier"] = bezierMesh;
 }
 
 void TestApp::Update(const Timer& timer)
@@ -365,18 +299,6 @@ void TestApp::Update(const Timer& timer)
         Math::Mat4::RotateAxis({1.0f, 1.0f, 1.0f}, timer.GetTotalTime()) *
         Math::Mat4::Translate(0.0f, 1.0f, -4.0f);
 
-    Material& waterMat = mMaterials[mMaterialMap["water"_sid]];
-    waterMat.uvTranslate.x += 0.1f * timer.GetDeltaTime();
-    waterMat.uvTranslate.y += 0.02f * timer.GetDeltaTime();
-    if (waterMat.uvTranslate.x > 1.0f)
-        waterMat.uvTranslate.x -= 1.0f;
-    if (waterMat.uvTranslate.y > 1.0f)
-        waterMat.uvTranslate.y -= 1.0f;
-
-    waterMat.dirty = true;
-
-    UploadMaterials();
-
     const float theta =
         Math::Sin(timer.GetTotalTime() * 0.5f) * Math::Pi / 3.0f +
         Math::Pi / 2.0f;
@@ -413,45 +335,25 @@ void TestApp::Render()
 
     mGraphicsContext->SetRenderTargets({&mMSAARenderTex, 1}, mDepthBuffer);
 
-    Submit(mMeshes["hills"_sid]);
-    Submit(mMeshes["water"_sid]);
+    Submit(mMeshes["bezier"]);
 
-    mGraphicsContext->SetPipeline(mPipelines["opaque"_sid]);
+    mGraphicsContext->SetPipeline(mPipelines["bezier"]);
+    mGraphicsContext->SetTopology(
+        D3D_PRIMITIVE_TOPOLOGY_16_CONTROL_POINT_PATCHLIST);
     SetFrameConstants();
-    mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     DrawRenderables(mGraphicsContext, mDrawQueue.opaqueObjects);
 
-    mGraphicsContext->SetPipeline(mPipelines["billboard"_sid]);
-    const DescriptorIndex billboardInd = mBillboardVertices->GetSRVIndex();
-    mGraphicsContext->SetPushConstants(
-        &billboardInd, 4, offsetof(ObjectPushConstants, vertexBufferIndex));
-    mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_POINTLIST);
-    mGraphicsContext->DrawInstanced(20, 1, 0, 0);
-
-    mGraphicsContext->SetPipeline(mPipelines["transparent"_sid]);
-    mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    DrawRenderables(mGraphicsContext, mDrawQueue.transparentObjects);
+    Graphics::Texture* backbuffer = gGraphicsDevice.GetBackbuffer();
 
     mGraphicsContext->InsertBarrier(mMSAARenderTex,
                                     D3D12_RESOURCE_STATE_RESOLVE_SOURCE);
-    mGraphicsContext->InsertBarrier(mScratchTex0,
-                                    D3D12_RESOURCE_STATE_RESOLVE_DEST);
-    ;
-    mGraphicsContext->FlushBarriers();
-    mGraphicsContext->ResolveImage(mMSAARenderTex, mScratchTex0);
-
-    Graphics::Texture* sobel = SobelOperator(mGraphicsContext, mScratchTex0);
-    Graphics::Texture* backbuffer = gGraphicsDevice.GetBackbuffer();
     mGraphicsContext->InsertBarrier(backbuffer,
-                                    D3D12_RESOURCE_STATE_RENDER_TARGET);
+                                    D3D12_RESOURCE_STATE_RESOLVE_DEST);
     mGraphicsContext->FlushBarriers();
-    mGraphicsContext->SetRenderTargets({&backbuffer, 1}, nullptr);
-
-    DrawFullScreenQuadCombined(mGraphicsContext, sobel, mScratchTex0);
+    mGraphicsContext->ResolveImage(mMSAARenderTex, backbuffer);
 
     mGraphicsContext->InsertBarrier(backbuffer, D3D12_RESOURCE_STATE_PRESENT);
     mGraphicsContext->FlushBarriers();
-
     gGraphicsDevice.SubmitContext(mGraphicsContext);
     gGraphicsDevice.EndFrame();
     gGraphicsDevice.Present();
@@ -591,6 +493,13 @@ void TestApp::DrawFullScreenQuadCombined(Graphics::GraphicsContext* ctx,
     ctx->DrawInstanced(4, 1, 0, 0);
 }
 
+void TestApp::DrawTerrain(Graphics::GraphicsContext* ctx)
+{
+    ctx->SetPipeline(mPipelines["terrain"]);
+    ctx->SetTopology(D3D_PRIMITIVE_TOPOLOGY_4_CONTROL_POINT_PATCHLIST);
+    DrawRenderables(ctx, mDrawQueue.terrainObjects);
+}
+
 void TestApp::UploadMaterials()
 {
     ShaderMaterial* mappedMaterials =
@@ -625,18 +534,8 @@ void TestApp::UploadMaterials()
     }
 }
 
-void TestApp::Submit(Mesh* mesh, const Math::Mat4& transform, bool shadow)
+void TestApp::Submit(Mesh* mesh, const Math::Mat4& transform)
 {
-    Math::Mat4 shadowTransform{};
-    if (shadow)
-    {
-        const Math::Vec4 shadowPlane{0.0f, 1.0f, 0.0f, 0.0f};
-        const Math::Dir3 toLight = -Math::Dir3{mLights[0].direction};
-
-        shadowTransform = Math::Mat4::Shadow(shadowPlane, toLight) *
-                          Math::Mat4::Translate(0.0f, 0.001f, 0.0f);
-    }
-
     for (Submesh& submesh : mesh->submeshes)
     {
         Material& mat = mMaterials[submesh.material];
@@ -646,27 +545,12 @@ void TestApp::Submit(Mesh* mesh, const Math::Mat4& transform, bool shadow)
                                     .transform = transform,
                                     .indexBegin = submesh.indexBegin,
                                     .indexCount = submesh.indexCount};
-        if (shadow)
-        {
-            const Renderable shadowed{.vertexBuffer = mesh->buffers.vertex,
-                                      .indexBuffer = mesh->buffers.index,
-                                      .material = mMaterialMap["shadow"_sid],
-                                      .transform = transform * shadowTransform,
-                                      .indexBegin = submesh.indexBegin,
-                                      .indexCount = submesh.indexCount};
-            mDrawQueue.shadowed.Append(shadowed);
-        }
         if (mat.passType == PassType::Opaque)
         {
             mDrawQueue.opaqueObjects.Append(renderable);
         }
         else if (mat.passType == PassType::Transparent)
         {
-            mDrawQueue.transparentObjects.Append(renderable);
-        }
-        else if (mat.passType == PassType::Mirror)
-        {
-            mDrawQueue.mirrors.Append(renderable);
             mDrawQueue.transparentObjects.Append(renderable);
         }
     }
@@ -768,8 +652,10 @@ void TestApp::InitPipelines()
 
     const GraphicsPipelineDesc desc{
         .vertexShader = getShader("BasicVS"),
-        .pixelShader = getShader("BasicPS"),
+        .hullShader = {},
+        .domainShader = {},
         .geomShader = {},
+        .pixelShader = getShader("BasicPS"),
         .rasterizerDesc = {.FillMode = D3D12_FILL_MODE_SOLID,
                            .CullMode = D3D12_CULL_MODE_BACK,
                            .FrontCounterClockwise = FALSE,
@@ -869,10 +755,30 @@ void TestApp::InitPipelines()
 
     GraphicsPipelineDesc combineDesc = quadDesc;
     combineDesc.pixelShader = getShader("CombineImagesPS");
+
     mPipelines["combined"] =
         gGraphicsDevice.CreateGraphicsPipeline(combineDesc);
+
     mPipelines["sobel"] = gGraphicsDevice.CreateComputePipeline(
         {.computeShader = getShader("SobelOperatorCS")});
+
+    GraphicsPipelineDesc terrainDesc = desc;
+    terrainDesc.vertexShader = getShader("PassthroughVS");
+    terrainDesc.hullShader = getShader("TerrainHS");
+    terrainDesc.domainShader = getShader("TerrainDS");
+    terrainDesc.pixelShader = getShader("BasicPS");
+    terrainDesc.topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH;
+
+    mPipelines["terrain"] = gGraphicsDevice.CreateGraphicsPipeline(terrainDesc);
+
+    GraphicsPipelineDesc bezierDesc = desc;
+    bezierDesc.vertexShader = getShader("PassthroughVS");
+    bezierDesc.hullShader = getShader("CubicBezierSurfaceHS");
+    bezierDesc.domainShader = getShader("CubicBezierSurfaceDS");
+    bezierDesc.pixelShader = getShader("BasicPS");
+    bezierDesc.topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH;
+
+    mPipelines["bezier"] = gGraphicsDevice.CreateGraphicsPipeline(bezierDesc);
 }
 
 Mesh* TestApp::CreateMesh(const Obj::Model& model)
@@ -915,15 +821,15 @@ Material& TestApp::CreateMaterial(StringID name)
     return mat;
 }
 
-MeshBuffers TestApp::UploadMeshData(Span<const Vertex> vertices,
-                                    Span<const u16> indices)
+MeshBuffers TestApp::UploadMeshData(const void* vertices, usize vertexCount,
+                                    usize vertexStride, Span<const u16> indices)
 {
-    const usize vertexSize = vertices.Size() * sizeof(Vertex);
+    const usize vertexSize = vertexCount * vertexStride;
     const usize indexSize = indices.Size() * sizeof(u16);
 
     GPUBuffer* vertexBuffer =
         gGraphicsDevice.CreateBuffer({.size = vertexSize,
-                                      .stride = sizeof(Vertex),
+                                      .stride = vertexStride,
                                       .viewFlags = BufferView_Srv,
                                       .access = BufferAccess::GPULocal});
     GPUBuffer* indexBuffer =
@@ -935,7 +841,7 @@ MeshBuffers TestApp::UploadMeshData(Span<const Vertex> vertices,
     const UploadContext ctx =
         gGraphicsDevice.GetUploadBuffer().ResourceUploadBegin(
             vertexSize + indexSize, 0);
-    memcpy(ctx.mapped, vertices.Data(), vertexSize);
+    memcpy(ctx.mapped, vertices, vertexSize);
     memcpy(ctx.mapped + vertexSize, indices.Data(), indexSize);
     ctx.cmdList->CopyBufferRegion(vertexBuffer->resource, 0, ctx.buffer,
                                   ctx.bufferOffset, vertexSize);

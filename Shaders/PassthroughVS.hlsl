@@ -2,17 +2,17 @@
 
 struct VertexOut
 {
-    float3 posWorld : POSITION:
+    float3 posWorld : POSITION;
 };
 
-ConstantBuffer<ObjectPushConstants> gObjectConstants : register(b0)
+ConstantBuffer<ObjectPushConstants> gObjectConstants : register(b0);
 
 VertexOut VS(uint vertexID : SV_VertexID)
 {
-    StructuredBuffer<Vertex> vertexBuffer = ResourceDescriptorHeap[gObjectConstants.vertexBufferIndex];
-    Vertex vertex = vertexBuffer[vertexID];
+    StructuredBuffer<float3> vertexBuffer = ResourceDescriptorHeap[gObjectConstants.vertexBufferIndex];
+    float3 vertex = vertexBuffer[vertexID];
 
     VertexOut vout;
-    vout.posWorld = vertex.position;
+    vout.posWorld = vertex;
     return vout;
 }

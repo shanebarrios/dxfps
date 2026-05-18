@@ -49,17 +49,34 @@ class TestApp
     void DrawFullScreenQuadCombined(Graphics::GraphicsContext* ctx,
                                     Graphics::Texture* tex1,
                                     Graphics::Texture* tex2);
+    void DrawTerrain(Graphics::GraphicsContext* ctx);
 
     void Submit(Mesh* mesh,
-                const Math::Mat4& transform = Math::Mat4::Identity(),
-                bool shadow = false);
+                const Math::Mat4& transform = Math::Mat4::Identity());
 
     void DrawRenderables(Graphics::GraphicsContext* ctx,
                          Span<const Renderable> renderables);
 
     Mesh* CreateMesh(const Obj::Model& model);
-    MeshBuffers UploadMeshData(Span<const Vertex> vertices,
-                               Span<const u16> indices);
+
+    template <typename VertexT>
+    MeshBuffers UploadMeshData(const DynArray<VertexT>& vertices,
+                               const DynArray<u16>& indices)
+    {
+        return UploadMeshData(Span<const VertexT>{vertices},
+                              Span<const u16>{indices});
+    }
+
+    template <typename VertexT>
+    MeshBuffers UploadMeshData(Span<const VertexT> vertices,
+                               Span<const u16> indices)
+    {
+        return UploadMeshData(vertices.Data(), vertices.Size(), sizeof(VertexT),
+                              indices);
+    }
+
+    MeshBuffers UploadMeshData(const void* vertices, usize vertexCount,
+                               usize vertexStride, Span<const u16> indices);
 
     void SetFrameConstants(bool mirrored = false);
 
@@ -94,8 +111,6 @@ class TestApp
     HashTable<StringID, Graphics::Texture*> mTextures{};
     HashTable<StringID, MaterialIndex> mMaterialMap{};
     HashTable<StringID, Graphics::Pipeline*> mPipelines{};
-
-    Graphics::GPUBuffer* mBillboardVertices{};
 
     Math::Mat4 mControllerTransform;
 

@@ -21,6 +21,27 @@ struct PatchTess
 
 ConstantBuffer<ObjectPushConstants> gObjectConstants : register(b0);
 
+float HeightPartialX(float x, float z)
+{
+    return 0.03f * z * cos(0.1f * x) + 0.3f * cos(0.1f * z);
+}
+
+float HeightPartialZ(float x, float z)
+{
+    return 0.3f * sin(0.1f * x) - 0.03f * x * sin(0.1f * z);
+}
+
+float3 GetNormal(float3 pos)
+{
+    return float3(-HeightPartialX(pos.x, pos.z), 1.0f, -HeightPartialZ(pos.x, pos.z));
+}
+
+float HeightFun(float x, float z)
+{
+    return 0.3f * z * sin(0.1f * x) + 0.3f * x * cos(0.1f * z);
+}
+
+
 [domain("quad")]
 DomainOut DS(PatchTess tess, float2 uv : SV_DomainLocation, const OutputPatch<HullOut, 4> quad)
 {
@@ -32,10 +53,13 @@ DomainOut DS(PatchTess tess, float2 uv : SV_DomainLocation, const OutputPatch<Hu
         uv.y);
 
     float4 posWorld = mul(float4(pos, 1.0f), gObjectConstants.transform);
+    posWorld.y = HeightFun(posWorld.x, posWorld.z);
     dout.posH = mul(posWorld, gFrameConstants.viewProj);
     dout.posWorld = posWorld.xyz;
-    dout.normal = float3(0.0f, 1.0f, 0.0f);
-    dout.uv = uv;
+    dout.normal = GetNormal(posWorld.xyz);
+    StructuredBuffer<ShaderMaterial> materials = ResourceDescriptorHeap[gFrameConstants.materialBufferIndex];
+    ShaderMaterial material = materials[gObjectConstants.materialIndex];
+    dout.uv = uv * material.uvScale + material.uvTranslate;
 
     return dout;
 }

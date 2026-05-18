@@ -182,8 +182,10 @@ struct Shader
 struct GraphicsPipelineDesc
 {
     Shader vertexShader;
-    Shader pixelShader;
+    Shader hullShader;
+    Shader domainShader;
     Shader geomShader;
+    Shader pixelShader;
     D3D12_RASTERIZER_DESC rasterizerDesc;
     D3D12_BLEND_DESC blendDesc;
     D3D12_DEPTH_STENCIL_DESC depthStencilDesc;

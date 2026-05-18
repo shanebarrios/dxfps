@@ -11,7 +11,7 @@ enum class PassType
 {
     Opaque,
     Transparent,
-    Mirror
+    Terrain
 };
 
 struct Material
@@ -85,20 +85,24 @@ struct DrawQueue
 {
     DynArray<Renderable> opaqueObjects;
     DynArray<Renderable> transparentObjects;
-    DynArray<Renderable> mirrors;
-    DynArray<Renderable> shadowed;
+    DynArray<Renderable> terrainObjects;
 
     void Clear()
     {
         opaqueObjects.Clear();
         transparentObjects.Clear();
-        mirrors.Clear();
-        shadowed.Clear();
+        terrainObjects.Clear();
     }
 };
 
 struct CPUGeometry
 {
     DynArray<Vertex> vertices;
+    DynArray<u16> indices;
+};
+
+struct CPUPatchGeometry
+{
+    DynArray<Float3> vertices;
     DynArray<u16> indices;
 };

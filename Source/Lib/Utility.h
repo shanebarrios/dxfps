@@ -82,14 +82,44 @@ struct IsTriviallyConstructible : BoolConstant<__is_trivially_constructible(T)>
 };
 
 template <typename T>
+inline constexpr bool IsTriviallyConstructibleV =
+    IsTriviallyConstructible<T>::Value;
+
+template <typename T>
 struct IsTriviallyCopyable : BoolConstant<__is_trivially_copyable(T)>
 {
 };
 
 template <typename T>
+inline constexpr bool IsTriviallyCopyableV = IsTriviallyCopyable<T>::Value;
+
+template <typename T>
 struct IsTriviallyDestructible : BoolConstant<__is_trivially_destructible(T)>
 {
 };
+
+template <typename T>
+inline constexpr bool IsTriviallyDestructibleV =
+    IsTriviallyDestructible<T>::Value;
+
+template <typename T>
+    struct IsIntegral : BoolConstant < requires(T t, T* p, void (*f)(T))
+{
+    reinterpret_cast<T>(t);
+    f(0);
+    p + t;
+}>{};
+
+template <typename T> inline constexpr bool IsIntegralV = IsIntegral<T>::Value;
+
+template <typename T> struct IsEnum : BoolConstant<__is_enum(T)>
+{
+};
+
+template <typename T> inline constexpr bool IsEnumV = IsEnum<T>::Value;
+
+template <typename T>
+concept Integral = requires(T t) { requires IsIntegral<T>::Value; };
 
 template <typename T> struct IsConst
 {

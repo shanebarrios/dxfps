@@ -5,6 +5,8 @@
 #include "Lib/Utility.h"
 #include <intrin.h>
 
+namespace detail
+{
 inline u64 HashU64(const u8* bytes, usize numBytes)
 {
     constexpr u64 fnvOffsetBasis = 14695981039346656037ull;
@@ -19,21 +21,45 @@ inline u64 HashU64(const u8* bytes, usize numBytes)
     }
     return hash;
 }
+} // namespace detail
 
-template <typename T> inline u64 HashU64(const T& val)
+template <typename T> struct Hash
 {
-    return HashU64(reinterpret_cast<const u8*>(&val), sizeof(T));
-}
+    u64 operator()(const T& val) const
+    {
+        return detail::HashU64(reinterpret_cast<const u8*>(&val), sizeof(T));
+    }
+};
 
-template <> inline u64 HashU64(const String& str)
+template <> struct Hash<String>
 {
-    return HashU64(reinterpret_cast<const u8*>(str.Data()), str.Size());
-}
+    u64 operator()(const String& val) const
+    {
+        return detail::HashU64(reinterpret_cast<const u8*>(val.Data()),
+                               val.Size());
+    }
+};
 
-template <> inline u64 HashU64(const StringView& str)
+template <> struct Hash<StringView>
 {
-    return HashU64(reinterpret_cast<const u8*>(str.Data()), str.Size());
-}
+    u64 operator()(StringView val) const
+    {
+        return detail::HashU64(reinterpret_cast<const u8*>(val.Data()),
+                               val.Size());
+    }
+};
+
+template <> struct Hash<StringID>
+{
+    u64 operator()(StringID val) const { return static_cast<u64>(val.value); }
+};
+
+template <typename T>
+    requires IsIntegralV<T> || IsEnumV<T>
+struct Hash<T>
+{
+    u64 operator()(T val) const { return static_cast<u64>(val); }
+};
 
 template <typename K, typename V> class HashTable
 {
@@ -308,7 +334,7 @@ inline Pair<typename HashTable<K, V>::Iterator, bool32> HashTable<
 {
     GrowIfNeeded();
 
-    const u64 hash = HashU64<K>(key);
+    const u64 hash = Hash<K>{}(key);
     const u64 mask = mCapacity - 1;
 
     usize i;
@@ -332,7 +358,7 @@ template <typename Ka, typename Va>
 inline Pair<typename HashTable<K, V>::Iterator, bool32> HashTable<
     K, V>::InsertInternal(Ka&& key, Va&& val)
 {
-    const u64 hash = HashU64<K>(key);
+    const u64 hash = Hash<K>{}(key);
     const u64 mask = mCapacity - 1;
 
     // Linear probing for now
@@ -359,7 +385,7 @@ inline HashTable<K, V>::Iterator HashTable<K, V>::Find(const K& key)
     if (mSize == 0)
         return end();
 
-    const u64 hash = HashU64<K>(key);
+    const u64 hash = Hash<K>{}(key);
     const u64 mask = mCapacity - 1;
 
     for (usize i = hash & mask; mKeys[i].present; i = (i + 1) & mask)
@@ -407,7 +433,7 @@ template <typename K, typename V> inline void HashTable<K, V>::GrowIfNeeded()
 template <typename K, typename V>
 inline bool32 HashTable<K, V>::Remove(const K& key)
 {
-    const u64 hash = HashU64<K>(key);
+    const u64 hash = Hash<K>{}(key);
     const u64 mask = mCapacity - 1;
 
     for (usize i = hash & mask; mKeys[i].present; i = (i + 1) & mask)
@@ -421,7 +447,7 @@ inline bool32 HashTable<K, V>::Remove(const K& key)
 
         for (usize j = (i + 1) & mask; mKeys[j].present; j = (j + 1) & mask)
         {
-            const u64 ideal = HashU64<K>(mKeys[j].key) & mask;
+            const u64 ideal = Hash<K>{}(mKeys[j].key) & mask;
             if (((j - ideal + mCapacity) & mask) >=
                 ((j - i + mCapacity) & mask))
             {
@@ -449,7 +475,7 @@ inline V& HashTable<K, V>::operator[](const K& key)
         return (Insert(key, V{}).first)->second;
     }
 
-    const u64 hash = HashU64<K>(key);
+    const u64 hash = Hash<K>{}(key);
     const u64 mask = mCapacity - 1;
 
     usize i;
