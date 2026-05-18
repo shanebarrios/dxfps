@@ -27,6 +27,8 @@ struct alignas(16) Mat4
 
     static Mat4 RotateZ(float theta);
 
+    static Mat4 VECTORCALL QuaternionRotate(const Vec4 quat);
+
     static Mat4 VECTORCALL Reflect(const Dir3 planeNormal, float d = 0.0f);
 
     static Mat4 VECTORCALL RotateAxis(const Dir3 axis, float theta);
@@ -48,6 +50,14 @@ struct alignas(16) Mat4
          float a30, float a31, float a32, float a33);
 
     Mat4(__m128 v1, __m128 v2, __m128 v3, __m128 v4) : rows{v1, v2, v3, v4} {}
+
+    // This is a terrible way of doing this but I'm lazy rn
+    Mat4(const float* data)
+        : Mat4{data[0],  data[1],  data[2],  data[3], data[4],  data[5],
+               data[6],  data[7],  data[8],  data[9], data[10], data[11],
+               data[12], data[13], data[14], data[15]}
+    {
+    }
 
     Mat4 VECTORCALL operator*(const Mat4 other) const;
 
@@ -127,6 +137,34 @@ inline Mat4 Mat4::RotateZ(float theta)
     const float s = Sin(theta);
     return Mat4{c,    s,    0.0f, 0.0f, -s,   c,    0.0f, 0.0f,
                 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
+}
+
+// There's probably a better way to do this involving SIMD but I cba
+inline Mat4 VECTORCALL Mat4::QuaternionRotate(const Vec4 quat)
+{
+    alignas(16) float data[4];
+    _mm_store_ps(data, quat);
+    const float x = data[0];
+    const float y = data[1];
+    const float z = data[2];
+    const float w = data[3];
+
+    return Mat4{1.0f - 2.0f * y * y - 2.0f * z * z,
+                2.0f * x * y - 2.0f * w * z,
+                2.0f * x * z + 2.0f * w * y,
+                0.0f,
+                2.0f * x * y + 2.0f * w * z,
+                1.0f - 2.0f * x * x - 2.0f * z * z,
+                2.0f * y * z - 2.0f * w * x,
+                0.0f,
+                2.0f * x * z - 2.0f * w * y,
+                2.0f * y * z + 2.0f * w * x,
+                1.0f - 2.0f * x * x - 2.0f * y * y,
+                0.0f,
+                0.0f,
+                0.0f,
+                0.0f,
+                1.0f};
 }
 
 inline Mat4 VECTORCALL Mat4::Reflect(const Dir3 planeNormal, float d)

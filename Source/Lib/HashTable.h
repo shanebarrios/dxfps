@@ -64,48 +64,55 @@ struct Hash<T>
 template <typename K, typename V, typename Alloc = Allocator<K>> class HashTable
 {
   public:
-    class Iterator
+    template <bool IsConst> class IteratorBase
     {
       public:
+        template <bool> friend class IteratorBase;
+        friend class HashTable;
+
+        using TableRef =
+            Conditional<IsConst, const HashTable&, HashTable&>::Type;
+        using ValRef = Conditional<IsConst, const V&, V&>::Type;
+
         struct ArrowProxy
         {
-            Pair<const K&, V&> pair;
-            Pair<const K&, V&>* operator->() { return &pair; }
+            Pair<const K&, ValRef> pair;
+            Pair<const K&, ValRef>* operator->() { return &pair; }
         };
 
-        Iterator(HashTable& table, usize index) : mTable{table}, mIndex{index}
+        IteratorBase(TableRef table, usize index) : mTable{table}, mIndex{index}
         {
             NextAvailable();
         }
 
-        Pair<const K&, V&> operator*()
+        Pair<const K&, ValRef> operator*()
         {
             return {mTable.mKeys[mIndex].key, mTable.mVals[mIndex]};
         }
 
         ArrowProxy operator->() { return ArrowProxy{**this}; }
 
-        Iterator& operator++()
+        IteratorBase& operator++()
         {
             mIndex++;
             NextAvailable();
             return *this;
         }
 
-        Iterator operator++(int)
+        IteratorBase operator++(int)
         {
-            Iterator tmp = *this;
+            IteratorBase tmp = *this;
             mIndex++;
             NextAvailable();
             return tmp;
         }
 
-        bool operator==(const Iterator& other) const
+        bool operator==(const IteratorBase& other) const
         {
             return &mTable == &other.mTable && mIndex == other.mIndex;
         }
 
-        bool operator!=(const Iterator& other) const
+        bool operator!=(const IteratorBase& other) const
         {
             return &mTable != &other.mTable || mIndex != other.mIndex;
         }
@@ -119,9 +126,12 @@ template <typename K, typename V, typename Alloc = Allocator<K>> class HashTable
         }
 
       private:
-        HashTable& mTable;
+        TableRef mTable;
         usize mIndex;
     };
+
+    using Iterator = IteratorBase<false>;
+    using ConstIterator = IteratorBase<true>;
 
     HashTable(usize capacityHint = 0, const Alloc& alloc = Alloc{});
     HashTable(const HashTable&);
@@ -144,6 +154,7 @@ template <typename K, typename V, typename Alloc = Allocator<K>> class HashTable
     Pair<Iterator, bool32> TryEmplace(const K& key, Args&&... args);
 
     Iterator Find(const K& key);
+    ConstIterator Find(const K& key) const;
 
     bool32 Remove(const K& key);
 
@@ -161,7 +172,9 @@ template <typename K, typename V, typename Alloc = Allocator<K>> class HashTable
 
   public:
     Iterator begin() { return Iterator{*this, 0}; }
+    ConstIterator begin() const { return ConstIterator{*this, 0}; }
     Iterator end() { return Iterator{*this, mCapacity}; }
+    ConstIterator end() const { return ConstIterator{*this, mCapacity}; }
 
   private:
     void GrowIfNeeded();
@@ -388,6 +401,14 @@ template <typename K, typename V, typename Alloc>
 inline typename HashTable<K, V, Alloc>::Iterator HashTable<K, V, Alloc>::Find(
     const K& key)
 {
+    auto it = const_cast<const HashTable*>(this)->Find(key);
+    return {*this, it.mIndex};
+}
+
+template <typename K, typename V, typename Alloc>
+inline typename HashTable<K, V, Alloc>::ConstIterator HashTable<
+    K, V, Alloc>::Find(const K& key) const
+{
     if (mSize == 0)
         return end();
 
@@ -397,7 +418,7 @@ inline typename HashTable<K, V, Alloc>::Iterator HashTable<K, V, Alloc>::Find(
     for (usize i = hash & mask; mKeys[i].present; i = (i + 1) & mask)
     {
         if (mKeys[i].key == key)
-            return Iterator{*this, i};
+            return ConstIterator{*this, i};
     }
 
     return end();

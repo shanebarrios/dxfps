@@ -73,6 +73,35 @@ class Json
     }
     Object* AsObject() { return mType == Type::Object ? &mAsObject : nullptr; }
 
+    template <typename T> const T* Lookup(const String& key) const
+    {
+        const Json::Object* obj = AsObject();
+        if (!obj)
+            return nullptr;
+        if (auto it = obj->Find(key); it != obj->end())
+        {
+            return it->second.As<T>();
+        }
+        return nullptr;
+    }
+
+    template <typename T> T* As() = delete;
+    template <typename T> const T* As() const = delete;
+
+    template <> bool* As() { return AsBool(); }
+    template <> Number* As() { return AsNumber(); }
+    template <> String* As() { return AsString(); }
+    template <> Array* As() { return AsArray(); }
+    template <> Object* As() { return AsObject(); }
+    template <> Json* As() { return this; }
+
+    template <> const bool* As() const { return AsBool(); }
+    template <> const Number* As() const { return AsNumber(); }
+    template <> const String* As() const { return AsString(); }
+    template <> const Array* As() const { return AsArray(); }
+    template <> const Object* As() const { return AsObject(); }
+    template <> const Json* As() const { return this; }
+
     template <typename F> auto Visit(F&& f)
     {
         switch (mType)

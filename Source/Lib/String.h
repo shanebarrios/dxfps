@@ -229,7 +229,7 @@ template <typename CharT, typename Alloc = Allocator<CharT>> class BasicString
         const usize len = StrLen(cstr);
         if (static_cast<u32>(len) != mSize)
             return false;
-        return memcmp(mPtr, cstr, mSize);
+        return memcmp(mPtr, cstr, mSize) == 0;
     }
 
     bool operator!=(const CharT* cstr) const { return !(*this == cstr); }

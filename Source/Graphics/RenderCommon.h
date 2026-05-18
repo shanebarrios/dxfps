@@ -5,7 +5,7 @@
 #include "Lib/DynArray.h"
 #include "Lib/Types.h"
 
-using MaterialIndex = usize;
+using MaterialIndex = i32;
 
 enum class PassType
 {

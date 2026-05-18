@@ -50,6 +50,26 @@ template <typename T> struct RemoveConst<const T>
     using Type = T;
 };
 
+template <typename T> struct RemoveCV
+{
+    using Type = T;
+};
+
+template <typename T> struct RemoveCV<const T>
+{
+    using Type = T;
+};
+
+template <typename T> struct RemoveCV<volatile T>
+{
+    using Type = T;
+};
+
+template <typename T> struct RemoveCV<const volatile T>
+{
+    using Type = T;
+};
+
 template <typename T> struct RemoveReference<T&&>
 {
     using Type = T;
@@ -81,6 +101,27 @@ template <typename T1, typename T2> struct Conditional<false, T1, T2>
 
 template <bool B> using BoolConstant = IntegralConstant<bool, B>;
 
+template <typename T, typename U> struct IsSame : FalseType
+{
+};
+
+template <typename T> struct IsSame<T, T> : TrueType
+{
+};
+
+template <typename T, typename... Ts> struct IsAnyOf : FalseType
+{
+};
+
+template <typename T, typename First, typename... Rest>
+struct IsAnyOf<T, First, Rest...>
+    : Conditional<IsSame<T, First>::Value, TrueType, IsAnyOf<T, Rest...>>::Type
+{
+};
+
+template <typename T, typename... Ts>
+inline constexpr bool IsAnyOfV = IsAnyOf<T, Ts...>::Value;
+
 template <typename T>
 struct IsTriviallyConstructible : BoolConstant<__is_trivially_constructible(T)>
 {
@@ -108,14 +149,21 @@ inline constexpr bool IsTriviallyDestructibleV =
     IsTriviallyDestructible<T>::Value;
 
 template <typename T>
-    struct IsIntegral : BoolConstant < requires(T t, T* p, void (*f)(T))
+struct IsIntegral : IsAnyOf<typename RemoveCV<T>::Type, u8, u16, u32, u64, i8,
+                            i16, i32, i64, usize, isize>
 {
-    reinterpret_cast<T>(t);
-    f(0);
-    p + t;
-}>{};
+};
 
 template <typename T> inline constexpr bool IsIntegralV = IsIntegral<T>::Value;
+
+template <typename T>
+struct IsFloatingPoint
+    : IsAnyOf<typename RemoveCV<T>::Type, float, double, long double>
+{
+};
+
+template <typename T>
+inline constexpr bool IsFloatingPointV = IsFloatingPoint<T>::Value;
 
 template <typename T> struct IsEnum : BoolConstant<__is_enum(T)>
 {
