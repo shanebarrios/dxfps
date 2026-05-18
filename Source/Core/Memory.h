@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Lib/Types.h"
+#include "Lib/Utility.h"
 
 extern "C"
 {
@@ -73,6 +74,8 @@ class Arena
 
     bool32 IsInitialized() const { return mBase != nullptr; }
 
+    friend struct ArenaResource;
+
   private:
     void* mBase = nullptr;
     size_t mOffset = 0;
@@ -135,10 +138,111 @@ inline MemorySystem gMemorySystem;
 
 template <typename T> class Allocator
 {
-    using Pointer = T*;
-    using ConstPointer = const T*;
-    using VoidPointer = void*;
-    using ConstVoidPointer = const void*;
+  public:
+    Allocator() = default;
+
+    template <typename U> Allocator(const Allocator<U>&) {}
+
+    [[nodiscard]] constexpr T* Allocate(usize n)
+    {
+        return static_cast<T*>(::operator new(n * sizeof(T)));
+    }
+
+    constexpr void Deallocate(T* p, [[maybe_unused]] usize n)
+    {
+        ::operator delete(p);
+    }
+
+    template <typename X, typename... Args>
+    constexpr void Construct(X* xp, Args&&... args)
+    {
+        ::new (static_cast<void*>(xp)) X(Forward<Args>(args)...);
+    }
+
+    template <typename X> constexpr void Destroy(X* xp) { xp->~X(); }
+
+    template <typename U> struct Rebind
+    {
+        using Other = Allocator<U>;
+    };
+};
+
+struct MemoryResource
+{
+    virtual void* Allocate(usize size, usize align) = 0;
+    virtual void Deallocate(void* p, usize size, usize align) = 0;
+    virtual ~MemoryResource() = default;
+};
+
+struct HeapResource : MemoryResource
+{
+    void* Allocate(usize size, [[maybe_unused]] usize align) override
+    {
+        return ::operator new(size);
+    }
+
+    void Deallocate(void* p, [[maybe_unused]] usize size,
+                    [[maybe_unused]] usize alignment) override
+    {
+        ::operator delete(p);
+    }
+};
+
+struct ArenaResource : MemoryResource
+{
+    Arena& arena;
+
+    explicit ArenaResource(Arena& arena_) : arena{arena_} {}
+
+    void* Allocate(usize size, usize align) override
+    {
+        return arena.Allocate(size, align);
+    }
+
+    void Deallocate([[maybe_unused]] void* p, [[maybe_unused]] usize size,
+                    [[maybe_unused]] usize align) override
+    {
+    }
+};
+
+template <typename T> class PolymorphicAllocator
+{
+  public:
+    template <typename U>
+    PolymorphicAllocator(const PolymorphicAllocator<U>& other)
+        : mResource{other.mResource}
+    {
+    }
+
+    explicit PolymorphicAllocator(MemoryResource* resource)
+        : mResource{resource}
+    {
+    }
+
+    T* Allocate(usize n)
+    {
+        return static_cast<T*>(mResource->Allocate(n * sizeof(T), alignof(T)));
+    }
+
+    void Deallocate(T* p, usize n)
+    {
+        mResource->Deallocate(p, n * sizeof(T), alignof(T));
+    }
+
+    template <typename X, typename... Args> void Construct(X* p, Args&&... args)
+    {
+        ::new (static_cast<void*>(p)) X(Forward<Args>(args)...);
+    }
+
+    template <typename X> void Destroy(X* p) { p->~X(); }
+
+    template <typename U> struct Rebind
+    {
+        using Other = PolymorphicAllocator<U>;
+    };
+
+  private:
+    MemoryResource* mResource;
 };
 
 enum class AllocTag

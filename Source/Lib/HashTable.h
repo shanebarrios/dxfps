@@ -61,7 +61,7 @@ struct Hash<T>
     u64 operator()(T val) const { return static_cast<u64>(val); }
 };
 
-template <typename K, typename V> class HashTable
+template <typename K, typename V, typename Alloc = Allocator<K>> class HashTable
 {
   public:
     class Iterator
@@ -123,7 +123,7 @@ template <typename K, typename V> class HashTable
         usize mIndex;
     };
 
-    HashTable(usize capacityHint = 0);
+    HashTable(usize capacityHint = 0, const Alloc& alloc = Alloc{});
     HashTable(const HashTable&);
     HashTable(HashTable&&);
 
@@ -156,6 +156,9 @@ template <typename K, typename V> class HashTable
         bool8 present;
     };
 
+    using EntryAlloc = typename Alloc::template Rebind<KeyEntry>::Other;
+    using ValAlloc = typename Alloc::template Rebind<V>::Other;
+
   public:
     Iterator begin() { return Iterator{*this, 0}; }
     Iterator end() { return Iterator{*this, mCapacity}; }
@@ -170,22 +173,20 @@ template <typename K, typename V> class HashTable
     V* mVals;
     usize mSize;
     usize mCapacity;
+
+    [[msvc::no_unique_address]] EntryAlloc mEntryAlloc;
+    [[msvc::no_unique_address]] ValAlloc mValAlloc;
 };
 
-template <typename K, typename V>
-inline HashTable<K, V>::HashTable(usize capacityHint)
+template <typename K, typename V, typename Alloc>
+inline HashTable<K, V, Alloc>::HashTable(usize capacityHint, const Alloc& alloc)
+    : mKeys{nullptr}, mVals{nullptr}, mSize{0}, mCapacity{0},
+      mEntryAlloc{alloc}, mValAlloc{alloc}
 {
     if (!capacityHint)
-    {
-        mKeys = nullptr;
-        mVals = nullptr;
-        mSize = 0;
-        mCapacity = 0;
         return;
-    }
 
     auto nextPow2 = [](usize x) -> usize {
-    // Credit https://jameshfisher.com/2018/03/30/round-up-power-2/
 #ifdef _MSC_VER
         unsigned long index;
         _BitScanReverse64(&index, x - 1);
@@ -194,87 +195,90 @@ inline HashTable<K, V>::HashTable(usize capacityHint)
         return x == 1 ? 1 : 1 << (64 - __builtin_clzl(x - 1));
 #endif
     };
+
     const usize initCapacity = nextPow2(capacityHint);
     ASSERT(initCapacity > 0);
-    mKeys =
-        static_cast<KeyEntry*>(::operator new(sizeof(KeyEntry) * initCapacity));
-    for (size_t i = 0; i < initCapacity; i++)
+
+    mKeys = mEntryAlloc.Allocate(initCapacity);
+    for (usize i = 0; i < initCapacity; i++)
         mKeys[i].present = false;
-    mVals = static_cast<V*>(::operator new(sizeof(V) * initCapacity));
+
+    mVals = mValAlloc.Allocate(initCapacity);
     mCapacity = initCapacity;
-    mSize = 0;
 }
 
-template <typename K, typename V>
-inline HashTable<K, V>::HashTable(const HashTable& other)
+template <typename K, typename V, typename Alloc>
+inline HashTable<K, V, Alloc>::HashTable(const HashTable& other)
+    : mCapacity{other.mCapacity}, mSize{other.mSize},
+      mEntryAlloc{other.mEntryAlloc}, mValAlloc{other.mValAlloc}
 {
-    mCapacity = other.mCapacity;
-    mSize = other.mSize;
-    mKeys =
-        static_cast<KeyEntry*>(::operator new(sizeof(KeyEntry) * mCapacity));
-    mVals = static_cast<V*>(::operator new(sizeof(V) * mCapacity));
+    mKeys = mEntryAlloc.Allocate(mCapacity);
+    mVals = mValAlloc.Allocate(mCapacity);
 
     for (usize i = 0; i < mCapacity; i++)
     {
         mKeys[i].present = other.mKeys[i].present;
         if (mKeys[i].present)
         {
-            new (&mKeys[i].key) K{other.mKeys[i].key};
-            new (&mVals[i]) V{other.mVals[i]};
+            mEntryAlloc.Construct(&mKeys[i].key, other.mKeys[i].key);
+            mValAlloc.Construct(&mVals[i], other.mVals[i]);
         }
     }
 }
 
-template <typename K, typename V>
-inline HashTable<K, V>::HashTable(HashTable&& other)
+template <typename K, typename V, typename Alloc>
+inline HashTable<K, V, Alloc>::HashTable(HashTable&& other)
+    : mKeys{other.mKeys}, mVals{other.mVals}, mCapacity{other.mCapacity},
+      mSize{other.mSize}, mEntryAlloc{Move(other.mEntryAlloc)},
+      mValAlloc{Move(other.mValAlloc)}
 {
-    mKeys = other.mKeys;
-    mVals = other.mVals;
-    mCapacity = other.mCapacity;
-    mSize = other.mSize;
     other.mKeys = nullptr;
     other.mVals = nullptr;
     other.mCapacity = 0;
     other.mSize = 0;
 }
 
-template <typename K, typename V>
-inline HashTable<K, V>& HashTable<K, V>::operator=(const HashTable& other)
+template <typename K, typename V, typename Alloc>
+inline HashTable<K, V, Alloc>& HashTable<K, V, Alloc>::operator=(
+    const HashTable& other)
 {
     if (&other != this)
     {
         Free();
+        mEntryAlloc = other.mEntryAlloc;
+        mValAlloc = other.mValAlloc;
         mCapacity = other.mCapacity;
         mSize = other.mSize;
-        mKeys = static_cast<KeyEntry*>(
-            ::operator new(sizeof(KeyEntry) * mCapacity));
-        for (usize i = 0; i < mCapacity; i++)
-            mKeys[i].present = false;
-        mVals = static_cast<V*>(::operator new(sizeof(V) * mCapacity));
+
+        mKeys = mEntryAlloc.Allocate(mCapacity);
+        mVals = mValAlloc.Allocate(mCapacity);
 
         for (usize i = 0; i < mCapacity; i++)
         {
             mKeys[i].present = other.mKeys[i].present;
             if (mKeys[i].present)
             {
-                new (&mKeys[i].key) K{other.mKeys[i].key};
-                new (&mVals[i]) V{other.mVals[i]};
+                mEntryAlloc.Construct(&mKeys[i].key, other.mKeys[i].key);
+                mValAlloc.Construct(&mVals[i], other.mVals[i]);
             }
         }
     }
     return *this;
 }
 
-template <typename K, typename V>
-inline HashTable<K, V>& HashTable<K, V>::operator=(HashTable&& other)
+template <typename K, typename V, typename Alloc>
+inline HashTable<K, V, Alloc>& HashTable<K, V, Alloc>::operator=(
+    HashTable&& other)
 {
     if (&other != this)
     {
         Free();
-        mCapacity = other.mCapacity;
-        mSize = other.mSize;
         mKeys = other.mKeys;
         mVals = other.mVals;
+        mCapacity = other.mCapacity;
+        mSize = other.mSize;
+        mEntryAlloc = Move(other.mEntryAlloc);
+        mValAlloc = Move(other.mValAlloc);
         other.mKeys = nullptr;
         other.mVals = nullptr;
         other.mCapacity = 0;
@@ -283,54 +287,58 @@ inline HashTable<K, V>& HashTable<K, V>::operator=(HashTable&& other)
     return *this;
 }
 
-template <typename K, typename V> inline HashTable<K, V>::~HashTable()
+template <typename K, typename V, typename Alloc>
+inline HashTable<K, V, Alloc>::~HashTable()
 {
     Free();
 }
 
-template <typename K, typename V> inline void HashTable<K, V>::HashTable::Free()
-{
-    for (size_t i = 0; i < mCapacity; i++)
-    {
-        if (mKeys[i].present)
-        {
-            mKeys[i].key.~K();
-            mVals[i].~V();
-        }
-    }
-    ::operator delete(mKeys);
-    ::operator delete(mVals);
-    mKeys = nullptr;
-    mVals = nullptr;
-}
-
-template <typename K, typename V>
-inline void HashTable<K, V>::HashTable::Clear()
+template <typename K, typename V, typename Alloc>
+inline void HashTable<K, V, Alloc>::Free()
 {
     for (usize i = 0; i < mCapacity; i++)
     {
         if (mKeys[i].present)
         {
-            mKeys[i].key.~K();
-            mVals[i].~V();
+            mEntryAlloc.Destroy(&mKeys[i].key);
+            mValAlloc.Destroy(&mVals[i]);
+        }
+    }
+    mEntryAlloc.Deallocate(mKeys, mCapacity);
+    mValAlloc.Deallocate(mVals, mCapacity);
+    mKeys = nullptr;
+    mVals = nullptr;
+    mCapacity = 0;
+    mSize = 0;
+}
+
+template <typename K, typename V, typename Alloc>
+inline void HashTable<K, V, Alloc>::Clear()
+{
+    for (usize i = 0; i < mCapacity; i++)
+    {
+        if (mKeys[i].present)
+        {
+            mEntryAlloc.Destroy(&mKeys[i].key);
+            mValAlloc.Destroy(&mVals[i]);
             mKeys[i].present = false;
         }
     }
     mSize = 0;
 }
 
-template <typename K, typename V>
-inline Pair<typename HashTable<K, V>::Iterator, bool32> HashTable<K, V>::Insert(
-    const K& key, const V& val)
+template <typename K, typename V, typename Alloc>
+inline Pair<typename HashTable<K, V, Alloc>::Iterator, bool32> HashTable<
+    K, V, Alloc>::Insert(const K& key, const V& val)
 {
     GrowIfNeeded();
     return InsertInternal(key, val);
 }
 
-template <typename K, typename V>
+template <typename K, typename V, typename Alloc>
 template <typename... Args>
-inline Pair<typename HashTable<K, V>::Iterator, bool32> HashTable<
-    K, V>::TryEmplace(const K& key, Args&&... args)
+inline Pair<typename HashTable<K, V, Alloc>::Iterator, bool32> HashTable<
+    K, V, Alloc>::TryEmplace(const K& key, Args&&... args)
 {
     GrowIfNeeded();
 
@@ -341,27 +349,24 @@ inline Pair<typename HashTable<K, V>::Iterator, bool32> HashTable<
     for (i = hash & mask; mKeys[i].present; i = (i + 1) & mask)
     {
         if (mKeys[i].key == key)
-        {
             return {Iterator{*this, i}, false};
-        }
     }
 
-    new (&mKeys[i].key) K{key};
+    mEntryAlloc.Construct(&mKeys[i].key, key);
     mKeys[i].present = true;
-    new (&mVals[i]) V(Forward<Args>(args)...);
+    mValAlloc.Construct(&mVals[i], Forward<Args>(args)...);
     mSize++;
     return {Iterator{*this, i}, true};
 }
 
-template <typename K, typename V>
+template <typename K, typename V, typename Alloc>
 template <typename Ka, typename Va>
-inline Pair<typename HashTable<K, V>::Iterator, bool32> HashTable<
-    K, V>::InsertInternal(Ka&& key, Va&& val)
+inline Pair<typename HashTable<K, V, Alloc>::Iterator, bool32> HashTable<
+    K, V, Alloc>::InsertInternal(Ka&& key, Va&& val)
 {
     const u64 hash = Hash<K>{}(key);
     const u64 mask = mCapacity - 1;
 
-    // Linear probing for now
     usize i;
     for (i = hash & mask; mKeys[i].present; i = (i + 1) & mask)
     {
@@ -372,15 +377,16 @@ inline Pair<typename HashTable<K, V>::Iterator, bool32> HashTable<
         }
     }
 
-    new (&mKeys[i].key) K{Forward<Ka>(key)};
+    mEntryAlloc.Construct(&mKeys[i].key, Forward<Ka>(key));
     mKeys[i].present = true;
-    new (&mVals[i]) V{Forward<Va>(val)};
+    mValAlloc.Construct(&mVals[i], Forward<Va>(val));
     mSize++;
     return {Iterator{*this, i}, true};
 }
 
-template <typename K, typename V>
-inline HashTable<K, V>::Iterator HashTable<K, V>::Find(const K& key)
+template <typename K, typename V, typename Alloc>
+inline typename HashTable<K, V, Alloc>::Iterator HashTable<K, V, Alloc>::Find(
+    const K& key)
 {
     if (mSize == 0)
         return end();
@@ -397,7 +403,8 @@ inline HashTable<K, V>::Iterator HashTable<K, V>::Find(const K& key)
     return end();
 }
 
-template <typename K, typename V> inline void HashTable<K, V>::GrowIfNeeded()
+template <typename K, typename V, typename Alloc>
+inline void HashTable<K, V, Alloc>::GrowIfNeeded()
 {
     constexpr u64 maxLoadFactor = 128;
     const u64 resizeThreshold = (maxLoadFactor * mCapacity) >> 8;
@@ -409,9 +416,8 @@ template <typename K, typename V> inline void HashTable<K, V>::GrowIfNeeded()
     V* oldVals = mVals;
 
     mCapacity = mCapacity == 0 ? 8 : mCapacity << 1;
-    mKeys =
-        static_cast<KeyEntry*>(::operator new(sizeof(KeyEntry) * mCapacity));
-    mVals = static_cast<V*>(::operator new(sizeof(V) * mCapacity));
+    mKeys = mEntryAlloc.Allocate(mCapacity);
+    mVals = mValAlloc.Allocate(mCapacity);
     for (usize i = 0; i < mCapacity; i++)
         mKeys[i].present = false;
     mSize = 0;
@@ -421,17 +427,17 @@ template <typename K, typename V> inline void HashTable<K, V>::GrowIfNeeded()
         if (oldKeys[i].present)
         {
             InsertInternal(Move(oldKeys[i].key), Move(oldVals[i]));
-            oldKeys[i].key.~K();
-            oldVals[i].~V();
+            mEntryAlloc.Destroy(&oldKeys[i].key);
+            mValAlloc.Destroy(&oldVals[i]);
         }
     }
 
-    ::operator delete(oldKeys);
-    ::operator delete(oldVals);
+    mEntryAlloc.Deallocate(oldKeys, oldCap);
+    mValAlloc.Deallocate(oldVals, oldCap);
 }
 
-template <typename K, typename V>
-inline bool32 HashTable<K, V>::Remove(const K& key)
+template <typename K, typename V, typename Alloc>
+inline bool32 HashTable<K, V, Alloc>::Remove(const K& key)
 {
     const u64 hash = Hash<K>{}(key);
     const u64 mask = mCapacity - 1;
@@ -441,9 +447,9 @@ inline bool32 HashTable<K, V>::Remove(const K& key)
         if (mKeys[i].key != key)
             continue;
 
-        mKeys[i].key.~K();
+        mEntryAlloc.Destroy(&mKeys[i].key);
         mKeys[i].present = false;
-        mVals[i].~V();
+        mValAlloc.Destroy(&mVals[i]);
 
         for (usize j = (i + 1) & mask; mKeys[j].present; j = (j + 1) & mask)
         {
@@ -451,11 +457,11 @@ inline bool32 HashTable<K, V>::Remove(const K& key)
             if (((j - ideal + mCapacity) & mask) >=
                 ((j - i + mCapacity) & mask))
             {
-                new (&mKeys[i].key) K{Move(mKeys[j].key)};
+                mEntryAlloc.Construct(&mKeys[i].key, Move(mKeys[j].key));
                 mKeys[i].present = true;
-                new (&mVals[i]) V{Move(mVals[j])};
-                mKeys[j].key.~K();
-                mVals[j].~V();
+                mValAlloc.Construct(&mVals[i], Move(mVals[j]));
+                mEntryAlloc.Destroy(&mKeys[j].key);
+                mValAlloc.Destroy(&mVals[j]);
                 mKeys[j].present = false;
                 i = j;
             }
@@ -467,13 +473,11 @@ inline bool32 HashTable<K, V>::Remove(const K& key)
     return false;
 }
 
-template <typename K, typename V>
-inline V& HashTable<K, V>::operator[](const K& key)
+template <typename K, typename V, typename Alloc>
+inline V& HashTable<K, V, Alloc>::operator[](const K& key)
 {
     if (mCapacity == 0)
-    {
         return (Insert(key, V{}).first)->second;
-    }
 
     const u64 hash = Hash<K>{}(key);
     const u64 mask = mCapacity - 1;
@@ -485,6 +489,5 @@ inline V& HashTable<K, V>::operator[](const K& key)
             return mVals[i];
     }
 
-    // not found, insert
     return (Insert(key, V{}).first)->second;
 }

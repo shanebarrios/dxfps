@@ -240,7 +240,7 @@ static Optional<String> ParseString(StringView& str)
             switch (ConsumeChar(str))
             {
             case '"': ret.Append('"'); break;
-            case '\\': ret.Append('\''); break;
+            case '\\': ret.Append('\\'); break;
             case '/': ret.Append('/'); break;
             case 'b': ret.Append('\b'); break;
             case 'f': ret.Append('\f'); break;
@@ -251,7 +251,7 @@ static Optional<String> ParseString(StringView& str)
                 u8 bits = 0;
                 // This is some ugly code that the compiler will SURELY
                 // optimize... right?
-                for (int j = 0; j < 3; j++)
+                for (int j = 0; j < 4; j++)
                 {
                     c = ConsumeChar(str);
                     const bool32 isDigit = IsDigit(c);

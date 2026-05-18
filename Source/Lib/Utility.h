@@ -4,6 +4,11 @@
 #include "Lib/Assert.h"
 #include "Lib/Types.h"
 
+extern "C"
+{
+    void* memcpy(void* dst, const void* src, usize n);
+}
+
 constexpr bool IsConstantEvaluated()
 {
     return __builtin_is_constant_evaluated();

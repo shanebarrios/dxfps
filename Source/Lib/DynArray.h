@@ -4,16 +4,17 @@
 #include "Lib/Types.h"
 #include "Lib/Utility.h"
 
-template <typename T> class DynArray
+template <typename T, typename Alloc = Allocator<T>> class DynArray
 {
   public:
     using Iterator = T*;
     using ConstIterator = const T*;
 
-    DynArray();
+    DynArray() : DynArray{Alloc{}} {}
+    explicit DynArray(const Alloc& alloc);
     ~DynArray();
-    explicit DynArray(usize size);
-    DynArray(usize size, const T& val);
+    explicit DynArray(usize size, const Alloc& alloc = Alloc{});
+    DynArray(usize size, const T& val, const Alloc& alloc = Alloc{});
     DynArray(const DynArray& other);
     DynArray(DynArray&& other);
 
@@ -67,68 +68,85 @@ template <typename T> class DynArray
     T* mData;
     usize mCapacity;
     usize mSize;
+    [[msvc::no_unique_address]] Alloc mAlloc;
 };
 
-template <typename T>
-DynArray<T>::DynArray() : mData{nullptr}, mCapacity{0}, mSize{0}
+namespace Pmr
+{
+template <typename T> using DynArray = DynArray<T, PolymorphicAllocator<T>>;
+}
+
+template <typename T, typename Alloc>
+DynArray<T, Alloc>::DynArray(const Alloc& alloc)
+    : mData{nullptr}, mCapacity{0}, mSize{0}, mAlloc{alloc}
 {
 }
 
-template <typename T> DynArray<T>::DynArray(usize size)
+template <typename T, typename Alloc>
+DynArray<T, Alloc>::DynArray(usize size, const Alloc& alloc) : mAlloc{alloc}
 {
-    mData = static_cast<T*>(::operator new(size * sizeof(T)));
+    mData = static_cast<T*>(mAlloc.Allocate(size * sizeof(T)));
     if constexpr (!IsTriviallyConstructible<T>::Value)
         for (usize i = 0; i < size; i++)
-            ::new (mData + i) T{};
+            mAlloc.Construct(mData + i);
     else
         memset(mData, 0, size * sizeof(T));
     mCapacity = size;
     mSize = size;
 }
 
-template <typename T> DynArray<T>::DynArray(usize size, const T& val)
+template <typename T, typename Alloc>
+DynArray<T, Alloc>::DynArray(usize size, const T& val, const Alloc& alloc)
+    : mAlloc{alloc}
 {
-    mData = static_cast<T*>(::operator new(size * sizeof(T)));
+    mData = static_cast<T*>(mAlloc.Allocate(size * sizeof(T)));
     for (usize i = 0; i < size; i++)
-        ::new (mData + i) T(val);
+        mAlloc.Construct(mData + i, val);
     mCapacity = size;
     mSize = size;
 }
 
-template <typename T>
-DynArray<T>::DynArray(const DynArray& other)
-    : mCapacity{other.mSize}, mSize{other.mSize}
+template <typename T, typename Alloc>
+DynArray<T, Alloc>::DynArray(const DynArray& other)
+    : mCapacity{other.mSize}, mSize{other.mSize}, mAlloc{other.mAlloc}
 {
-    mData = static_cast<T*>(::operator new(mCapacity * sizeof(T)));
+    mData = static_cast<T*>(mAlloc.Allocate(mCapacity * sizeof(T)));
     CopyRange(mData, other.mData, mSize);
 }
 
-template <typename T>
-DynArray<T>::DynArray(DynArray&& other)
-    : mData{other.mData}, mCapacity{other.mCapacity}, mSize{other.mSize}
+template <typename T, typename Alloc>
+DynArray<T, Alloc>::DynArray(DynArray&& other)
+    : mData{other.mData}, mCapacity{other.mCapacity}, mSize{other.mSize},
+      mAlloc{Move(other.mAlloc)}
 {
     other.mData = nullptr;
     other.mCapacity = 0;
     other.mSize = 0;
 }
 
-template <typename T> DynArray<T>::~DynArray<T>()
+template <typename T, typename Alloc> DynArray<T, Alloc>::~DynArray<T, Alloc>()
 {
     DestroyAndFreeElements();
 }
 
-template <typename T>
-DynArray<T>& DynArray<T>::operator=(const DynArray<T>& other)
+template <typename T, typename Alloc>
+DynArray<T, Alloc>& DynArray<T, Alloc>::operator=(
+    const DynArray<T, Alloc>& other)
 {
     if (&other == this)
         return *this;
 
     DestroyElements();
-    if (mCapacity < other.mSize)
+    if (mCapacity < other.mSize || mAlloc != other.mAlloc)
     {
-        ::operator delete(mData);
-        mData = static_cast<T*>(::operator new(other.mSize * sizeof(T)));
+        mAlloc.Deallocate(mData, mCapacity);
+        mAlloc = other.mAlloc;
+        mData = static_cast<T*>(mAlloc.Allocate(other.mSize * sizeof(T)));
         mCapacity = other.mSize;
+    }
+    else
+    {
+        mAlloc = other.mAlloc;
     }
     mSize = other.mSize;
     CopyRange(mData, other.mData, mSize);
@@ -136,7 +154,8 @@ DynArray<T>& DynArray<T>::operator=(const DynArray<T>& other)
     return *this;
 }
 
-template <typename T> DynArray<T>& DynArray<T>::operator=(DynArray<T>&& other)
+template <typename T, typename Alloc>
+DynArray<T, Alloc>& DynArray<T, Alloc>::operator=(DynArray<T, Alloc>&& other)
 {
     if (&other == this)
         return *this;
@@ -145,6 +164,7 @@ template <typename T> DynArray<T>& DynArray<T>::operator=(DynArray<T>&& other)
     mData = other.mData;
     mCapacity = other.mCapacity;
     mSize = other.mSize;
+    mAlloc = Move(other.mAlloc);
     other.mData = nullptr;
     other.mCapacity = 0;
     other.mSize = 0;
@@ -152,30 +172,32 @@ template <typename T> DynArray<T>& DynArray<T>::operator=(DynArray<T>&& other)
     return *this;
 }
 
-template <typename T> void DynArray<T>::Clear()
+template <typename T, typename Alloc> void DynArray<T, Alloc>::Clear()
 {
     DestroyElements();
     mSize = 0;
 }
 
-template <typename T> void DynArray<T>::Reserve(usize newCapacity)
+template <typename T, typename Alloc>
+void DynArray<T, Alloc>::Reserve(usize newCapacity)
 {
     if (newCapacity <= mCapacity)
         return;
-    T* newData = static_cast<T*>(::operator new(newCapacity * sizeof(T)));
+    T* newData = static_cast<T*>(mAlloc.Allocate(newCapacity * sizeof(T)));
     MoveRange(newData, mData, mSize);
-    ::operator delete(mData);
+    mAlloc.Deallocate(mData, mCapacity);
     mData = newData;
     mCapacity = newCapacity;
 }
 
-template <typename T> void DynArray<T>::Resize(usize newSize)
+template <typename T, typename Alloc>
+void DynArray<T, Alloc>::Resize(usize newSize)
 {
     ASSERT(newSize > 0);
     // Handles reduction in size
     if constexpr (!IsTriviallyDestructible<T>::Value)
         for (usize i = newSize; i < mSize; i++)
-            mData[i].~T();
+            mAlloc.Destroy(&mData[i]);
     if (newSize > mCapacity)
     {
         Grow(newSize);
@@ -183,34 +205,34 @@ template <typename T> void DynArray<T>::Resize(usize newSize)
     // Handles increase in size
     if constexpr (!IsTriviallyConstructible<T>::Value)
         for (usize i = mSize; i < newSize; i++)
-            ::new (mData + i) T{};
+            mAlloc.Construct(mData + i);
     mSize = newSize;
 }
 
-template <typename T> void DynArray<T>::Append(const T& val)
+template <typename T, typename Alloc>
+void DynArray<T, Alloc>::Append(const T& val)
 {
     GrowIfNeeded();
-    new (&mData[mSize++]) T(val);
+    mAlloc.Construct(&mData[mSize++], val);
 }
 
-template <typename T> void DynArray<T>::Append(T&& val)
+template <typename T, typename Alloc> void DynArray<T, Alloc>::Append(T&& val)
 {
     GrowIfNeeded();
-    new (&mData[mSize++]) T(Move(val));
+    mAlloc.Construct(&mData[mSize++], Move(val));
 }
 
-template <typename T>
+template <typename T, typename Alloc>
 template <typename... Args>
-void DynArray<T>::AppendInPlace(Args&&... args)
+void DynArray<T, Alloc>::AppendInPlace(Args&&... args)
 {
     GrowIfNeeded();
-    ::new (mData + mSize) T(Forward<Args>(args)...);
-    mSize++;
+    mAlloc.Construct(&mData[mSize++], Forward<Args>(args)...);
 }
 
-template <typename T>
-DynArray<T>::Iterator DynArray<T>::Erase(Iterator first,
-                                         Iterator last)
+template <typename T, typename Alloc>
+DynArray<T, Alloc>::Iterator DynArray<T, Alloc>::Erase(Iterator first,
+                                                       Iterator last)
 {
     const usize n = last - first;
     const usize offset = first - begin();
@@ -218,18 +240,19 @@ DynArray<T>::Iterator DynArray<T>::Erase(Iterator first,
     for (; first != last; first++)
     {
         T* val = &(*first);
-        val->~T();
+        mAlloc.Destroy(val);
         if (first + n < end())
         {
-            ::new (val) T(Move(*(first + n)));
-            (first + n)->~T();
+            mAlloc.Construct(val, Move(*(first + n)));
+            mAlloc.Destroy(first + n);
         }
     }
     mSize -= n;
     return begin() + offset;
 }
 
-template <typename T> void DynArray<T>::Fill(const T& val)
+template <typename T, typename Alloc>
+void DynArray<T, Alloc>::Fill(const T& val)
 {
     for (usize i = 0; i < mSize; i++)
     {
@@ -237,47 +260,50 @@ template <typename T> void DynArray<T>::Fill(const T& val)
     }
 }
 
-template <typename T> T& DynArray<T>::operator[](usize i)
+template <typename T, typename Alloc> T& DynArray<T, Alloc>::operator[](usize i)
 {
     ASSERT(i < mSize);
     return mData[i];
 }
 
-template <typename T> const T& DynArray<T>::operator[](usize i) const
+template <typename T, typename Alloc>
+const T& DynArray<T, Alloc>::operator[](usize i) const
 {
     ASSERT(i < mSize);
     return mData[i];
 }
 
-template <typename T> void DynArray<T>::Grow(usize newCapacity)
+template <typename T, typename Alloc>
+void DynArray<T, Alloc>::Grow(usize newCapacity)
 {
     ASSERT(newCapacity > mCapacity);
-    T* newData = static_cast<T*>(::operator new(newCapacity * sizeof(T)));
+    T* newData = mAlloc.Allocate(newCapacity * sizeof(T));
     MoveRange(newData, mData, mSize);
-    ::operator delete(mData);
+    mAlloc.Deallocate(mData, mCapacity);
     mCapacity = newCapacity;
     mData = newData;
 }
 
-template <typename T> void DynArray<T>::GrowIfNeeded()
+template <typename T, typename Alloc> void DynArray<T, Alloc>::GrowIfNeeded()
 {
     if (mCapacity == 0)
         Grow(8);
     else if (mSize >= mCapacity)
-        // 1.5 growth factor
+        // 2x growth factor
         Grow(mCapacity * 2);
 }
 
-template <typename T> void DynArray<T>::DestroyElements()
+template <typename T, typename Alloc> void DynArray<T, Alloc>::DestroyElements()
 {
     // Conditional might not be necessary, compiler might optimize away ~T()
     if constexpr (!IsTriviallyDestructible<T>::Value)
         for (usize i = 0; i < mSize; i++)
-            mData[i].~T();
+            mAlloc.Destroy(&mData[i]);
 }
 
-template <typename T> void DynArray<T>::DestroyAndFreeElements()
+template <typename T, typename Alloc>
+void DynArray<T, Alloc>::DestroyAndFreeElements()
 {
     DestroyElements();
-    ::operator delete(mData);
+    mAlloc.Deallocate(mData, mCapacity);
 }

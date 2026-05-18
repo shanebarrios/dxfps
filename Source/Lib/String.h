@@ -23,24 +23,27 @@ template <typename CharT> constexpr usize StrLen(const CharT* str)
 
 template <typename CharT> class BasicStringView;
 
-template <typename CharT> class BasicString
+template <typename CharT, typename Alloc = Allocator<CharT>> class BasicString
 {
   public:
     using SizeType = u32;
     static constexpr SizeType AllocGran = 32;
     static constexpr SizeType BaseSize = 16;
 
-    BasicString() : mSize{0}, mCapacity{BaseSize}, mPtr{mBase}
-    {
-        mBase[0] = '\0';
-    }
+    BasicString() : BasicString{Alloc{}} {}
 
-    BasicString(const CharT* cstr)
-        : BasicString{cstr, static_cast<SizeType>(StrLen(cstr))}
+    explicit BasicString(const Alloc& alloc)
+        : mSize{0}, mCapacity{BaseSize}, mPtr{mBase}, mAlloc{alloc}
     {
     }
 
-    BasicString(const CharT* cstr, SizeType len)
+    BasicString(const CharT* cstr, const Alloc& alloc = Alloc{})
+        : BasicString{cstr, static_cast<SizeType>(StrLen(cstr)), alloc}
+    {
+    }
+
+    BasicString(const CharT* cstr, SizeType len, const Alloc& alloc = Alloc{})
+        : mAlloc{alloc}
     {
         EnsureAlloced(len + 1, false);
         mSize = len;
@@ -49,7 +52,8 @@ template <typename CharT> class BasicString
     }
 
     BasicString(BasicString&& other)
-        : mSize{other.mSize}, mCapacity{other.mCapacity}
+        : mSize{other.mSize}, mCapacity{other.mCapacity},
+          mAlloc{Move(other.mAlloc)}
     {
         if (other.mPtr != other.mBase)
         {
@@ -65,11 +69,11 @@ template <typename CharT> class BasicString
     }
 
     BasicString(const BasicString& other)
-        : mSize{other.mSize}, mCapacity{other.mCapacity}
+        : mSize{other.mSize}, mCapacity{other.mCapacity}, mAlloc{other.mAlloc}
     {
         if (mCapacity > BaseSize)
         {
-            mPtr = new CharT[mCapacity];
+            mPtr = mAlloc.Allocate(mCapacity);
         }
         CopyRange(mPtr, other.mPtr, other.mSize + 1);
     }
@@ -79,9 +83,7 @@ template <typename CharT> class BasicString
     ~BasicString()
     {
         if (mPtr != mBase)
-        {
-            delete[] mPtr;
-        }
+            mAlloc.Deallocate(mPtr, mCapacity);
     }
 
     BasicString& operator=(const BasicString& other)
@@ -105,7 +107,7 @@ template <typename CharT> class BasicString
 
         if (mPtr != mBase)
         {
-            delete[] mPtr;
+            mAlloc.Deallocate(mPtr, mCapacity);
             mPtr = mBase;
         }
 
@@ -264,13 +266,13 @@ template <typename CharT> class BasicString
     void Reallocate(SizeType amount, bool keepOld)
     {
         const SizeType allocAmount = AlignUp(amount, AllocGran);
-        CharT* newData = new CharT[allocAmount];
+        CharT* newData = mAlloc.Allocate(allocAmount);
         if (keepOld)
         {
             CopyRange(newData, mPtr, mSize + 1);
         }
         if (mPtr != mBase)
-            delete[] mPtr;
+            mAlloc.Deallocate(mPtr, mCapacity);
         mPtr = newData;
         mCapacity = static_cast<u32>(allocAmount);
     }
@@ -280,10 +282,17 @@ template <typename CharT> class BasicString
     SizeType mCapacity = BaseSize;
     CharT mBase[BaseSize];
     CharT* mPtr = mBase;
+    [[msvc::no_unique_address]] Alloc mAlloc;
 };
 
 using String = BasicString<char>;
 using WString = BasicString<wchar_t>;
+
+namespace Pmr
+{
+using String = BasicString<char, PolymorphicAllocator<char>>;
+using WString = BasicString<wchar_t, PolymorphicAllocator<wchar_t>>;
+} // namespace Pmr
 
 template <typename CharT> class BasicStringView
 {
@@ -387,13 +396,13 @@ template <typename CharT> class BasicStringView
 
 using StringView = BasicStringView<char>;
 
-template <typename CharT>
-BasicString<CharT>::BasicString(const BasicStringView<CharT>& sv)
+template <typename CharT, typename Alloc>
+BasicString<CharT, Alloc>::BasicString(const BasicStringView<CharT>& sv)
     : BasicString{sv.Data(), static_cast<SizeType>(sv.Size())}
 {
 }
-template <typename CharT>
-BasicString<CharT>& BasicString<CharT>::operator=(
+template <typename CharT, typename Alloc>
+BasicString<CharT, Alloc>& BasicString<CharT, Alloc>::operator=(
     const BasicStringView<CharT>& sv)
 {
     const auto len = static_cast<SizeType>(sv.Size());
@@ -403,8 +412,8 @@ BasicString<CharT>& BasicString<CharT>::operator=(
     return *this;
 }
 
-template <typename CharT>
-BasicStringView<CharT> BasicString<CharT>::GetExtension() const
+template <typename CharT, typename Alloc>
+BasicStringView<CharT> BasicString<CharT, Alloc>::GetExtension() const
 {
     if (mSize == 0)
         return {};
@@ -417,8 +426,9 @@ BasicStringView<CharT> BasicString<CharT>::GetExtension() const
     return {};
 }
 
-template <typename CharT>
-BasicString<CharT>& BasicString<CharT>::Append(BasicStringView<CharT> str)
+template <typename CharT, typename Alloc>
+BasicString<CharT, Alloc>& BasicString<CharT, Alloc>::Append(
+    BasicStringView<CharT> str)
 {
     EnsureAlloced(mSize + static_cast<SizeType>(str.Size()) + 1, true);
     CopyRange(mPtr + mSize, str.Data(), str.Size());
@@ -427,8 +437,9 @@ BasicString<CharT>& BasicString<CharT>::Append(BasicStringView<CharT> str)
     return *this;
 }
 
-template <typename CharT>
-BasicString<CharT>& BasicString<CharT>::AppendPath(BasicStringView<CharT> str)
+template <typename CharT, typename Alloc>
+BasicString<CharT, Alloc>& BasicString<CharT, Alloc>::AppendPath(
+    BasicStringView<CharT> str)
 {
     if (str && *this)
     {
@@ -446,8 +457,8 @@ BasicString<CharT>& BasicString<CharT>::AppendPath(BasicStringView<CharT> str)
     return *this;
 }
 
-template <typename CharT>
-BasicString<CharT>& BasicString<CharT>::AppendExtension(
+template <typename CharT, typename Alloc>
+BasicString<CharT, Alloc>& BasicString<CharT, Alloc>::AppendExtension(
     BasicStringView<CharT> str)
 {
     EnsureAlloced(mSize + static_cast<SizeType>(str.Size()) + 1, true);
@@ -456,8 +467,8 @@ BasicString<CharT>& BasicString<CharT>::AppendExtension(
     return *this;
 }
 
-template <typename CharT>
-BasicString<CharT> BasicString<CharT>::operator+(
+template <typename CharT, typename Alloc>
+BasicString<CharT, Alloc> BasicString<CharT, Alloc>::operator+(
     BasicStringView<CharT> other) const
 {
     BasicString ret{};

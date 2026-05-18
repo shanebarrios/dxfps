@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Logger.h"
 #include "Graphics/Camera.h"
 #include "Graphics/Graphics.h"
 #include "Graphics/RenderCommon.h"

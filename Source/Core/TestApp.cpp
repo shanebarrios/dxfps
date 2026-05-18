@@ -249,9 +249,10 @@ void TestApp::InitGeometry()
     Mesh* bezierMesh = new Mesh{};
     bezierMesh->buffers = UploadMeshData(Span<const Float3>{bezierVertices},
                                          Span<const u16>{bezierIndices});
-    bezierMesh->submeshes.Append({.indexBegin = 0,
-                                  .indexCount = bezierIndices.Size(),
-                                  .material = mMaterialMap["grass"]});
+    bezierMesh->submeshes.Append(
+        {.indexBegin = 0,
+         .indexCount = static_cast<u32>(bezierIndices.Size()),
+         .material = mMaterialMap["grass"]});
 
     mMeshes["bezier"] = bezierMesh;
 }
@@ -805,7 +806,6 @@ Mesh* TestApp::CreateMesh(const Obj::Model& model)
         submeshes[i].indexCount = model.submeshes[i].indexCount;
         submeshes[i].material = model.submeshes[i].materialIndex + materialAdd;
     }
-
     return new Mesh{.buffers = UploadMeshData(model.vertices, model.indices),
                     .submeshes = Move(submeshes)};
 }
