@@ -1,4 +1,4 @@
-#include "Graphics/Texture.h"
+#include "Graphics/TextureHelpers.h"
 #include "Core/File.h"
 #include "Core/Logger.h"
 #include "Core/Memory.h"

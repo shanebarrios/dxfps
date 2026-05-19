@@ -85,13 +85,11 @@ struct DrawQueue
 {
     DynArray<Renderable> opaqueObjects;
     DynArray<Renderable> transparentObjects;
-    DynArray<Renderable> terrainObjects;
 
     void Clear()
     {
         opaqueObjects.Clear();
         transparentObjects.Clear();
-        terrainObjects.Clear();
     }
 };
 

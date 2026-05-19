@@ -1,7 +1,6 @@
 #pragma once
 
-#include "Graphics/RenderCommon.h"
-#include "Lib/DynArray.h"
-#include "Tools/GLTFLoader.h"
+#include "Graphics/Scene.h"
+#include "Lib/String.h"
 
-DynArray<Mesh> LoadAndConvertMeshes(StringView path);
+Scene LoadAndConvertGLTF(StringView path);

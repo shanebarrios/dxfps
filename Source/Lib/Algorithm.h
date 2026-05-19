@@ -49,3 +49,10 @@ usize EraseIf(DynArray<T>& arr, Predicate pred)
     arr.Erase(it, arr.end());
     return ret;
 }
+
+template <typename T> void Swap(T& a, T& b)
+{
+    T tmp = Move(a);
+    a = Move(b);
+    b = Move(tmp);
+}

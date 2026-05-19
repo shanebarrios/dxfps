@@ -1,20 +1,27 @@
 #include "GLTFConverter.h"
 
 #include "Core/Logger.h"
-#include "Graphics/GraphicsDevice.h"
+#include "Graphics/GraphicsHelpers.h"
+#include "Lib/Algorithm.h"
+#include "Tools/GLTFLoader.h"
 
-DynArray<Mesh> LoadAndConvertMeshes(StringView path)
+static constexpr u32 ConvertGLTFIndex(u32 i)
 {
-    Optional<GLTF::Asset> assetOpt = GLTF::Load(path);
-    if (!assetOpt)
-    {
-        LOG_ERROR("Failed to load GLTF file at %s", path);
-        return {};
-    }
-    GLTF::Asset asset = Move(*assetOpt);
+    return i + 1;
+}
 
+static constexpr u32 ConvertGLTFIndex(i32 i)
+{
+    return (i >= 0) ? i + 1 : 0;
+}
+
+static DynArray<Mesh> LoadGLTFMeshes(const GLTF::Asset& asset)
+{
     DynArray<Mesh> meshes{};
-    meshes.Reserve(asset.meshes.Size());
+
+    meshes.Reserve(asset.meshes.Size() + 1);
+    // Null mesh
+    meshes.Append({});
 
     DynArray<u16> indices{};
     DynArray<Vertex> vertices{};
@@ -28,7 +35,7 @@ DynArray<Mesh> LoadAndConvertMeshes(StringView path)
         for (const GLTF::Primitive& primitive : gltfMesh.primitives)
         {
             Submesh submesh{};
-            submesh.indexBegin = 0;
+            submesh.indexBegin = static_cast<u32>(indices.Size());
             submesh.indexCount = asset.accessors[primitive.indices].count;
 
             const u32 vertexBegin = static_cast<u32>(vertices.Size());
@@ -74,8 +81,92 @@ DynArray<Mesh> LoadAndConvertMeshes(StringView path)
             mesh.submeshes.Append(Move(submesh));
         }
 
+        for (usize i = 0; i < indices.Size(); i += 3)
+        {
+            Swap(indices[i + 1], indices[i + 2]);
+        }
+
+        mesh.buffers = Graphics::UploadMeshData(vertices, indices);
         meshes.AppendInPlace(Move(mesh));
     }
 
     return meshes;
+}
+
+static void LoadSceneNode(DynArray<SceneNode>& nodes, const GLTF::Asset& asset,
+                          u32 gltfIndex)
+{
+    const u32 nodeIndex = ConvertGLTFIndex(gltfIndex);
+    const GLTF::Node& gltfNode = asset.nodes[gltfIndex];
+
+    SceneNode& node = nodes[nodeIndex];
+    node.meshIndex = ConvertGLTFIndex(gltfNode.meshIndex);
+    node.localTransform = node.worldTransform = gltfNode.transform;
+
+    if (!gltfNode.children.Empty())
+        node.firstChildIndex = ConvertGLTFIndex(gltfNode.children[0]);
+
+    u32 prevChildIndex = 0;
+
+    for (u32 gltfChildIndex : gltfNode.children)
+    {
+        const u32 childIndex = ConvertGLTFIndex(gltfChildIndex);
+
+        SceneNode& child = nodes[childIndex];
+        LoadSceneNode(nodes, asset, gltfChildIndex);
+        child.worldTransform = child.worldTransform * node.worldTransform;
+
+        if (prevChildIndex)
+            nodes[prevChildIndex].nextSiblingIndex = childIndex;
+
+        prevChildIndex = childIndex;
+    }
+    // NOTE: The last child with have nextSiblingIndex set to 0 automatically
+}
+
+static DynArray<SceneNode> LoadSceneNodes(const GLTF::Asset& asset)
+{
+    DynArray<SceneNode> nodes(asset.nodes.Size() + 1);
+
+    const u32 rootScene = asset.defaultScene >= 0 ? asset.defaultScene : 0;
+    const GLTF::Scene& gltfScene = asset.scenes[rootScene];
+
+    u32 prevIndex = 0;
+
+    for (u32 gltfIndex = 0; gltfIndex < gltfScene.nodes.Size(); gltfIndex++)
+    {
+        LoadSceneNode(nodes, asset, gltfIndex);
+        const u32 index = ConvertGLTFIndex(gltfIndex);
+
+        nodes[index].parentIndex = 0;
+
+        if (prevIndex)
+            nodes[prevIndex].nextSiblingIndex = index;
+
+        prevIndex = index;
+    }
+
+    return nodes;
+}
+
+Scene LoadAndConvertGLTF(StringView path)
+{
+    Optional<GLTF::Asset> assetOpt = GLTF::Load(path);
+    if (!assetOpt)
+    {
+        LOG_ERROR("Failed to load GLTF file at %s", path);
+        return {};
+    }
+    GLTF::Asset asset = Move(*assetOpt);
+
+    const u32 rootScene = asset.defaultScene >= 0 ? asset.defaultScene : 0;
+
+    Scene scene{};
+    scene.nodes = LoadSceneNodes(asset);
+    scene.meshes = LoadGLTFMeshes(asset);
+    scene.firstNode = ConvertGLTFIndex(asset.scenes[rootScene].nodes[0]);
+
+    // First of each is "null"
+
+    return scene;
 }

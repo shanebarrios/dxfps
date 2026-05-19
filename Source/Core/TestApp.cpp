@@ -4,8 +4,10 @@
 #include "Core/Logger.h"
 #include "Graphics/GeometryBuilder.h"
 #include "Graphics/GraphicsDevice.h"
-#include "Graphics/Texture.h"
+#include "Graphics/GraphicsHelpers.h"
+#include "Graphics/TextureHelpers.h"
 #include "Lib/Timer.h"
+#include "Tools/GLTFConverter.h"
 #include "Tools/ObjLoader.h"
 
 using namespace Graphics;
@@ -113,12 +115,14 @@ void TestApp::Shutdown()
     {
         gGraphicsDevice.DestroyTexture(tex);
     }
-    for (auto [_, mesh] : mMeshes)
+    for (auto mesh : mScene.meshes)
     {
-        gGraphicsDevice.DestroyBuffer(mesh->buffers.vertex);
-        gGraphicsDevice.DestroyBuffer(mesh->buffers.index);
-        delete mesh;
+        if (mesh.buffers.vertex)
+            gGraphicsDevice.DestroyBuffer(mesh.buffers.vertex);
+        if (mesh.buffers.index)
+            gGraphicsDevice.DestroyBuffer(mesh.buffers.index);
     }
+
     gGraphicsDevice.DestroyTexture(mMSAARenderTex);
     gGraphicsDevice.DestroyTexture(mScratchTex0);
     gGraphicsDevice.DestroyTexture(mScratchTex1);
@@ -191,6 +195,10 @@ void TestApp::OnResize(int width, int height)
 
 void TestApp::InitScene()
 {
+    Material& defaultMaterial = CreateMaterial("default");
+    defaultMaterial.ambient = defaultMaterial.diffuse =
+        defaultMaterial.specular = {0.5f, 0.5f, 0.5f};
+
     InitMaterials();
     InitGeometry();
 
@@ -219,42 +227,7 @@ void TestApp::InitMaterials()
 
 void TestApp::InitGeometry()
 {
-    constexpr Array<Float3, 16> bezierVertices{{// Row 0
-                                                {-10.0f, -10.0f, +15.0f},
-                                                {-5.0f, 0.0f, +15.0f},
-                                                {+5.0f, 0.0f, +15.0f},
-                                                {+10.0f, 0.0f, +15.0f},
-
-                                                // Row 1
-                                                {-15.0f, 0.0f, +5.0f},
-                                                {-5.0f, 0.0f, +5.0f},
-                                                {+5.0f, 20.0f, +5.0f},
-                                                {+15.0f, 0.0f, +5.0f},
-
-                                                // Row 2
-                                                {-15.0f, 0.0f, -5.0f},
-                                                {-5.0f, 0.0f, -5.0f},
-                                                {+5.0f, 0.0f, -5.0f},
-                                                {+15.0f, 0.0f, -5.0f},
-
-                                                // Row 3
-                                                {-10.0f, 10.0f, -15.0f},
-                                                {-5.0f, 0.0f, -15.0f},
-                                                {+5.0f, 0.0f, -15.0f},
-                                                {+25.0f, 10.0f, -15.0f}}};
-
-    constexpr Array<u16, 16> bezierIndices{0, 1, 2,  3,  4,  5,  6,  7,
-                                           8, 9, 10, 11, 12, 13, 14, 15};
-
-    Mesh* bezierMesh = new Mesh{};
-    bezierMesh->buffers = UploadMeshData(Span<const Float3>{bezierVertices},
-                                         Span<const u16>{bezierIndices});
-    bezierMesh->submeshes.Append(
-        {.indexBegin = 0,
-         .indexCount = static_cast<u32>(bezierIndices.Size()),
-         .material = mMaterialMap["grass"]});
-
-    mMeshes["bezier"] = bezierMesh;
+    mScene = LoadAndConvertGLTF("Models/ford/scene.gltf");
 }
 
 void TestApp::Update(const Timer& timer)
@@ -296,14 +269,46 @@ void TestApp::Update(const Timer& timer)
         (input[2] * factor * basis.z);
     mCamera.SetPos(mCamera.GetPos() + translate);
 
-    mControllerTransform =
-        Math::Mat4::RotateAxis({1.0f, 1.0f, 1.0f}, timer.GetTotalTime()) *
-        Math::Mat4::Translate(0.0f, 1.0f, -4.0f);
-
     const float theta =
         Math::Sin(timer.GetTotalTime() * 0.5f) * Math::Pi / 3.0f +
         Math::Pi / 2.0f;
     mLights[0].direction = {-Math::Cos(theta), -Math::Sin(theta), 0.0f};
+
+    mDrawQueue.opaqueObjects.Clear();
+    mDrawQueue.transparentObjects.Clear();
+
+    for (SceneNode& node : SceneNodeRange(mScene, mScene.firstNode))
+    {
+        CollectRenderables(node);
+    }
+}
+
+void TestApp::CollectRenderables(SceneNode& node,
+                                 const Math::Mat4& topTransform)
+{
+    const Math::Mat4 transform = node.localTransform * topTransform;
+
+    if (node.meshIndex)
+    {
+        Mesh& mesh = mScene.meshes[node.meshIndex];
+        for (const Submesh& submesh : mesh.submeshes)
+        {
+            Renderable r{};
+            r.indexBegin = submesh.indexBegin;
+            r.indexCount = submesh.indexCount;
+            r.material = submesh.material;
+            r.vertexBuffer = mesh.buffers.vertex;
+            r.indexBuffer = mesh.buffers.index;
+            r.transform = transform;
+
+            mDrawQueue.opaqueObjects.Append(r);
+        }
+    }
+
+    for (SceneNode& child : SceneNodeRange(mScene, node.firstChildIndex))
+    {
+        CollectRenderables(child, transform);
+    }
 }
 
 void TestApp::Render()
@@ -336,11 +341,8 @@ void TestApp::Render()
 
     mGraphicsContext->SetRenderTargets({&mMSAARenderTex, 1}, mDepthBuffer);
 
-    Submit(mMeshes["bezier"]);
-
-    mGraphicsContext->SetPipeline(mPipelines["bezier"]);
-    mGraphicsContext->SetTopology(
-        D3D_PRIMITIVE_TOPOLOGY_16_CONTROL_POINT_PATCHLIST);
+    mGraphicsContext->SetPipeline(mPipelines["opaque"]);
+    mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     SetFrameConstants();
     DrawRenderables(mGraphicsContext, mDrawQueue.opaqueObjects);
 
@@ -492,13 +494,6 @@ void TestApp::DrawFullScreenQuadCombined(Graphics::GraphicsContext* ctx,
                                       .tex2 = tex2->GetSRVIndex()};
     ctx->SetPushConstants(constants);
     ctx->DrawInstanced(4, 1, 0, 0);
-}
-
-void TestApp::DrawTerrain(Graphics::GraphicsContext* ctx)
-{
-    ctx->SetPipeline(mPipelines["terrain"]);
-    ctx->SetTopology(D3D_PRIMITIVE_TOPOLOGY_4_CONTROL_POINT_PATCHLIST);
-    DrawRenderables(ctx, mDrawQueue.terrainObjects);
 }
 
 void TestApp::UploadMaterials()
@@ -804,50 +799,21 @@ Mesh* TestApp::CreateMesh(const Obj::Model& model)
     {
         submeshes[i].indexBegin = model.submeshes[i].indexBegin;
         submeshes[i].indexCount = model.submeshes[i].indexCount;
-        submeshes[i].material = model.submeshes[i].materialIndex + materialAdd;
+        submeshes[i].material = static_cast<MaterialIndex>(
+            model.submeshes[i].materialIndex + materialAdd);
     }
-    return new Mesh{.buffers = UploadMeshData(model.vertices, model.indices),
+    return new Mesh{.buffers =
+                        Graphics::UploadMeshData(model.vertices, model.indices),
                     .submeshes = Move(submeshes)};
 }
 
 Material& TestApp::CreateMaterial(StringID name)
 {
     if (auto it = mMaterialMap.Find(name); it != mMaterialMap.end())
-        return mMaterials[it->second];
+        return mMaterials[static_cast<usize>(it->second)];
     mMaterialMap.Insert(name, mMaterials.Size());
     mMaterials.Append({});
     Material& mat = mMaterials.Back();
     mat.InitDefault();
     return mat;
-}
-
-MeshBuffers TestApp::UploadMeshData(const void* vertices, usize vertexCount,
-                                    usize vertexStride, Span<const u16> indices)
-{
-    const usize vertexSize = vertexCount * vertexStride;
-    const usize indexSize = indices.Size() * sizeof(u16);
-
-    GPUBuffer* vertexBuffer =
-        gGraphicsDevice.CreateBuffer({.size = vertexSize,
-                                      .stride = vertexStride,
-                                      .viewFlags = BufferView_Srv,
-                                      .access = BufferAccess::GPULocal});
-    GPUBuffer* indexBuffer =
-        gGraphicsDevice.CreateBuffer({.size = indexSize,
-                                      .stride = sizeof(u16),
-                                      .viewFlags = BufferView_None,
-                                      .access = BufferAccess::GPULocal});
-
-    const UploadContext ctx =
-        gGraphicsDevice.GetUploadBuffer().ResourceUploadBegin(
-            vertexSize + indexSize, 0);
-    memcpy(ctx.mapped, vertices, vertexSize);
-    memcpy(ctx.mapped + vertexSize, indices.Data(), indexSize);
-    ctx.cmdList->CopyBufferRegion(vertexBuffer->resource, 0, ctx.buffer,
-                                  ctx.bufferOffset, vertexSize);
-    ctx.cmdList->CopyBufferRegion(indexBuffer->resource, 0, ctx.buffer,
-                                  ctx.bufferOffset + vertexSize, indexSize);
-    gGraphicsDevice.GetUploadBuffer().ResourceUploadSubmit(ctx);
-
-    return {vertexBuffer, indexBuffer};
 }
