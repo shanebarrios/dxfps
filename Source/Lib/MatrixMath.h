@@ -84,6 +84,14 @@ struct alignas(16) Mat4
     friend Mat4 VECTORCALL operator*(float, const Mat4);
 };
 
+inline void VECTORCALL Mat4Cpy(const Mat4 src, float* dst)
+{
+    _mm_storeu_ps(dst, src.rows[0]);
+    _mm_storeu_ps(dst + 4, src.rows[1]);
+    _mm_storeu_ps(dst + 8, src.rows[2]);
+    _mm_storeu_ps(dst + 12, src.rows[3]);
+}
+
 Mat4 VECTORCALL Transpose(const Mat4 m);
 
 Mat4 VECTORCALL Mult(const Mat4 m1, const Mat4& m2);

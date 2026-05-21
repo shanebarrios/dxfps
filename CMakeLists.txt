@@ -1,5 +1,4 @@
 cmake_minimum_required(VERSION 3.15...4.1)
-
 project(DXPlayground VERSION 1.0 LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -7,7 +6,6 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 if (MSVC)
-    # Note: RTTI and exceptions are turned off
     set(CMAKE_CXX_FLAGS "/nologo /GR- /EHsc- /EHa- /W4 /Oi")
     set(CMAKE_CXX_FLAGS_DEBUG "/MDd /Od /Zi /RTC1 /FS /Ob0")
     set(CMAKE_CXX_FLAGS_RELEASE "/MD /O2 /GL")
@@ -15,49 +13,40 @@ else()
     message(FATAL_ERROR "Only MSVC is supported!")
 endif()
 
-function(glob_sources subdir out)
-    file(GLOB_RECURSE tmp
-        "${CMAKE_SOURCE_DIR}/Source/${subdir}/*.cpp"
-        "${CMAKE_SOURCE_DIR}/Source/${subdir}/*.h") 
-    set(${out} ${tmp} PARENT_SCOPE)
-endfunction()
-
-glob_sources("Platform" PLATFORM_FILES)
-glob_sources("Core" CORE_FILES)
-glob_sources("Graphics" GRAPHICS_FILES)
-glob_sources("Lib" LIB_FILES)
-glob_sources("Tools" TOOLS_FILES)
-set(SRC_FILES ${PLATFORM_FILES} ${CORE_FILES} ${GRAPHICS_FILES} ${LIB_FILES} ${TOOLS_FILES})
-file(GLOB_RECURSE SRC_FILES
-    "${CMAKE_SOURCE_DIR}/Source/*.cpp"
-    "${CMAKE_SOURCE_DIR}/Source/*.h"
-    "${CMAKE_SOURCE_DIR}/Source/*.inl")
-
-add_executable(App)
-
-if (WIN32)
-    set_target_properties(App PROPERTIES WIN32_EXECUTABLE TRUE) 
-    target_link_libraries(App PRIVATE d3d12 dxgi D3DCompiler)
-else()
+if (NOT WIN32)
     message(FATAL_ERROR "Only Windows is supported!")
 endif()
+
+
+file(GLOB_RECURSE ENGINE_FILES "${CMAKE_SOURCE_DIR}/Source/*.cpp")
+list(FILTER ENGINE_FILES EXCLUDE REGEX ".*/Tools/.*\\.cpp$")
+list(FILTER ENGINE_FILES EXCLUDE REGEX ".*/Win32Main\\.cpp$")
+
+add_library(Engine STATIC ${ENGINE_FILES})
+target_include_directories(Engine PUBLIC "${CMAKE_SOURCE_DIR}/Source")
+target_link_libraries(Engine PUBLIC d3d12 dxgi D3DCompiler)
+
+if (WIN32)
+    add_executable(App WIN32 "${CMAKE_SOURCE_DIR}/Source/Platform/Win32/Win32Main.cpp")
+endif()
+# Other OS 
+
+target_link_libraries(App PRIVATE Engine)
 
 if (MSVC)
     target_link_options(App PRIVATE /PROFILE)
 endif()
 
-target_sources(App PRIVATE ${SRC_FILES})
-target_include_directories(App PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
-set_target_properties(App PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
-
 set(SHADER_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Shaders")
 set(SHADER_BUILD_PATH "${CMAKE_CURRENT_BINARY_DIR}/Shaders")
 
+file(MAKE_DIRECTORY ${SHADER_BUILD_PATH})
 file(GLOB_RECURSE SHADER_SRCS "${SHADER_PATH}/*.hlsl")
-set(CSO_FILES "")
 
+set(CSO_FILES "")
 foreach(SHADER_SRC ${SHADER_SRCS})
     get_filename_component(SHADER_NAME ${SHADER_SRC} NAME_WE)
+
     string(REGEX MATCH "VS$" IS_VS "${SHADER_NAME}")
     string(REGEX MATCH "PS$" IS_PS "${SHADER_NAME}")
     string(REGEX MATCH "GS$" IS_GS "${SHADER_NAME}")
@@ -85,28 +74,29 @@ foreach(SHADER_SRC ${SHADER_SRCS})
     elseif(IS_DS)
         set(SHADER_TARGET "ds_6_6")
         set(SHADER_ENTRY "DS")
-    else() 
-        message(FATAL_ERROR "Unexpected shader filename! Must end in one of VS/GS/PS")
+    else()
+        message(FATAL_ERROR "Unexpected shader filename '${SHADER_NAME}' — must end in VS/PS/GS/CS/HS/DS")
     endif()
 
     add_custom_command(
         OUTPUT ${CSO_OUT}
-        COMMAND dxc ${SHADER_SRC} /Od /Zi /T ${SHADER_TARGET} /E ${SHADER_ENTRY} /Fo ${CSO_OUT} /Qembed_debug /I "${CMAKE_SOURCE_DIR}/Source"
-        DEPENDS ${SHADER_SRC}
+        COMMAND dxc "${SHADER_SRC}" /Od /Zi /T ${SHADER_TARGET} /E ${SHADER_ENTRY} /Fo "${CSO_OUT}" /Qembed_debug /I "${CMAKE_SOURCE_DIR}/Source"
+        DEPENDS "${SHADER_SRC}"
+        COMMENT "Compiling shader ${SHADER_NAME} -> ${SHADER_NAME}.cso"
     )
     list(APPEND CSO_FILES ${CSO_OUT})
 endforeach()
 
-add_custom_target(
-    SHADERS
-    ALL
-    DEPENDS ${CSO_FILES}
-)
-
-add_dependencies(App SHADERS)
+add_custom_target(Shaders ALL DEPENDS ${CSO_FILES})
+add_dependencies(App Shaders)
 
 set(ASSETS_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/Assets")
 set(ASSETS_LINK "${CMAKE_CURRENT_BINARY_DIR}/Assets")
-add_custom_target(link_target ALL COMMAND ${CMAKE_COMMAND} -E create_symlink ${ASSETS_SOURCE} ${ASSETS_LINK} )
 
-# TODO: When more platforms are supported, conditionally compile in platform specific code
+add_custom_target(Assets ALL
+    COMMAND ${CMAKE_COMMAND} -E create_symlink "${ASSETS_SOURCE}" "${ASSETS_LINK}"
+    COMMENT "Symlinking Assets folder"
+)
+add_dependencies(App Assets)
+
+add_subdirectory(Source/Tools)

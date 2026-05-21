@@ -31,6 +31,8 @@ template <typename T, typename Alloc = Allocator<T>> class DynArray
 
     void Clear();
 
+    void PopBack();
+
     void Reserve(usize newCapacity);
 
     void Resize(usize newSize);
@@ -176,6 +178,12 @@ template <typename T, typename Alloc> void DynArray<T, Alloc>::Clear()
 {
     DestroyElements();
     mSize = 0;
+}
+
+template <typename T, typename Alloc> void DynArray<T, Alloc>::PopBack()
+{
+    mAlloc.Destroy(&mData[mSize - 1]);
+    mSize--;
 }
 
 template <typename T, typename Alloc>

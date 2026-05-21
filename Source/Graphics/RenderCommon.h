@@ -71,6 +71,12 @@ struct Mesh
     DynArray<Submesh> submeshes;
 };
 
+struct RenderObject
+{
+    Mesh* mesh;
+    Math::Mat4 transform;
+};
+
 struct Renderable
 {
     Graphics::GPUBuffer* vertexBuffer;
@@ -79,18 +85,6 @@ struct Renderable
     Math::Mat4 transform;
     u32 indexBegin;
     u32 indexCount;
-};
-
-struct DrawQueue
-{
-    DynArray<Renderable> opaqueObjects;
-    DynArray<Renderable> transparentObjects;
-
-    void Clear()
-    {
-        opaqueObjects.Clear();
-        transparentObjects.Clear();
-    }
 };
 
 struct CPUGeometry
@@ -103,4 +97,11 @@ struct CPUPatchGeometry
 {
     DynArray<Float3> vertices;
     DynArray<u16> indices;
+};
+
+struct DrawQueue
+{
+    DynArray<Renderable> opaque;
+
+    void Reset() { opaque.Clear(); }
 };

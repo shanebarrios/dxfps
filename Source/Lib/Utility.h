@@ -169,6 +169,13 @@ template <typename T> struct IsEnum : BoolConstant<__is_enum(T)>
 {
 };
 
+template <typename T>
+struct IsSigned : IsAnyOf<typename RemoveCV<T>::Type, i8, i16, i32, i64>
+{
+};
+
+template <typename T> inline constexpr bool IsSignedV = IsSigned<T>::Value;
+
 template <typename T> inline constexpr bool IsEnumV = IsEnum<T>::Value;
 
 template <typename T>

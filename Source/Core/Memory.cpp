@@ -70,7 +70,7 @@ void* Arena::Allocate(size_t numBytes, size_t align)
     {
         const uintptr_t commitBegin =
             reinterpret_cast<uintptr_t>(mBase) + mCommitted;
-        const size_t commitSize = RoundPageUp(offsetNew - commitBegin);
+        const size_t commitSize = RoundPageUp(offsetNew - mOffset);
         Platform::CommitReservedPages(reinterpret_cast<void*>(commitBegin),
                                       commitSize);
         mCommitted += commitSize;

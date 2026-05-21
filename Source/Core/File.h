@@ -79,6 +79,7 @@ class BufferedFile : public File
   private:
     Platform::FileHandle mHandle{};
     bool32 mEOF = false;
+    bool32 mWriteActive = false;
     u32 mModeFlags = 0;
     usize mBufPos = 0;
     usize mBufSize = 0;
@@ -94,6 +95,120 @@ struct FileData
 class FileSystem
 {
   public:
+    class DirEntry
+    {
+      public:
+        bool32 IsRegularFile() const
+        {
+            return mType == Platform::DirEntryType::RegularFile;
+        }
+
+        bool32 IsDirectory() const
+        {
+            return mType == Platform::DirEntryType::Directory;
+        }
+
+        const String& GetPath() const { return mPath; }
+
+        friend class DirIterator;
+        friend class FileSystem;
+
+      private:
+        String mPath;
+        Platform::DirEntryType mType;
+    };
+
+    class DirIterator
+    {
+      public:
+        const DirEntry& operator*() const { return mCur; }
+
+        DirIterator& operator++();
+
+        bool operator==(const DirIterator& other) const
+        {
+            return Platform::DirIterateEq(mPlatIterator, other.mPlatIterator);
+        }
+
+        bool operator!=(const DirIterator& other) const
+        {
+            return !(*this == other);
+        }
+
+        friend class FileSystem;
+
+      private:
+        explicit DirIterator(StringView path = {});
+
+      private:
+        DirEntry mCur;
+        Platform::DirIterator mPlatIterator;
+    };
+
+    class RecursiveDirIterator
+    {
+      public:
+        const DirEntry& operator*() const { return mCur; }
+
+        RecursiveDirIterator& operator++();
+
+        bool operator==(const RecursiveDirIterator& other) const
+        {
+            return mStack.Empty() && other.mStack.Empty();
+        }
+        bool operator!=(const RecursiveDirIterator& other) const
+        {
+            return !(*this == other);
+        }
+
+        friend class FileSystem;
+
+      private:
+        explicit RecursiveDirIterator(StringView path = {});
+
+        void SetCurFromEntry(const Platform::DirEntry& entry);
+
+      private:
+        struct Level
+        {
+            Platform::DirIterator platIt;
+            String relativePath;
+        };
+
+        DirEntry mCur;
+        String mBasePath;
+        DynArray<Level> mStack;
+    };
+
+    class DirRange
+    {
+      public:
+        DirIterator begin() const { return DirIterator{mPath}; }
+        DirIterator end() const { return DirIterator{}; }
+
+        friend class FileSystem;
+
+      private:
+        DirRange(StringView path) : mPath{path} {}
+
+        String mPath;
+    };
+
+    class RecursiveDirRange
+    {
+      public:
+        RecursiveDirIterator begin() const
+        {
+            return RecursiveDirIterator{mPath};
+        }
+        RecursiveDirIterator end() const { return RecursiveDirIterator{}; }
+        friend class FileSystem;
+
+      private:
+        RecursiveDirRange(StringView path) : mPath{path} {}
+        String mPath;
+    };
+
     void Init();
     void Shutdown();
 
@@ -105,9 +220,11 @@ class FileSystem
 
     void Close(File* file);
 
-    // Returns files
-    DynArray<String> EnumerateFiles(StringView relativePath,
-                                    StringView extension);
+    bool32 CreateDirectory(StringView relativePath,
+                           bool32 createIntermediate = true);
+
+    DirRange IterateDir(StringView relativePath) const;
+    RecursiveDirRange IterateDirRecursive(StringView relativePath) const;
 
   private:
     String mBasePath{};

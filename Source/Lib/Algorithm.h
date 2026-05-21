@@ -56,3 +56,14 @@ template <typename T> void Swap(T& a, T& b)
     a = Move(b);
     b = Move(tmp);
 }
+
+template <typename It, typename T, typename F>
+constexpr T Accumulate(It begin, It end, F f)
+{
+    T total{};
+    for (; begin != end; begin++)
+    {
+        total += f(*begin);
+    }
+    return total;
+}

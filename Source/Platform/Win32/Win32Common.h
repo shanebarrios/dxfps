@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Lib/Types.h"
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <Windows.h>
@@ -26,6 +27,8 @@ struct Win32State
 };
 
 inline Win32State gWin32;
+
+void HRToStr(HRESULT hr, char* buf, usize bufSize);
 
 [[noreturn]] void FatalHR(HRESULT hr, const char* expr, const char* file,
                           int line);

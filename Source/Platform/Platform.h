@@ -16,6 +16,29 @@ struct FileHandle
     bool operator!() const { return !IsValid(); }
 };
 
+enum class DirEntryType
+{
+    Invalid,
+    RegularFile,
+    Directory,
+    Other
+};
+
+struct DirEntry
+{
+    char name[260];
+    DirEntryType type;
+
+    bool32 IsValid() const { return type != DirEntryType::Invalid; }
+    operator bool() const { return IsValid(); }
+    bool operator!() const { return !IsValid(); }
+};
+
+struct DirIterator
+{
+    u8 opaque[128];
+};
+
 struct Time
 {
     int year;
@@ -81,10 +104,25 @@ void CloseFile(FileHandle handle);
 
 usize GetExePath(char* out, usize bufSize);
 
-// This could take a templated out iterator instead (could create my own back
-// inserter), but that would be a lot of work.
-// Instead, this just appends to a dynamic array, and returns the number of
-// files
-int EnumerateFiles(StringView path, DynArray<String>& outFiles);
+usize GetCWD(char* out, usize bufSize);
+
+DirEntry IterateFolderBegin(DirIterator* outIter, const char* path);
+
+DirEntry IterateFolderNext(DirIterator* iter);
+
+void IterateFolderEnd(DirIterator* iter);
+
+enum class CreateDirResult
+{
+    Success = 0,
+    AlreadyExists,
+    NotFound
+};
+
+CreateDirResult CreateDir(const char* name);
+
+bool DirIterateEq(const DirIterator& it1, const DirIterator& it2);
+
+void ToWide(const char* src, wchar_t* dst, usize dstSize);
 
 } // namespace Platform

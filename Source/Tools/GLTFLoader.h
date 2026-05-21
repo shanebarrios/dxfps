@@ -13,6 +13,7 @@ struct Node
     i32 meshIndex = -1;
     i32 camera = -1;
     Math::Mat4 transform;
+    String name;
 };
 
 struct Scene
@@ -34,6 +35,7 @@ struct Primitive
 struct Mesh
 {
     DynArray<Primitive> primitives;
+    String name;
 };
 
 struct Buffer

@@ -6,6 +6,16 @@
 namespace Platform
 {
 
+static usize Win32ConvertErrMsg(DWORD code, char* buf, usize bufSize)
+{
+    const DWORD size = FormatMessageA(
+        FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr,
+        code, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf,
+        static_cast<DWORD>(bufSize), nullptr);
+
+    return static_cast<usize>(size);
+}
+
 void Init()
 {
     HR_CHECK(CoInitializeEx(nullptr, COINITBASE_MULTITHREADED));
@@ -168,9 +178,22 @@ FileHandle OpenFile(const char* path, int mode)
         access |= GENERIC_READ;
     if (mode & FileMode_Write)
         access |= GENERIC_WRITE;
+
+    DWORD flags = OPEN_EXISTING;
+    // Only case where we should create a new file is if we are just writing
+    if ((mode & FileMode_Write) && !(mode & FileMode_Read))
+        flags = CREATE_ALWAYS;
+
     const HANDLE handle =
-        CreateFileA(path, access, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+        CreateFileA(path, access, FILE_SHARE_READ, nullptr, flags,
                     FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (handle == INVALID_HANDLE_VALUE)
+    {
+        const DWORD err = GetLastError();
+        char buf[256];
+        Win32ConvertErrMsg(err, buf, 256);
+        Printf("Win32 failed to open file: %s", buf);
+    }
     return {.ptr = handle};
 }
 
@@ -191,31 +214,110 @@ usize GetExePath(char* out, usize bufSize)
     return static_cast<usize>(length);
 }
 
-int EnumerateFiles(StringView path, DynArray<String>& outFiles)
+usize GetCWD(char* out, usize bufSize)
 {
-    String searchPath = String{path}.AppendPath("*");
+    const DWORD length = GetCurrentDirectory(static_cast<DWORD>(bufSize), out);
+    return static_cast<usize>(length);
+}
 
-    WIN32_FIND_DATA ffd;
+struct Win32DirIterator
+{
     HANDLE hFind;
+};
 
-    hFind = FindFirstFileA(searchPath.Data(), &ffd);
-    if (hFind == INVALID_HANDLE_VALUE)
+static_assert(sizeof(Win32DirIterator) <= sizeof(DirIterator));
+
+static DirEntry Win32MakeDirEntry(Win32DirIterator* iterator,
+                                  WIN32_FIND_DATA& ffd)
+{
+    while (strcmp(ffd.cFileName, ".") == 0 || strcmp(ffd.cFileName, "..") == 0)
+    {
+        if (!FindNextFileA(iterator->hFind, &ffd))
+        {
+            iterator->hFind = nullptr;
+            return {};
+        }
+    }
+
+    DirEntry entry{};
+    strcpy(entry.name, ffd.cFileName);
+    entry.type = DirEntryType::Other;
+    if (ffd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+        entry.type = DirEntryType::Directory;
+    else if (!(ffd.dwFileAttributes & FILE_ATTRIBUTE_DEVICE))
+        entry.type = DirEntryType::RegularFile;
+
+    return entry;
+}
+
+DirEntry IterateFolderBegin(DirIterator* outIter, const char* path)
+{
+    auto* win32It = reinterpret_cast<Win32DirIterator*>(outIter->opaque);
+    win32It->hFind = nullptr;
+
+    if (!path)
         return {};
 
-    int fileCount = 0;
+    char pattern[1024];
+    snprintf(pattern, sizeof(pattern), "%s/*", path);
 
-    do
+    WIN32_FIND_DATA ffd;
+    win32It->hFind = FindFirstFileA(pattern, &ffd);
+    if (win32It->hFind == INVALID_HANDLE_VALUE)
     {
-        if (!(ffd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
-        {
-            outFiles.Append(ffd.cFileName);
-            fileCount++;
-        }
-    } while (FindNextFileA(hFind, &ffd) != 0);
+        win32It->hFind = nullptr;
+        return {};
+    }
 
-    FindClose(hFind);
+    return Win32MakeDirEntry(win32It, ffd);
+}
 
-    return fileCount;
+DirEntry IterateFolderNext(DirIterator* iter)
+{
+    auto* win32It = reinterpret_cast<Win32DirIterator*>(iter->opaque);
+
+    WIN32_FIND_DATA ffd;
+    if (!FindNextFileA(win32It->hFind, &ffd))
+    {
+        win32It->hFind = nullptr;
+        return {};
+    }
+
+    return Win32MakeDirEntry(win32It, ffd);
+}
+
+void IterateFolderEnd(DirIterator* iter)
+{
+    auto* win32It = reinterpret_cast<Win32DirIterator*>(iter->opaque);
+    if (win32It->hFind != nullptr)
+        FindClose(win32It->hFind);
+    win32It->hFind = nullptr;
+}
+
+CreateDirResult CreateDir(const char* name)
+{
+    const BOOL success = CreateDirectoryA(name, nullptr);
+    if (success)
+        return CreateDirResult::Success;
+    const DWORD err = GetLastError();
+    if (err == ERROR_ALREADY_EXISTS)
+        return CreateDirResult::AlreadyExists;
+    return CreateDirResult::NotFound;
+}
+
+bool DirIterateEq(const DirIterator& it1, const DirIterator& it2)
+{
+    const auto& win32It1 =
+        *reinterpret_cast<const Win32DirIterator*>(it1.opaque);
+    const auto& win32It2 =
+        *reinterpret_cast<const Win32DirIterator*>(it2.opaque);
+
+    return win32It1.hFind == win32It2.hFind;
+}
+
+void ToWide(const char* src, wchar_t* dst, usize dstSize)
+{
+    MultiByteToWideChar(CP_UTF8, 0, src, -1, dst, static_cast<int>(dstSize));
 }
 
 } // namespace Platform

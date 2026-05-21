@@ -38,8 +38,13 @@ class TestApp
 
     void InitGeometry();
 
-    void CollectRenderables(SceneNode& node, const Math::Mat4& topTransform =
-                                                 Math::Mat4::Identity());
+    void InitPrefabs();
+
+    Mesh* LoadMesh(StringID pathID);
+
+    void InternPaths();
+
+    void SubmitObjects();
 
     Graphics::Texture* GaussianBlur(Graphics::GraphicsContext* ctx,
                                     Graphics::Texture* in);
@@ -54,17 +59,10 @@ class TestApp
     void DrawFullScreenQuadCombined(Graphics::GraphicsContext* ctx,
                                     Graphics::Texture* tex1,
                                     Graphics::Texture* tex2);
-    void Submit(Mesh* mesh,
-                const Math::Mat4& transform = Math::Mat4::Identity());
-
     void DrawRenderables(Graphics::GraphicsContext* ctx,
                          Span<const Renderable> renderables);
 
-    Mesh* CreateMesh(const Obj::Model& model);
-
-    void SetFrameConstants(bool mirrored = false);
-
-    void Draw();
+    void SetFrameConstants(Graphics::GraphicsContext* ctx);
 
     void UploadMaterials();
 
@@ -87,6 +85,11 @@ class TestApp
 
     StaticArr<Material, 256> mMaterials{};
 
+    DynArray<RenderObject> mObjects{};
+
+    HashTable<StringID, String> mStringIdTable{};
+    HashTable<StringID, Mesh*> mMeshes{};
+
     Camera mCamera{};
     Float4 mAmbientLight{0.2f, 0.2f, 0.2f, 1.0f};
 
@@ -94,8 +97,6 @@ class TestApp
     HashTable<StringID, Graphics::Texture*> mTextures{};
     HashTable<StringID, MaterialIndex> mMaterialMap{};
     HashTable<StringID, Graphics::Pipeline*> mPipelines{};
-
-    Scene mScene{};
 
     DrawQueue mDrawQueue{};
 };

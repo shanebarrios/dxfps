@@ -1,4 +1,5 @@
 #include "Core/TestApp.h"
+#include "Assets/AssetLib.h"
 #include "Core/File.h"
 #include "Core/Input.h"
 #include "Core/Logger.h"
@@ -7,8 +8,6 @@
 #include "Graphics/GraphicsHelpers.h"
 #include "Graphics/TextureHelpers.h"
 #include "Lib/Timer.h"
-#include "Tools/GLTFConverter.h"
-#include "Tools/ObjLoader.h"
 
 using namespace Graphics;
 
@@ -115,12 +114,11 @@ void TestApp::Shutdown()
     {
         gGraphicsDevice.DestroyTexture(tex);
     }
-    for (auto mesh : mScene.meshes)
+    for (auto [_, mesh] : mMeshes)
     {
-        if (mesh.buffers.vertex)
-            gGraphicsDevice.DestroyBuffer(mesh.buffers.vertex);
-        if (mesh.buffers.index)
-            gGraphicsDevice.DestroyBuffer(mesh.buffers.index);
+        gGraphicsDevice.DestroyBuffer(mesh->buffers.vertex);
+        gGraphicsDevice.DestroyBuffer(mesh->buffers.index);
+        delete mesh;
     }
 
     gGraphicsDevice.DestroyTexture(mMSAARenderTex);
@@ -199,8 +197,12 @@ void TestApp::InitScene()
     defaultMaterial.ambient = defaultMaterial.diffuse =
         defaultMaterial.specular = {0.5f, 0.5f, 0.5f};
 
+    InternPaths();
+
     InitMaterials();
     InitGeometry();
+
+    InitPrefabs();
 
     UploadMaterials();
     gGraphicsDevice.GetUploadBuffer().Flush();
@@ -213,21 +215,190 @@ void TestApp::InitScene()
                          .direction = dir});
 }
 
-void TestApp::InitMaterials()
+void TestApp::InternPaths()
 {
-    mTextures["grass"_sid] = LoadTextureFromDDS("grass.dds");
-
-    Material& mat = CreateMaterial("grass"_sid);
-    mat.ambientMap = mTextures["grass"_sid];
-    mat.diffuseMap = mTextures["grass"_sid];
-    mat.specularMap = mTextures["grass"_sid];
-    mat.uvScale = {8.0f, 8.0f};
-    mat.passType = PassType::Opaque;
+    for (const auto& entry :
+         gFileSystem.IterateDirRecursive(Assets::ExportPath))
+    {
+        const String& name = entry.GetPath();
+        const StringID id = ToStringID(name);
+        auto [it, inserted] = mStringIdTable.Insert(id, name);
+        if (!inserted || id == 0)
+        {
+            LOG_ERROR("String ID collision with %s -> %llx!", name.CStr(), id);
+        }
+    }
 }
 
-void TestApp::InitGeometry()
+void TestApp::InitMaterials()
 {
-    mScene = LoadAndConvertGLTF("Models/ford/scene.gltf");
+    Material& defaultMat = CreateMaterial("default");
+    defaultMat.ambient = defaultMat.diffuse =
+        defaultMat.specular = {0.5f, 0.5f, 0.5f};
+}
+
+void TestApp::InitPrefabs()
+{
+    File* file =
+        gFileSystem.OpenFileRead(Assets::Path("Models/ford/scene.pfab"));
+
+    ArenaScope arena = gMemorySystem.GetScratch();
+
+    Assets::PrefabHeader header;
+    file->Read(&header, sizeof(header));
+    ASSERT(header.magic == Assets::PrefabMagic &&
+           header.version == Assets::PrefabVersion);
+    const u32 n = header.nodeCount;
+
+    auto* matrices = arena.AllocateArr<Matrix4<float>>(n);
+    auto* parents = arena.AllocateArr<i32>(n);
+    auto* strTableOffsets = arena.AllocateArr<i32>(n);
+    auto* meshRefs = arena.AllocateArr<StringID>(n);
+
+    file->Read(matrices, sizeof(matrices[0]) * n);
+    file->Read(parents, sizeof(parents[0]) * n);
+    file->Read(strTableOffsets, sizeof(strTableOffsets[0]) * n);
+    file->Read(meshRefs, sizeof(meshRefs[0]) * n);
+    gFileSystem.Close(file);
+
+    DynArray<RenderObject> objects{};
+
+    DynArray<bool> finalized(n, false);
+
+    u32 resolved = 0;
+    while (resolved < n)
+    {
+        for (u32 i = 0; i < n; i++)
+        {
+            if (finalized[i])
+                continue;
+            if (parents[i] == -1)
+            {
+                resolved++;
+                finalized[i] = true;
+            }
+            else if (finalized[parents[i]])
+            {
+                const Math::Mat4 localTransform = Math::Mat4(matrices[i].data);
+                const Math::Mat4 parentTransform =
+                    Math::Mat4(matrices[parents[i]].data);
+                const Math::Mat4 worldTransform =
+                    localTransform * parentTransform;
+                Math::Mat4Cpy(worldTransform, matrices[i].data);
+                resolved++;
+                finalized[i] = true;
+            }
+        }
+    }
+
+    for (u32 i = 0; i < n; i++)
+    {
+        if (meshRefs[i] != 0)
+        {
+            RenderObject object{};
+            object.mesh = LoadMesh(meshRefs[i]);
+            object.transform = Math::Mat4{matrices[i].data};
+            objects.Append(object);
+        }
+    }
+
+    mObjects = Move(objects);
+}
+
+Mesh* TestApp::LoadMesh(StringID pathId)
+{
+    if (auto it = mMeshes.Find(pathId); it != mMeshes.end())
+    {
+        return it->second;
+    }
+
+    auto pathNameIt = mStringIdTable.Find(pathId);
+    if (pathNameIt == mStringIdTable.end())
+    {
+        LOG_ERROR("Unkown StringID %llu", pathId);
+        return nullptr;
+    }
+
+    const String& path = pathNameIt->second;
+    File* file = gFileSystem.OpenFileRead(Assets::Path(path));
+
+    Assets::MeshHeader header;
+    file->Read(&header, sizeof(header));
+    ASSERT(header.magic == Assets::MeshMagic &&
+           header.version == Assets::MeshVersion);
+
+    ArenaScope arena = gMemorySystem.GetScratch();
+
+    auto* vertexBuffer = arena.AllocateArr<u8>(header.vertexBufferSize);
+    auto* indexBuffer = arena.AllocateArr<u8>(header.indexBufferSize);
+    auto* submeshes =
+        arena.AllocateArr<Assets::SubmeshRecord>(header.submeshCount);
+    file->Read(submeshes, sizeof(submeshes[0]) * header.submeshCount);
+    file->Read(vertexBuffer, header.vertexBufferSize);
+    file->Read(indexBuffer, header.indexBufferSize);
+    gFileSystem.Close(file);
+
+    Mesh* mesh = new Mesh{};
+
+    mesh->submeshes.Reserve(header.submeshCount);
+
+    for (const auto& submesh :
+         Span<Assets::SubmeshRecord>{submeshes, header.submeshCount})
+    {
+        mesh->submeshes.Append({.indexBegin = submesh.indexBegin,
+                                .indexCount = submesh.indexCount,
+                                .material = 0});
+    }
+
+    ASSERT(header.vertexFormat == Assets::VertexFormat::PosNormUV32F &&
+           header.indexSize == 2);
+    ASSERT(header.vertexBufferSize % sizeof(Assets::VertexPosNormUV32F) == 0 &&
+           header.indexBufferSize % 2 == 0);
+
+    DynArray<Vertex> vertices(header.vertexBufferSize /
+                              sizeof(Assets::VertexPosNormUV32F));
+    DynArray<u16> indices(header.indexBufferSize / 2);
+
+    const auto* unpackedVertices =
+        reinterpret_cast<const Assets::VertexPosNormUV32F*>(vertexBuffer);
+    const auto* unpackedIndices = reinterpret_cast<const u16*>(indexBuffer);
+
+    for (u32 i = 0; i < static_cast<u32>(vertices.Size()); i++)
+    {
+        vertices[i].pos = unpackedVertices[i].position;
+        vertices[i].normal = unpackedVertices[i].normal;
+        vertices[i].uvX = unpackedVertices[i].uv.x;
+        vertices[i].uvY = unpackedVertices[i].uv.y;
+    }
+    for (u32 i = 0; i < static_cast<u32>(indices.Size()); i++)
+    {
+        indices[i] = unpackedIndices[i];
+    }
+
+    mesh->buffers = UploadMeshData(vertices, indices);
+    LOG_INFO("Loaded mesh %llx -> %s", pathId, path.CStr());
+    mMeshes.Insert(pathId, mesh);
+    return mesh;
+}
+
+void TestApp::InitGeometry() {}
+
+void TestApp::SubmitObjects()
+{
+    for (const RenderObject& object : mObjects)
+    {
+        for (const Submesh& submesh : object.mesh->submeshes)
+        {
+            Renderable r{};
+            r.vertexBuffer = object.mesh->buffers.vertex;
+            r.indexBuffer = object.mesh->buffers.index;
+            r.transform = object.transform;
+            r.material = submesh.material;
+            r.indexBegin = submesh.indexBegin;
+            r.indexCount = submesh.indexCount;
+            mDrawQueue.opaque.Append(r);
+        }
+    }
 }
 
 void TestApp::Update(const Timer& timer)
@@ -273,42 +444,6 @@ void TestApp::Update(const Timer& timer)
         Math::Sin(timer.GetTotalTime() * 0.5f) * Math::Pi / 3.0f +
         Math::Pi / 2.0f;
     mLights[0].direction = {-Math::Cos(theta), -Math::Sin(theta), 0.0f};
-
-    mDrawQueue.opaqueObjects.Clear();
-    mDrawQueue.transparentObjects.Clear();
-
-    for (SceneNode& node : SceneNodeRange(mScene, mScene.firstNode))
-    {
-        CollectRenderables(node);
-    }
-}
-
-void TestApp::CollectRenderables(SceneNode& node,
-                                 const Math::Mat4& topTransform)
-{
-    const Math::Mat4 transform = node.localTransform * topTransform;
-
-    if (node.meshIndex)
-    {
-        Mesh& mesh = mScene.meshes[node.meshIndex];
-        for (const Submesh& submesh : mesh.submeshes)
-        {
-            Renderable r{};
-            r.indexBegin = submesh.indexBegin;
-            r.indexCount = submesh.indexCount;
-            r.material = submesh.material;
-            r.vertexBuffer = mesh.buffers.vertex;
-            r.indexBuffer = mesh.buffers.index;
-            r.transform = transform;
-
-            mDrawQueue.opaqueObjects.Append(r);
-        }
-    }
-
-    for (SceneNode& child : SceneNodeRange(mScene, node.firstChildIndex))
-    {
-        CollectRenderables(child, transform);
-    }
 }
 
 void TestApp::Render()
@@ -343,8 +478,10 @@ void TestApp::Render()
 
     mGraphicsContext->SetPipeline(mPipelines["opaque"]);
     mGraphicsContext->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    SetFrameConstants();
-    DrawRenderables(mGraphicsContext, mDrawQueue.opaqueObjects);
+
+    SubmitObjects();
+    SetFrameConstants(mGraphicsContext);
+    DrawRenderables(mGraphicsContext, mDrawQueue.opaque);
 
     Graphics::Texture* backbuffer = gGraphicsDevice.GetBackbuffer();
 
@@ -361,7 +498,7 @@ void TestApp::Render()
     gGraphicsDevice.EndFrame();
     gGraphicsDevice.Present();
 
-    mDrawQueue.Clear();
+    mDrawQueue.Reset();
 }
 
 Graphics::Texture* TestApp::GaussianBlur(Graphics::GraphicsContext* ctx,
@@ -530,31 +667,10 @@ void TestApp::UploadMaterials()
     }
 }
 
-void TestApp::Submit(Mesh* mesh, const Math::Mat4& transform)
-{
-    for (Submesh& submesh : mesh->submeshes)
-    {
-        Material& mat = mMaterials[submesh.material];
-        const Renderable renderable{.vertexBuffer = mesh->buffers.vertex,
-                                    .indexBuffer = mesh->buffers.index,
-                                    .material = submesh.material,
-                                    .transform = transform,
-                                    .indexBegin = submesh.indexBegin,
-                                    .indexCount = submesh.indexCount};
-        if (mat.passType == PassType::Opaque)
-        {
-            mDrawQueue.opaqueObjects.Append(renderable);
-        }
-        else if (mat.passType == PassType::Transparent)
-        {
-            mDrawQueue.transparentObjects.Append(renderable);
-        }
-    }
-}
-
 void TestApp::DrawRenderables(Graphics::GraphicsContext* ctx,
                               Span<const Renderable> renderables)
 {
+    u32 count = 0;
     for (const Renderable& renderable : renderables)
     {
         ctx->SetIndexBuffer(renderable.indexBuffer);
@@ -568,20 +684,14 @@ void TestApp::DrawRenderables(Graphics::GraphicsContext* ctx,
     }
 }
 
-void TestApp::SetFrameConstants(bool mirrored)
+void TestApp::SetFrameConstants(Graphics::GraphicsContext* ctx)
 {
     auto view = mCamera.GetWorldToView();
-    auto reflect = Math::Mat4::Reflect({0.0f, 0.0f, 1.0f});
-    if (mirrored)
-    {
-        view = reflect * view;
-    }
     const auto invView = Math::RTInverse(view);
     const auto proj = mCamera.GetViewToProj();
     const auto invProj = Math::InverseProjection(proj);
     const auto viewProj = view * proj;
-    const Float3 cameraPos =
-        mirrored ? Math::Mult(mCamera.GetPos(), reflect) : mCamera.GetPos();
+    const Float3 cameraPos = mCamera.GetPos();
 
     FrameConstants constants{};
     constants.view = view;
@@ -611,7 +721,7 @@ void TestApp::SetFrameConstants(bool mirrored)
                mConstantBufferOffset,
            &constants, sizeof(FrameConstants));
 
-    mGraphicsContext->SetConstantBuffer(
+    ctx->SetConstantBuffer(
         1, mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()],
         mConstantBufferOffset);
     mConstantBufferOffset += AlignUp<usize>(sizeof(constants), 256);
@@ -628,14 +738,14 @@ void TestApp::InitPipelines()
         return {.code = fileData.mem, .codeSize = fileData.size};
     };
 
-    DynArray<String> shaderFiles =
-        gFileSystem.EnumerateFiles("Shaders/", "cso");
-
     HashTable<String, Shader> shaders{};
 
-    for (String& name : shaderFiles)
+    for (const auto& entry : gFileSystem.IterateDir("Shaders"))
     {
-        name.StripFileExtension();
+        if (entry.GetPath().GetExtension() != "cso")
+            continue;
+
+        const String name = String{entry.GetPath()}.StripFileExtension();
         shaders.Insert(name, loadShader(name));
     }
 
@@ -777,41 +887,11 @@ void TestApp::InitPipelines()
     mPipelines["bezier"] = gGraphicsDevice.CreateGraphicsPipeline(bezierDesc);
 }
 
-Mesh* TestApp::CreateMesh(const Obj::Model& model)
-{
-    const usize materialAdd = mMaterials.Size();
-    for (const Obj::Material& objMat : model.materials)
-    {
-        Material& mat = CreateMaterial(objMat.name);
-        mat.ambient = objMat.ambient;
-        mat.diffuse = objMat.diffuse;
-        mat.specular = objMat.specular;
-        mat.shininess = objMat.shininess;
-        mat.dissolve = objMat.dissolve;
-        mat.ambientMap = nullptr;
-        mat.specularMap = nullptr;
-        mat.diffuseMap = nullptr;
-        mat.shininessMap = nullptr;
-    }
-
-    DynArray<Submesh> submeshes(model.submeshes.Size());
-    for (usize i = 0; i < submeshes.Size(); i++)
-    {
-        submeshes[i].indexBegin = model.submeshes[i].indexBegin;
-        submeshes[i].indexCount = model.submeshes[i].indexCount;
-        submeshes[i].material = static_cast<MaterialIndex>(
-            model.submeshes[i].materialIndex + materialAdd);
-    }
-    return new Mesh{.buffers =
-                        Graphics::UploadMeshData(model.vertices, model.indices),
-                    .submeshes = Move(submeshes)};
-}
-
 Material& TestApp::CreateMaterial(StringID name)
 {
     if (auto it = mMaterialMap.Find(name); it != mMaterialMap.end())
         return mMaterials[static_cast<usize>(it->second)];
-    mMaterialMap.Insert(name, mMaterials.Size());
+    mMaterialMap.Insert(name, static_cast<MaterialIndex>(mMaterials.Size()));
     mMaterials.Append({});
     Material& mat = mMaterials.Back();
     mat.InitDefault();

@@ -3,3 +3,5 @@ out/
 build/
 .cache/
 imgui.ini
+vcpkg_installed
+AssetsExport

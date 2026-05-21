@@ -8,7 +8,6 @@
 #include "Core/Window.h"
 #include "Lib/Timer.h"
 #include "Platform/Platform.h"
-#include "Tools/GLTFConverter.h"
 #include <cstdio>
 
 struct FrameStats

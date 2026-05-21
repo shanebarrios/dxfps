@@ -57,6 +57,10 @@ static bool ParseNodes(const Json& json, Asset& asset)
     for (const Json& jsonNode : *nodes)
     {
         Node node{};
+        if (auto name = jsonNode.Lookup<String>("name"))
+        {
+            node.name = *name;
+        }
         if (auto children = jsonNode.Lookup<List>("children"))
         {
             node.children.Reserve(children->Size());
@@ -162,6 +166,8 @@ static bool ParseMeshes(const Json& json, Asset& asset)
 
         Mesh m{};
         m.primitives.Reserve(primitives->Size());
+        if (auto name = mesh.Lookup<String>("name"))
+            m.name = *name;
 
         for (auto& primitive : *primitives)
         {

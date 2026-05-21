@@ -3,13 +3,20 @@
 // TODO
 #include <cstdio>
 
+void HRToStr(HRESULT hr, char* buf, usize bufSize)
+{
+    FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM, nullptr, hr,
+                   MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf, bufSize,
+                   nullptr);
+}
+
 [[noreturn]] void FatalHR(HRESULT hr, const char* expr, const char* file,
                           int line)
 {
+
     char msg[256];
-    FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM, nullptr, hr,
-                   MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), msg, 255,
-                   nullptr);
+    HRToStr(hr, msg, 256);
+
     char buf[1024];
     snprintf(buf, sizeof(buf),
              "HRESULT FAILURE\n"

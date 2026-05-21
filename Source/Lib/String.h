@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Lib/Algorithm.h"
 #include "Lib/ScalarMath.h"
 #include "Lib/Types.h"
 #include "Lib/Utility.h"
@@ -11,6 +12,7 @@ extern "C"
     void* memcpy(void* dst, const void* src, usize n);
     void* memset(void* dst, int val, usize n);
     int memcmp(const void* s1, const void* s2, usize n);
+    int strcmp(const char* s1, const char* s2);
 }
 
 template <typename CharT> constexpr usize StrLen(const CharT* str)
@@ -49,6 +51,16 @@ template <typename CharT, typename Alloc = Allocator<CharT>> class BasicString
         mSize = len;
         CopyRange(mPtr, cstr, len);
         mPtr[len] = '\0';
+    }
+
+    BasicString(u32 count, CharT c = CharT{}, const Alloc& alloc = Alloc{})
+        : mAlloc{alloc}
+    {
+        EnsureAlloced(count + 1, false);
+        mSize = count;
+        for (usize i = 0; i < count; i++)
+            mPtr[i] = c;
+        mPtr[count] = '\0';
     }
 
     BasicString(BasicString&& other)
@@ -93,6 +105,8 @@ template <typename CharT, typename Alloc = Allocator<CharT>> class BasicString
 
         EnsureAlloced(other.mSize + 1, false);
         CopyRange(mPtr, other.mPtr, other.mSize + 1);
+        mSize = other.mSize;
+        mAlloc = other.mAlloc;
 
         return *this;
     }
@@ -138,6 +152,10 @@ template <typename CharT, typename Alloc = Allocator<CharT>> class BasicString
     const CharT& operator[](SizeType i) const { return mPtr[i]; }
 
     BasicString& Append(BasicStringView<CharT> str);
+    BasicString& Append(const BasicString& str)
+    {
+        return Append(BasicStringView<CharT>{str});
+    }
 
     BasicString& Append(CharT c)
     {
@@ -173,7 +191,7 @@ template <typename CharT, typename Alloc = Allocator<CharT>> class BasicString
 
     BasicString& StripFileExtension()
     {
-        for (u32 i = mSize - 1; i-- > 0;)
+        for (u32 i = mSize; i-- > 0;)
         {
             if (mPtr[i] == '.')
             {
@@ -189,12 +207,18 @@ template <typename CharT, typename Alloc = Allocator<CharT>> class BasicString
 
     BasicString& StripFileName()
     {
-        for (u32 i = mSize - 1; i-- > 0;)
+        bool isFile = false;
+        for (u32 i = mSize; i-- > 0;)
         {
+            if (mPtr[i] == '.')
+                isFile = true;
             if (mPtr[i] == '/' || mPtr[i] == '\\')
             {
-                mPtr[i] = '\0';
-                mSize = i;
+                if (isFile)
+                {
+                    mPtr[i] = '\0';
+                    mSize = i;
+                }
                 return *this;
             }
         }
@@ -203,13 +227,18 @@ template <typename CharT, typename Alloc = Allocator<CharT>> class BasicString
         return *this;
     }
 
+    BasicStringView<CharT> GetParentPath() const;
+
     BasicStringView<CharT> GetExtension() const;
+
+    BasicStringView<CharT> GetFilename() const;
+
+    BasicStringView<CharT> GetFilenameNoExtension() const;
 
     BasicString& operator+=(BasicStringView<CharT> other)
     {
         return Append(other);
     }
-    // BasicString& operator+=(const CharT* ptr) { return Append(ptr); }
 
     bool operator==(const BasicString& other) const
     {
@@ -236,6 +265,16 @@ template <typename CharT, typename Alloc = Allocator<CharT>> class BasicString
 
     BasicString operator+(BasicStringView<CharT> other) const;
 
+    BasicString operator+(const CharT* other) const
+    {
+        return (*this) + BasicStringView<CharT>{other};
+    }
+
+    friend BasicString operator+(const CharT* lhs, const BasicString& rhs)
+    {
+        return BasicString{lhs} + rhs;
+    }
+
     CharT& Front() { return mPtr[0]; }
     const CharT& Front() const { return mPtr[0]; }
     CharT& Back() { return mPtr[mSize - 1]; }
@@ -243,6 +282,8 @@ template <typename CharT, typename Alloc = Allocator<CharT>> class BasicString
 
     const CharT* CStr() const { return mPtr; }
     const CharT* Data() const { return mPtr; }
+
+    CharT* Data() { return mPtr; }
 
     CharT* begin() { return mPtr; }
     CharT* end() { return mPtr + mSize; }
@@ -413,17 +454,56 @@ BasicString<CharT, Alloc>& BasicString<CharT, Alloc>::operator=(
 }
 
 template <typename CharT, typename Alloc>
+BasicStringView<CharT> BasicString<CharT, Alloc>::GetParentPath() const
+{
+    for (usize i = mSize; i-- > 0;)
+    {
+        if (mPtr[i] == '/' || mPtr[i] == '\\')
+            return i > 0 ? BasicStringView<CharT>{mPtr, i}
+                         : BasicStringView<CharT>{mPtr, 1};
+    }
+    return {};
+}
+
+template <typename CharT, typename Alloc>
 BasicStringView<CharT> BasicString<CharT, Alloc>::GetExtension() const
 {
-    if (mSize == 0)
-        return {};
-
-    for (usize i = mSize - 1; i-- > 0;)
+    for (usize i = mSize; i-- > 0;)
     {
         if (mPtr[i] == '.')
             return BasicStringView<CharT>{mPtr + i + 1, mSize - i - 1};
     }
     return {};
+}
+template <typename CharT, typename Alloc>
+BasicStringView<CharT> BasicString<CharT, Alloc>::GetFilename() const
+{
+    bool isFile = false;
+    for (usize i = mSize; i-- > 0;)
+    {
+        if (mPtr[i] == '.')
+            isFile = true;
+        if (mPtr[i] == '\\' || mPtr[i] == '/')
+        {
+            if (isFile)
+                return BasicStringView<CharT>{mPtr + i + 1, mSize - i - 1};
+            return {};
+        }
+    }
+
+    return isFile ? BasicStringView<CharT>{*this} : "";
+}
+
+template <typename CharT, typename Alloc>
+BasicStringView<CharT> BasicString<CharT, Alloc>::GetFilenameNoExtension() const
+{
+    BasicStringView<CharT> filename = GetFilename();
+    for (usize i = filename.Size(); i-- > 0;)
+    {
+        if (filename[i] == '.')
+            return filename.Substr(0, i);
+    }
+    return filename;
 }
 
 template <typename CharT, typename Alloc>
@@ -472,7 +552,7 @@ BasicString<CharT, Alloc> BasicString<CharT, Alloc>::operator+(
     BasicStringView<CharT> other) const
 {
     BasicString ret{};
-    ret.Reserve(mSize + other.Size() + 1);
+    ret.Reserve(mSize + static_cast<SizeType>(other.Size()) + 1);
     ret.Append(BasicStringView<CharT>{*this});
     ret.Append(other);
     return ret;
@@ -485,7 +565,7 @@ constexpr u64 ToStringID(StringView str)
 
     u64 hash = fnvOffsetBasis;
 
-    for (usize i = 0; i < str.Size(); i++)
+    for (u32 i = 0; i < str.Size(); i++)
     {
         hash = hash ^ static_cast<u8>(str[i]);
         hash = hash * fnvPrime;
@@ -582,4 +662,41 @@ template <> constexpr int StrConv(StringView str)
     }
 
     return num * sign;
+}
+
+template <typename T> inline String ToString(T val) = delete;
+
+template <typename T>
+    requires IsIntegralV<T>
+inline String ToString(T val)
+{
+    String str{};
+    if (val == 0)
+        return "0";
+
+    const bool negative = val < 0;
+
+    // Overflow protection
+    u32 n;
+    if constexpr (IsSignedV<T>)
+        n = negative ? static_cast<u32>(-(val + 1)) + 1 : static_cast<u32>(val);
+    else
+        n = static_cast<u32>(val);
+
+    while (n > 0)
+    {
+        const int digit = n % 10;
+        str.Append(static_cast<char>('0' + digit));
+        n /= 10;
+    }
+
+    if (negative)
+        str.Append('-');
+
+    for (String::SizeType i = 0; i < str.Size() / 2; i++)
+    {
+        Swap(str[str.Size() - i - 1], str[i]);
+    }
+
+    return str;
 }

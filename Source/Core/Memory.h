@@ -86,7 +86,7 @@ class Arena
 class ArenaScope
 {
   public:
-    explicit ArenaScope(Arena& alloc)
+    ArenaScope(Arena& alloc)
         : mAlloc{alloc}, mMarker{alloc.GetMarker()}
     {
     }
@@ -122,10 +122,10 @@ class MemorySystem
     void Shutdown();
     void ShutdownThread();
 
-    Arena& GetPermanentArena() { return mPermanentArena; }
-    Arena& GetFrameArena() { return mFrameArena; }
+    [[nodiscard]] Arena& GetPermanentArena() { return mPermanentArena; }
+    [[nodiscard]] Arena& GetFrameArena() { return mFrameArena; }
 
-    Arena& GetScratch(Arena* conflict = nullptr);
+    [[nodiscard]] Arena& GetScratch(Arena* conflict = nullptr);
 
     void EndFrame();
 

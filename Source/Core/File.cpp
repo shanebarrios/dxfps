@@ -15,6 +15,8 @@ int BufferedFile::Read(void* buf, usize numBytes)
 {
     ASSERT(mModeFlags & FileMode_Read);
 
+    // TODO: Read directly if numBytes > capacity
+
     usize read = 0;
     u8* writeBuf = static_cast<u8*>(buf);
 
@@ -51,6 +53,13 @@ int BufferedFile::Write(const void* data, usize size)
 {
     ASSERT(mModeFlags & FileMode_Write);
 
+    if (size > BufCapacity)
+    {
+        Flush();
+        Platform::WriteFile(mHandle, data, size);
+        return static_cast<int>(size);
+    }
+
     usize written = 0;
     const u8* readBuf = static_cast<const u8*>(data);
 
@@ -66,18 +75,23 @@ int BufferedFile::Write(const void* data, usize size)
         mBufPos += toWrite;
     }
 
-    // TODO
+    mWriteActive = true;
     return static_cast<int>(written);
 }
 
 void BufferedFile::Flush()
 {
-    mBufPos = 0;
-    Platform::WriteFile(mHandle, mBuf, mBufSize);
+    if (mBufPos > 0)
+    {
+        Platform::WriteFile(mHandle, mBuf, mBufPos);
+        mBufPos = 0;
+    }
 }
 
 BufferedFile::~BufferedFile()
 {
+    if (mWriteActive)
+        Flush();
     if (mHandle)
     {
         Platform::CloseFile(mHandle);
@@ -126,7 +140,6 @@ void FileSystem::Init()
     FixSeparators(path);
     mBasePath = path;
     mSearchPaths.Append(path);
-    mSearchPaths.Append(path.AppendPath("Assets"));
 }
 
 void FileSystem::Shutdown() {}
@@ -140,7 +153,7 @@ FileData FileSystem::ReadBinaryEntire(StringView fname, Arena& arena)
     const usize fileSize = file->GetSize();
     void* mem = arena.Allocate(fileSize);
 
-    if (file->Read(mem, fileSize) != fileSize)
+    if (file->Read(mem, fileSize) != static_cast<int>(fileSize))
     {
         Close(file);
         return {};
@@ -215,6 +228,7 @@ File* FileSystem::OpenFileWrite(StringView relativePath)
     file->mHandle = handle;
     file->mModeFlags = FileMode_Write;
     file->mFileSize = 0;
+    file->mBufSize = BufferedFile::BufCapacity;
     file->mName = relativePath;
     file->mPath = Move(path);
     return file;
@@ -225,19 +239,140 @@ void FileSystem::Close(File* file)
     delete file;
 }
 
-DynArray<String> FileSystem::EnumerateFiles(StringView relativePath,
-                                            StringView extension)
+bool32 FileSystem::CreateDirectory(StringView relativePath,
+                                   bool32 createIntermediate)
 {
-    DynArray<String> files{};
-    for (const String& searchPath : mSearchPaths)
+    String path = String{mBasePath}.AppendPath(relativePath);
+
+    if (createIntermediate)
     {
-        const String fullPath = String{searchPath}.AppendPath(relativePath);
-        Platform::EnumerateFiles(fullPath, files);
+        FixSeparators(path);
+        const StringView pathView{path};
+
+        usize pos = 0;
+        Platform::CreateDirResult result = Platform::CreateDirResult::NotFound;
+
+        while ((pos = pathView.Find('/', pos)) != StringView::Npos)
+        {
+            // Need to create a new string to null terminate it
+            const String dir = pathView.Substr(0, pos);
+            result = Platform::CreateDir(dir.CStr());
+            if (result == Platform::CreateDirResult::NotFound)
+                return false;
+            pos++;
+        }
+
+        // The loop doesn't pick up the last part if it doesn't end with
+        // separator
+        if (path && path.Back() != '/')
+            result = Platform::CreateDir(pathView.Data());
+        return result == Platform::CreateDirResult::Success;
+    }
+    else
+    {
+        return Platform::CreateDir(path.Data()) ==
+               Platform::CreateDirResult::Success;
+    }
+}
+
+FileSystem::DirIterator::DirIterator(StringView path)
+{
+    const Platform::DirEntry first =
+        Platform::IterateFolderBegin(&mPlatIterator, path.Data());
+    mCur.mPath = first.IsValid() ? String{first.name} : String{};
+    mCur.mType = first.type;
+    if (!first.IsValid())
+        Platform::IterateFolderEnd(&mPlatIterator);
+}
+
+FileSystem::DirIterator& FileSystem::DirIterator::operator++()
+{
+    const Platform::DirEntry next = Platform::IterateFolderNext(&mPlatIterator);
+    mCur.mPath = next.IsValid() ? String{next.name} : String{};
+    mCur.mType = next.type;
+    if (!next.IsValid())
+    {
+        Platform::IterateFolderEnd(&mPlatIterator);
+    }
+    return *this;
+}
+
+FileSystem::DirRange FileSystem::IterateDir(StringView path) const
+{
+    return {String{mBasePath}.AppendPath(path)};
+}
+
+FileSystem::RecursiveDirIterator::RecursiveDirIterator(StringView path)
+{
+    if (!path)
+        return;
+    mBasePath = String{path};
+    Level level{};
+    const Platform::DirEntry first =
+        Platform::IterateFolderBegin(&level.platIt, path.Data());
+    if (!first.IsValid())
+    {
+        Platform::IterateFolderEnd(&level.platIt);
+        return;
+    }
+    mStack.Append(Move(level));
+    SetCurFromEntry(first);
+}
+
+void FileSystem::RecursiveDirIterator::SetCurFromEntry(
+    const Platform::DirEntry& entry)
+{
+    if (!mStack.Empty() && !mStack.Back().relativePath.Empty())
+        mCur.mPath = String{mStack.Back().relativePath}.AppendPath(entry.name);
+    else
+        mCur.mPath = String{entry.name};
+    mCur.mType = entry.type;
+}
+
+FileSystem::RecursiveDirIterator& FileSystem::RecursiveDirIterator::operator++()
+{
+    if (mStack.Empty())
+        return *this;
+
+    if (mCur.IsDirectory())
+    {
+        const String absolutePath = String{mBasePath}.AppendPath(mCur.mPath);
+        Level subLevel{};
+        subLevel.relativePath = mCur.mPath;
+        const Platform::DirEntry first =
+            Platform::IterateFolderBegin(&subLevel.platIt, absolutePath.Data());
+
+        if (first.IsValid())
+        {
+            mStack.Append(Move(subLevel));
+            SetCurFromEntry(first);
+            return *this;
+        }
+        else
+        {
+            Platform::IterateFolderEnd(&subLevel.platIt);
+        }
     }
 
-    EraseIf(files, [&](const String& filename) {
-        return filename.GetExtension() != extension;
-    });
+    while (!mStack.Empty())
+    {
+        const Platform::DirEntry next =
+            Platform::IterateFolderNext(&mStack.Back().platIt);
+        if (next.IsValid())
+        {
+            SetCurFromEntry(next);
+            return *this;
+        }
+        Platform::IterateFolderEnd(&mStack.Back().platIt);
+        mStack.PopBack();
+    }
 
-    return files;
+    mCur = {};
+    return *this;
+}
+
+FileSystem::RecursiveDirRange FileSystem::IterateDirRecursive(
+    StringView relativePath) const
+{
+    return {String{mBasePath}.AppendPath(relativePath)};
 }
