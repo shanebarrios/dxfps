@@ -169,6 +169,16 @@ template <typename T> struct IsEnum : BoolConstant<__is_enum(T)>
 {
 };
 
+template <typename T> struct IsPointer : FalseType
+{
+};
+
+template <typename T> struct IsPointer<T*> : TrueType
+{
+};
+
+template <typename T> inline constexpr bool IsPointerV = IsPointer<T>::Value;
+
 template <typename T>
 struct IsSigned : IsAnyOf<typename RemoveCV<T>::Type, i8, i16, i32, i64>
 {
@@ -247,6 +257,16 @@ template <typename T> inline void MoveRange(T* dst, T* src, usize count)
         }
     }
 }
+
+template <typename It> struct IteratorTraits
+{
+    using ValueType = It::ValueType;
+};
+
+template <typename T> struct IteratorTraits<T*>
+{
+    using ValueType = T;
+};
 
 template <typename T, typename U> constexpr auto AlignUp(T val, U align)
 {

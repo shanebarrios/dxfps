@@ -117,12 +117,17 @@ static Optional<nullptr_t> ParseNull(StringView& str)
 
 static Optional<bool> ParseBool(StringView& str)
 {
-    const StringView x = ConsumeSubstr(str, 4);
-    const bool isTrue = x == "true";
-    const bool isFalse = x == "false";
-    if (!isTrue && !isFalse)
-        return {};
-    return isTrue;
+    if (str.Substr(0, 4) == "true")
+    {
+        ConsumeSubstr(str, 4);
+        return true;
+    }
+    if (str.Substr(0, 5) == "false") {
+        ConsumeSubstr(str, 5);
+        return false;
+    }
+
+    return {};
 }
 
 static Optional<i64> ParseDigits(StringView& str, int* outCount)
@@ -203,7 +208,7 @@ static Optional<i64> ParseExponent(StringView& str)
 
 static Optional<Json::Number> ParseNumber(StringView& str)
 {
-    int fracLen;
+    int fracLen = 0;
     const Optional<i64> integer = ParseInt(str);
     const Optional<i64> fraction = ParseFraction(str, &fracLen);
     const Optional<i64> exponent = ParseExponent(str);

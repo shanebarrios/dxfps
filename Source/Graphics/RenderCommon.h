@@ -7,49 +7,35 @@
 
 using MaterialIndex = i32;
 
-enum class PassType
+enum class BlendMode
 {
     Opaque,
-    Transparent,
-    Terrain
+    Transparent
 };
 
 struct Material
 {
-    Float3 ambient;
-    Float3 specular;
-    Float3 diffuse;
-    float shininess;
-    float dissolve;
-
-    Float2 uvScale;
-    Float2 uvTranslate;
-
-    Graphics::Texture* ambientMap;
-    Graphics::Texture* specularMap;
-    Graphics::Texture* diffuseMap;
-    Graphics::Texture* shininessMap;
-
-    PassType passType;
-    bool dirty;
-
-    constexpr Material& InitDefault()
+    enum Flags : u32
     {
-        ambient = {1.0f, 1.0f, 1.0f};
-        specular = {1.0f, 1.0f, 1.0f};
-        diffuse = {1.0f, 1.0f, 1.0f};
-        shininess = 32;
-        dissolve = 1.0f;
-        uvScale = {1.0f, 1.0f};
-        uvTranslate = {0.0f, 0.0f};
-        ambientMap = nullptr;
-        specularMap = nullptr;
-        diffuseMap = nullptr;
-        shininessMap = nullptr;
-        passType = PassType::Opaque;
-        dirty = true;
-        return *this;
-    }
+        None = 0,
+        Dirty = 1 << 0,
+        DoubleSided = 1 << 1,
+    };
+
+    Float4 baseColorFactors = {1.0f, 1.0f, 1.0f, 1.0f};
+    Float4 metalRoughFactors = {1.0f, 1.0f, 1.0f, 1.0f};
+
+    Graphics::Texture* baseColorTex = nullptr;
+    Graphics::Texture* metalRoughTex = nullptr;
+
+    Float2 uvScale = {1.0f, 1.0f};
+    Float2 uvTranslate = {0.0f, 0.0f};
+
+    BlendMode blendMode = BlendMode::Opaque;
+    u32 flags = Flags::Dirty;
+
+    constexpr bool IsDirty() const { return flags & Flags::Dirty; }
+    constexpr void ClearDirty() { flags &= ~Flags::Dirty; }
 };
 
 struct Submesh
@@ -102,6 +88,11 @@ struct CPUPatchGeometry
 struct DrawQueue
 {
     DynArray<Renderable> opaque;
+    DynArray<Renderable> transparent;
 
-    void Reset() { opaque.Clear(); }
+    void Reset()
+    {
+        opaque.Clear();
+        transparent.Clear();
+    }
 };

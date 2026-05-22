@@ -74,16 +74,12 @@ static constexpr DWORD DDSD_DEPTH = 0x800000;
 
 Texture* LoadTextureFromDDS(const char* name)
 {
-    char path[256];
-    constexpr const char* textureRoot = "Textures/";
-    constexpr usize rootLen = StrLen(textureRoot);
-    const usize nameLen = StrLen(name);
-    ASSERT(rootLen + nameLen + 1 < 256);
-    memcpy(path, textureRoot, rootLen);
-    memcpy(path + rootLen, name, nameLen);
-    path[rootLen + nameLen] = '\0';
-
-    File* file = gFileSystem.OpenFileRead(path);
+    File* file = gFileSystem.OpenFileRead(name);
+    if (!file)
+    {
+        LOG_ERROR("Failed to open texture file at %s", name);
+        return nullptr;
+    }
 
     if (file->GetSize() < 128)
     {
@@ -99,7 +95,7 @@ Texture* LoadTextureFromDDS(const char* name)
     const DWORD magic = *reinterpret_cast<DWORD*>(buf);
     if (magic != MAKEFOURCC('D', 'D', 'S', ' '))
     {
-        LOG_ERROR("Invalid DDS file at %s", path);
+        LOG_ERROR("Invalid DDS file at %s", name);
         gFileSystem.Close(file);
         return nullptr;
     }

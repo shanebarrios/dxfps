@@ -6,8 +6,8 @@
 void HRToStr(HRESULT hr, char* buf, usize bufSize)
 {
     FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM, nullptr, hr,
-                   MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf, bufSize,
-                   nullptr);
+                   MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf,
+                   static_cast<DWORD>(bufSize), nullptr);
 }
 
 [[noreturn]] void FatalHR(HRESULT hr, const char* expr, const char* file,

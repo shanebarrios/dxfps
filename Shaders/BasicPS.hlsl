@@ -13,24 +13,20 @@ ConstantBuffer<ObjectPushConstants> gObjectConstants : register(b0);
 float4 PS(VertexOut vout) : SV_TARGET
 {
     StructuredBuffer<ShaderMaterial> materials = ResourceDescriptorHeap[gFrameConstants.materialBufferIndex];
-    ShaderMaterial material = materials[gObjectConstants.materialIndex];
-    SampledState sampleState;
-    sampleState.specular = material.specular;
-    sampleState.diffuse = material.diffuse;
-    sampleState.ambient = material.ambient;
-    sampleState.shininess = material.shininess;
+    const ShaderMaterial material = materials[gObjectConstants.materialIndex];
 
-    float2 uv = vout.uv;
+    const float3 normal = normalize(vout.normal);
+    const float lightValue = max(dot(normal, gFrameConstants.lights[0].direction), 0.1f);
 
-    sampleState.specular *= SampleOptional4(material.specularMap, gSamplerAnisotropicWrap, uv).xyz;
-    sampleState.diffuse *= SampleOptional4(material.diffuseMap, gSamplerAnisotropicWrap, uv).xyz;
-    sampleState.ambient *= SampleOptional4(material.ambientMap, gSamplerAnisotropicWrap, uv).xyz;
-    sampleState.shininess *= SampleOptional4(material.shininessMap, gSamplerAnisotropicWrap, uv).xyz;
+    float4 color = material.baseColorFactors;
 
-    float3 normal = normalize(vout.normal);
-    float3 toEye = normalize(gFrameConstants.eyePos.xyz - vout.posWorld);
+    if (material.baseColorTex != INVALID_TEX_INDEX)
+    {
+        Texture2D baseColorTex = ResourceDescriptorHeap[material.baseColorTex];
+        color *= baseColorTex.Sample(gSamplerAnisotropicWrap, vout.uv);
+    }
 
-    float3 color = Phong(sampleState, vout.posWorld, normal, toEye);
+    float3 ambient = color.xyz * gFrameConstants.ambientLight.xyz;
 
-    return float4(color, material.dissolve); 
+    return float4(color.xyz * lightValue * gFrameConstants.lights[0].specular + ambient, color.w); 
 }

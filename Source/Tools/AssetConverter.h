@@ -9,11 +9,19 @@ namespace Assets
 enum class TexType
 {
     Unknown,
-    Normal
+    BaseColor,
+    MetalRoughOcclusion,
+    Normal,
+    Emissive
 };
 
-bool ConvertGLTF(StringView inFile, StringView cookedAssetsDir,
-                 StringView relativeOutFolder);
+struct GLTFConvertArgs
+{
+    StringView inFile;
+    StringView relativeOutFolder;
+};
 
-bool ConvertTex(StringView inPath, StringView outPath, TexType type);
+bool ConvertGLTF(const GLTFConvertArgs& args);
+
+bool ConvertTex(StringView inFile, StringView outFile, TexType type);
 } // namespace Assets

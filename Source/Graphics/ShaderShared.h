@@ -72,34 +72,12 @@ struct FrameConstants
 
 struct ShaderMaterial
 {
-    float3 specular;
-    float3 diffuse;
-    float3 ambient;
-    float shininess;
-    float dissolve;
-
-    uint ambientMap;
-    uint specularMap;
-    uint diffuseMap;
-    uint shininessMap;
-
+    float4 baseColorFactors;
+    float4 metalRoughFactors;
     float2 uvScale;
     float2 uvTranslate;
-
-    void Init()
-    {
-        specular = float3(1.0f, 1.0f, 1.0f);
-        diffuse = float3(1.0f, 1.0f, 1.0f);
-        ambient = float3(1.0f, 1.0f, 1.0f);
-        shininess = 32;
-        dissolve = 1.0f;
-        ambientMap = INVALID_TEX_INDEX;
-        specularMap = INVALID_TEX_INDEX;
-        diffuseMap = INVALID_TEX_INDEX;
-        shininessMap = INVALID_TEX_INDEX;
-        uvScale = float2(1.0f, 1.0f);
-        uvTranslate = float2(0.0f, 0.0f);
-    }
+    uint baseColorTex;
+    uint metalRoughTex;
 };
 
 struct Vertex

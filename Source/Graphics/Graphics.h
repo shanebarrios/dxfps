@@ -231,9 +231,9 @@ enum class ContextType
 struct Context
 {
     ContextType type;
-    const Pipeline* activePipeline;
-    ID3D12GraphicsCommandList* cmdList;
-    Array<ID3D12CommandAllocator*, FramesInFlight> cmdAllocators;
+    const Pipeline* activePipeline = nullptr;
+    ID3D12GraphicsCommandList* cmdList = nullptr;
+    Array<ID3D12CommandAllocator*, FramesInFlight> cmdAllocators{};
     StaticArr<D3D12_RESOURCE_BARRIER, 16> pendingBarriers{};
 
     void Shutdown();

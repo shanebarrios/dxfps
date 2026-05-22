@@ -15,38 +15,50 @@ int BufferedFile::Read(void* buf, usize numBytes)
 {
     ASSERT(mModeFlags & FileMode_Read);
 
-    // TODO: Read directly if numBytes > capacity
-
     usize read = 0;
     u8* writeBuf = static_cast<u8*>(buf);
 
-    while (read < numBytes)
+    // First, try to read as much as we can from the buffer
+    if (mBufPos < mBufSize)
     {
-        if (mBufPos == mBufSize)
-        {
-            if (mEOF)
-                return static_cast<int>(read);
-            mBufPos = 0;
-
-            const int result = Platform::ReadFile(mHandle, mBuf, BufCapacity);
-            if (result == -1)
-            {
-                return -1;
-            }
-            if (result == 0)
-            {
-                mEOF = true;
-                return static_cast<int>(read);
-            }
-            mBufSize = result;
-        }
-        const usize toRead = Math::Min(numBytes - read, mBufSize - mBufPos);
-        memcpy(writeBuf + read, mBuf + mBufPos, toRead);
-        read += toRead;
+        const usize toRead = Math::Min(numBytes, mBufSize - mBufPos);
+        memcpy(writeBuf, mBuf + mBufPos, toRead);
         mBufPos += toRead;
+        read += toRead;
     }
 
-    return static_cast<u32>(read);
+    if (read == numBytes)
+        return static_cast<int>(read);
+
+    // Don't load into buffer if read is large enough
+    if (numBytes - read >= BufCapacity)
+    {
+        const int result =
+            Platform::ReadFile(mHandle, writeBuf + read, numBytes - read);
+        if (result == -1)
+            return -1;
+        if (result == 0)
+            mEOF = true;
+        return static_cast<int>(read + result);
+    }
+
+    // We reached the end of the buffer, so fill it back up
+    mBufPos = 0;
+    const int result = Platform::ReadFile(mHandle, mBuf, BufCapacity);
+    if (result == -1)
+        return -1;
+    if (result == 0)
+    {
+        mEOF = true;
+        return static_cast<int>(read);
+    }
+    mBufSize = result;
+    const usize toRead = Math::Min(numBytes - read, mBufSize - mBufPos);
+    memcpy(writeBuf + read, mBuf + mBufPos, toRead);
+    mBufPos += toRead;
+    read += toRead;
+
+    return static_cast<int>(read);
 }
 
 int BufferedFile::Write(const void* data, usize size)
@@ -239,7 +251,7 @@ void FileSystem::Close(File* file)
     delete file;
 }
 
-bool32 FileSystem::CreateDirectory(StringView relativePath,
+bool32 FileSystem::CreateDir(StringView relativePath,
                                    bool32 createIntermediate)
 {
     String path = String{mBasePath}.AppendPath(relativePath);

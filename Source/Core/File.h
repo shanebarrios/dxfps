@@ -220,8 +220,7 @@ class FileSystem
 
     void Close(File* file);
 
-    bool32 CreateDirectory(StringView relativePath,
-                           bool32 createIntermediate = true);
+    bool32 CreateDir(StringView relativePath, bool32 createIntermediate = true);
 
     DirRange IterateDir(StringView relativePath) const;
     RecursiveDirRange IterateDirRecursive(StringView relativePath) const;

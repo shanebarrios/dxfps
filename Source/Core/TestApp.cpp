@@ -1,9 +1,9 @@
 #include "Core/TestApp.h"
 #include "Assets/AssetLib.h"
+#include "Core/Engine.h"
 #include "Core/File.h"
 #include "Core/Input.h"
 #include "Core/Logger.h"
-#include "Graphics/GeometryBuilder.h"
 #include "Graphics/GraphicsDevice.h"
 #include "Graphics/GraphicsHelpers.h"
 #include "Graphics/TextureHelpers.h"
@@ -193,10 +193,6 @@ void TestApp::OnResize(int width, int height)
 
 void TestApp::InitScene()
 {
-    Material& defaultMaterial = CreateMaterial("default");
-    defaultMaterial.ambient = defaultMaterial.diffuse =
-        defaultMaterial.specular = {0.5f, 0.5f, 0.5f};
-
     InternPaths();
 
     InitMaterials();
@@ -233,14 +229,13 @@ void TestApp::InternPaths()
 void TestApp::InitMaterials()
 {
     Material& defaultMat = CreateMaterial("default");
-    defaultMat.ambient = defaultMat.diffuse =
-        defaultMat.specular = {0.5f, 0.5f, 0.5f};
+    defaultMat.baseColorFactors = {0.5f, 0.5f, 0.5f, 1.0f};
 }
 
 void TestApp::InitPrefabs()
 {
     File* file =
-        gFileSystem.OpenFileRead(Assets::Path("Models/ford/scene.pfab"));
+        gFileSystem.OpenFileRead(Assets::GetPath("Models/Sponza/Sponza.pfab"));
 
     ArenaScope arena = gMemorySystem.GetScratch();
 
@@ -320,7 +315,7 @@ Mesh* TestApp::LoadMesh(StringID pathId)
     }
 
     const String& path = pathNameIt->second;
-    File* file = gFileSystem.OpenFileRead(Assets::Path(path));
+    File* file = gFileSystem.OpenFileRead(Assets::GetPath(path));
 
     Assets::MeshHeader header;
     file->Read(&header, sizeof(header));
@@ -345,23 +340,24 @@ Mesh* TestApp::LoadMesh(StringID pathId)
     for (const auto& submesh :
          Span<Assets::SubmeshRecord>{submeshes, header.submeshCount})
     {
-        mesh->submeshes.Append({.indexBegin = submesh.indexBegin,
-                                .indexCount = submesh.indexCount,
-                                .material = 0});
+        mesh->submeshes.Append(
+            {.indexBegin = submesh.indexBegin,
+             .indexCount = submesh.indexCount,
+             .material = LoadMaterial(submesh.materialPath)});
     }
 
     ASSERT(header.vertexFormat == Assets::VertexFormat::PosNormUV32F &&
-           header.indexSize == 2);
+           header.indexSize == 4);
     ASSERT(header.vertexBufferSize % sizeof(Assets::VertexPosNormUV32F) == 0 &&
-           header.indexBufferSize % 2 == 0);
+           header.indexBufferSize % 4 == 0);
 
     DynArray<Vertex> vertices(header.vertexBufferSize /
                               sizeof(Assets::VertexPosNormUV32F));
-    DynArray<u16> indices(header.indexBufferSize / 2);
+    DynArray<u32> indices(header.indexBufferSize / sizeof(u32));
 
     const auto* unpackedVertices =
         reinterpret_cast<const Assets::VertexPosNormUV32F*>(vertexBuffer);
-    const auto* unpackedIndices = reinterpret_cast<const u16*>(indexBuffer);
+    const auto* unpackedIndices = reinterpret_cast<const u32*>(indexBuffer);
 
     for (u32 i = 0; i < static_cast<u32>(vertices.Size()); i++)
     {
@@ -381,6 +377,66 @@ Mesh* TestApp::LoadMesh(StringID pathId)
     return mesh;
 }
 
+MaterialIndex TestApp::LoadMaterial(StringID pathId)
+{
+    if (pathId == StringID{})
+        return 0;
+
+    if (auto it = mMaterialMap.Find(pathId); it != mMaterialMap.end())
+    {
+        return it->second;
+    }
+
+    auto pathNameIt = mStringIdTable.Find(pathId);
+    if (pathNameIt == mStringIdTable.end())
+    {
+        LOG_ERROR("Unkown StringID %llu", pathId);
+        return 0;
+    }
+
+    File* file = gFileSystem.OpenFileRead(Assets::GetPath(pathNameIt->second));
+
+    Assets::MatHeader header;
+    file->Read(&header, sizeof(header));
+
+    MaterialIndex idx = static_cast<MaterialIndex>(mMaterials.Size());
+
+    Material& mat = CreateMaterial(pathId);
+    mat.baseColorFactors = header.baseColorFactor;
+    mat.baseColorTex =
+        LoadTexture(header.textures[Assets::TextureSlot::BaseColor]);
+    mat.metalRoughFactors.x = header.metallicFactor;
+    mat.metalRoughFactors.y = header.roughnessFactor;
+    mat.metalRoughTex =
+        LoadTexture(header.textures[Assets::TextureSlot::MetallicRoughness]);
+    mat.blendMode = header.alphaMode == Assets::AlphaMode::Opaque
+                        ? BlendMode::Opaque
+                        : BlendMode::Transparent;
+    LOG_INFO("Loaded material %llx -> %s", pathId, pathNameIt->second.CStr());
+
+    return idx;
+}
+
+Graphics::Texture* TestApp::LoadTexture(StringID pathId)
+{
+    if (pathId == StringID{})
+        return nullptr;
+    if (auto it = mTextures.Find(pathId); it != mTextures.end())
+        return it->second;
+    auto pathNameIt = mStringIdTable.Find(pathId);
+    if (pathNameIt == mStringIdTable.end())
+    {
+        LOG_ERROR("Unknown StringID %llu", pathId);
+        return nullptr;
+    }
+    Graphics::Texture* tex = Graphics::LoadTextureFromDDS(
+        Assets::GetPath(pathNameIt->second).CStr());
+    mTextures.Insert(pathId, tex);
+    LOG_INFO("Loaded texture %llx -> %s", pathId, pathNameIt->second.CStr());
+
+    return tex;
+}
+
 void TestApp::InitGeometry() {}
 
 void TestApp::SubmitObjects()
@@ -396,7 +452,12 @@ void TestApp::SubmitObjects()
             r.material = submesh.material;
             r.indexBegin = submesh.indexBegin;
             r.indexCount = submesh.indexCount;
-            mDrawQueue.opaque.Append(r);
+
+            const Material& mat = mMaterials[submesh.material];
+            if (mat.blendMode == BlendMode::Opaque)
+                mDrawQueue.opaque.Append(r);
+            else if (mat.blendMode == BlendMode::Transparent)
+                mDrawQueue.transparent.Append(r);
         }
     }
 }
@@ -482,6 +543,9 @@ void TestApp::Render()
     SubmitObjects();
     SetFrameConstants(mGraphicsContext);
     DrawRenderables(mGraphicsContext, mDrawQueue.opaque);
+
+    mGraphicsContext->SetPipeline(mPipelines["transparent"]);
+    DrawRenderables(mGraphicsContext, mDrawQueue.transparent);
 
     Graphics::Texture* backbuffer = gGraphicsDevice.GetBackbuffer();
 
@@ -640,29 +704,20 @@ void TestApp::UploadMaterials()
     for (usize i = 0; i < mMaterials.Size(); i++)
     {
         Material& mat = mMaterials[i];
-        if (mat.dirty)
+        if (mat.IsDirty())
         {
             ShaderMaterial& shaderMat = mappedMaterials[i];
-            shaderMat.ambient = mat.ambient;
-            shaderMat.specular = mat.specular;
-            shaderMat.diffuse = mat.diffuse;
-            shaderMat.shininess = mat.shininess;
-            shaderMat.dissolve = mat.dissolve;
-            shaderMat.ambientMap = mat.ambientMap
-                                       ? mat.ambientMap->GetSRVIndex()
-                                       : INVALID_TEX_INDEX;
-            shaderMat.specularMap = mat.specularMap
-                                        ? mat.specularMap->GetSRVIndex()
-                                        : INVALID_TEX_INDEX;
-            shaderMat.diffuseMap = mat.diffuseMap
-                                       ? mat.diffuseMap->GetSRVIndex()
-                                       : INVALID_TEX_INDEX;
-            shaderMat.shininessMap = mat.shininessMap
-                                         ? mat.shininessMap->GetSRVIndex()
+            shaderMat.baseColorFactors = mat.baseColorFactors;
+            shaderMat.metalRoughFactors = mat.metalRoughFactors;
+            shaderMat.baseColorTex = mat.baseColorTex
+                                         ? mat.baseColorTex->GetSRVIndex()
                                          : INVALID_TEX_INDEX;
+            shaderMat.metalRoughTex = mat.metalRoughTex
+                                          ? mat.metalRoughTex->GetSRVIndex()
+                                          : INVALID_TEX_INDEX;
             shaderMat.uvScale = mat.uvScale;
             shaderMat.uvTranslate = mat.uvTranslate;
-            mat.dirty = false;
+            mat.ClearDirty();
         }
     }
 }
@@ -670,7 +725,6 @@ void TestApp::UploadMaterials()
 void TestApp::DrawRenderables(Graphics::GraphicsContext* ctx,
                               Span<const Renderable> renderables)
 {
-    u32 count = 0;
     for (const Renderable& renderable : renderables)
     {
         ctx->SetIndexBuffer(renderable.indexBuffer);
@@ -681,6 +735,8 @@ void TestApp::DrawRenderables(Graphics::GraphicsContext* ctx,
         ctx->SetPushConstants(objConstants);
         ctx->DrawIndexedInstanced(renderable.indexCount, 1,
                                   renderable.indexBegin, 0, 0);
+        Engine::frameStats.drawCallCount++;
+        Engine::frameStats.triangleCount += renderable.indexCount / 3;
     }
 }
 
@@ -763,7 +819,7 @@ void TestApp::InitPipelines()
         .geomShader = {},
         .pixelShader = getShader("BasicPS"),
         .rasterizerDesc = {.FillMode = D3D12_FILL_MODE_SOLID,
-                           .CullMode = D3D12_CULL_MODE_BACK,
+                           .CullMode = D3D12_CULL_MODE_NONE,
                            .FrontCounterClockwise = FALSE,
                            .DepthBias = 0,
                            .DepthBiasClamp = 0.0f,
@@ -894,6 +950,5 @@ Material& TestApp::CreateMaterial(StringID name)
     mMaterialMap.Insert(name, static_cast<MaterialIndex>(mMaterials.Size()));
     mMaterials.Append({});
     Material& mat = mMaterials.Back();
-    mat.InitDefault();
     return mat;
 }

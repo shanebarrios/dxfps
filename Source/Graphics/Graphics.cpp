@@ -125,6 +125,9 @@ void GraphicsContext::SetRenderTargets(Span<Texture* const> targets,
 
 void GraphicsContext::SetPipeline(const Pipeline* pipeline)
 {
+    if (activePipeline == pipeline)
+        return;
+
     cmdList->SetPipelineState(pipeline->pipeline);
     if (activePipeline && activePipeline->type != pipeline->type)
     {
@@ -146,7 +149,9 @@ void GraphicsContext::SetIndexBuffer(const GPUBuffer* buffer)
     const D3D12_INDEX_BUFFER_VIEW view{
         .BufferLocation = buffer->gpuAddress,
         .SizeInBytes = static_cast<UINT>(buffer->resourceSize),
-        .Format = DXGI_FORMAT_R16_UINT};
+        .Format = buffer->stride == 2   ? DXGI_FORMAT_R16_UINT
+                  : buffer->stride == 4 ? DXGI_FORMAT_R32_UINT
+                                        : DXGI_FORMAT_UNKNOWN};
     cmdList->IASetIndexBuffer(&view);
 }
 

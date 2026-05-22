@@ -932,7 +932,10 @@ Receipt Device::SubmitContext(Context* ctx)
     else if (ctx->type == ContextType::Compute)
         queueType = QueueType::Compute;
     else
+    {
         ASSERT(false);
+        return Receipt{};
+    }
 
     Queue& queue = GetQueue(queueType);
     queue.queue->ExecuteCommandLists(1, &list);
@@ -961,7 +964,10 @@ void Device::WaitOnWork(const Receipt& receipt, WaitType type)
     else if (type == WaitType::Compute)
         queueType = QueueType::Compute;
     else
+    {
         ASSERT(false);
+        return;
+    }
 
     Queue& queue = GetQueue(queueType);
     queue.queue->Wait(submittedQueue.fence, receipt.fenceValue);

@@ -1,9 +1,6 @@
 #include "Core/Events.h"
+#include "Core/Engine.h"
 #include "Core/Logger.h"
-#include "Graphics/GraphicsDevice.h"
-#include "Core/TestApp.h"
-
-extern TestApp app;
 
 void EventSystem::Init() {}
 
@@ -14,7 +11,6 @@ void EventSystem::HandleEvents()
     Platform::PumpEvents();
 
     Event event;
-    extern bool32 gShouldQuit;
     while ((event = GetEvent()).type != EventType::Empty)
     {
         switch (event.type)
@@ -22,11 +18,11 @@ void EventSystem::HandleEvents()
         case EventType::Key: {
             Input::UpdateKeyState(event.key.code, event.key.state);
             if (event.key.code == KeyCode::Esc)
-                gShouldQuit = true;
+                Engine::Quit();
         }
         break;
         case EventType::Quit: {
-            gShouldQuit = true;
+            Engine::Quit();
         }
         break;
         case EventType::MouseMove: {
@@ -34,7 +30,7 @@ void EventSystem::HandleEvents()
         }
         break;
         case EventType::Resize: {
-            app.OnResize(event.resize.x, event.resize.y);
+            Engine::Resize(event.resize.x, event.resize.y);
         }
         break;
         default: break;

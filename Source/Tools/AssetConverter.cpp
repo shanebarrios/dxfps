@@ -2,12 +2,17 @@
 #include "Assets/AssetLib.h"
 #include "Core/File.h"
 #include "Lib/Array.h"
+#include "Lib/Assert.h"
 #include "Lib/DynArray.h"
+#include "Lib/HashTable.h"
+#include "Lib/Timer.h"
+#include "Platform/Win32/Win32Common.h"
 #include "Tools/GLTFLoader.h"
-#include <iostream>
+#include <DirectXTex.h>
 
 namespace Assets
 {
+using GLTF::Asset;
 
 template <typename T> static u32 DataSize(const DynArray<T>& arr)
 {
@@ -22,11 +27,17 @@ static String GetNameForGLTFMesh(const GLTF::Asset& asset, u32 meshIndex)
                              : mesh.name + "_" + ToString(meshIndex);
 }
 
-static void ConvertGLTFMeshes(const GLTF::Asset& asset,
-                              StringView cookedAssetsDir,
-                              StringView relativeOutFolder)
+static String GetNameForGLTFMaterial(const GLTF::Asset& asset, u32 matIndex)
 {
-    DynArray<u16> indices{};
+    const GLTF::Material& mat = asset.materials[matIndex];
+    return mat.name.Empty() ? "Mat_" + ToString(matIndex)
+                            : mat.name + "_" + ToString(matIndex);
+}
+
+static void ConvertGLTFMeshes(const GLTF::Asset& asset,
+                              const GLTFConvertArgs& args)
+{
+    DynArray<u32> indices{};
     DynArray<VertexPosNormUV32F> vertices{};
 
     u32 meshIndex = 0;
@@ -38,18 +49,29 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
 
         for (const GLTF::Primitive& primitive : gltfMesh.primitives)
         {
+            if (primitive.indices < 0 || primitive.position < 0)
+                continue;
+
             const u32 vertexBegin = static_cast<u32>(vertices.Size());
 
             SubmeshRecord submesh{};
             submesh.indexBegin = static_cast<u32>(indices.Size());
             submesh.indexCount = asset.accessors[primitive.indices].count;
-            submesh.materialPath = StringID{};
+
+            if (primitive.material != -1)
+            {
+                const String matPath = String{args.relativeOutFolder}
+                                           .AppendPath(GetNameForGLTFMaterial(
+                                               asset, primitive.material))
+                                           .AppendExtension("matl");
+                submesh.materialPath = ToStringID(matPath);
+            }
 
             const GLTF::Accessor& indexAccessor =
                 asset.accessors[primitive.indices];
             indices.Reserve(indices.Size() + indexAccessor.count);
-            GLTF::IterateAccessor<u16>(asset, indexAccessor, [&](u16 index) {
-                indices.Append(index);
+            GLTF::IterateAccessor<u32>(asset, indexAccessor, [&](u32 index) {
+                indices.Append(index + vertexBegin);
             });
 
             const GLTF::Accessor& posAccessor =
@@ -97,12 +119,11 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
         header.indexBufferSize = DataSize(indices);
         header.submeshCount = static_cast<u32>(submeshes.Size());
         header.vertexFormat = VertexFormat::PosNormUV32F;
-        header.indexSize = 2;
+        header.indexSize = 4;
 
-        const String outFile = String{cookedAssetsDir}
-                                   .AppendPath(relativeOutFolder)
-                                   .AppendPath(meshName)
-                                   .AppendExtension("mesh");
+        const String outFile = Assets::GetPath(
+            String{args.relativeOutFolder}.AppendPath(meshName).AppendExtension(
+                "mesh"));
 
         File* file = gFileSystem.OpenFileWrite(outFile);
         file->Write(&header, sizeof(header));
@@ -111,6 +132,9 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
         file->Write(indices.Data(), header.indexBufferSize);
         gFileSystem.Close(file);
 
+        Platform::Printf("Created mesh %s at %s\n", meshName.CStr(),
+                         outFile.CStr());
+
         indices.Clear();
         vertices.Clear();
         meshIndex++;
@@ -118,9 +142,7 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
 }
 
 static void ConvertGLTFNodes(const GLTF::Asset& asset,
-                             StringView cookedAssetsDir,
-                             StringView relativeOutFolder,
-                             StringView prefabName)
+                             const GLTFConvertArgs& args, StringView prefabName)
 {
     const u32 n = static_cast<u32>(asset.nodes.Size());
 
@@ -148,7 +170,7 @@ static void ConvertGLTFNodes(const GLTF::Asset& asset,
         if (node.meshIndex >= 0)
         {
             const String meshName =
-                String{relativeOutFolder}
+                String{args.relativeOutFolder}
                     .AppendPath(GetNameForGLTFMesh(asset, node.meshIndex))
                     .AppendExtension("mesh");
             meshRefs[nodeIndex] = ToStringID(meshName);
@@ -168,10 +190,9 @@ static void ConvertGLTFNodes(const GLTF::Asset& asset,
     header.nodeCount = n;
     header.stringTableSize = static_cast<u32>(stringTable.Size());
 
-    const String outFileName = String{cookedAssetsDir}
-                                   .AppendPath(relativeOutFolder)
-                                   .AppendPath(prefabName)
-                                   .AppendExtension("pfab");
+    const String outFileName = Assets::GetPath(String{args.relativeOutFolder}
+                                                   .AppendPath(prefabName)
+                                                   .AppendExtension("pfab"));
 
     File* file = gFileSystem.OpenFileWrite(outFileName);
     file->Write(&header, sizeof(header));
@@ -181,24 +202,235 @@ static void ConvertGLTFNodes(const GLTF::Asset& asset,
     file->Write(meshRefs.Data(), DataSize(meshRefs));
     file->Write(stringTable.Data(), DataSize(stringTable));
     gFileSystem.Close(file);
+
+    Platform::Printf("Created prefab %s at %s\n", prefabName.Data(),
+                     outFileName.CStr());
 }
 
-bool ConvertGLTF(StringView inFile, StringView cookedAssetsDir,
-                 StringView relativeOutDir)
+static String GetOriginalTexPath(const GLTF::Asset& asset,
+                                 const GLTFConvertArgs& args, u32 index)
 {
-    Optional<GLTF::Asset> assetOpt = GLTF::Load(inFile);
+    const i32 srcInd = asset.textures[index].source;
+    const String& uri = asset.images[srcInd].uri;
+    return String{args.inFile}.StripFileName().AppendPath(uri);
+}
+
+static String GetConvertedTexPath(const GLTF::Asset& asset,
+                                  const GLTFConvertArgs& args, u32 index)
+{
+    const i32 srcInd = asset.textures[index].source;
+    ASSERT(srcInd >= 0);
+    // TODO: URI does not need to be specified, can come from buffer instead
+    const String& uri = asset.images[srcInd].uri;
+    ASSERT(!uri.Empty());
+    // Don't support external URLs
+    ASSERT(StringView{uri}.Find("data:") != 0);
+
+    const String path = String{args.relativeOutFolder}
+                            .AppendPath(uri)
+                            .StripFileExtension()
+                            .AppendExtension("dds");
+    return path;
+}
+
+static constexpr TexType GetTexTypeFromSlot(TextureSlot slot)
+{
+    switch (slot)
+    {
+    case TextureSlot::BaseColor: return TexType::BaseColor;
+    case TextureSlot::MetallicRoughness: return TexType::MetalRoughOcclusion;
+    case TextureSlot::Normal: return TexType::Normal;
+    case TextureSlot::Occlusion: return TexType::MetalRoughOcclusion;
+    case TextureSlot::Emissive: return TexType::Emissive;
+    default: return TexType::Unknown;
+    }
+}
+
+static void ConvertGLTFMaterials(const GLTF::Asset& asset,
+                                 const GLTFConvertArgs& args)
+{
+    // The value is not needed, but my hash table does not support non values
+    HashTable<StringID, u8> convertedTextures{};
+
+    auto convertAndSetTex = [&](MatHeader& header, TextureSlot slot,
+                                u32 index) {
+        const String dst = GetConvertedTexPath(asset, args, index);
+        const StringID id = ToStringID(dst);
+        if (convertedTextures.Find(id) == convertedTextures.end())
+        {
+            const String src =
+                Assets::GetRawPath(GetOriginalTexPath(asset, args, index));
+            gFileSystem.CreateDir(Assets::GetPath(dst.GetParentPath()));
+            ConvertTex(src, Assets::GetPath(dst), GetTexTypeFromSlot(slot));
+            convertedTextures.Insert(id, {});
+        }
+        header.textures[slot] = id;
+    };
+
+    u32 index = 0;
+    for (const GLTF::Material& gltfMat : asset.materials)
+    {
+        MatHeader header{};
+        header.magic = MaterialMagic;
+        header.version = MaterialVersion;
+
+        const GLTF::PBRMetallicRoughness pbrMetalRough =
+            gltfMat.pbrMetallicRoughness;
+        if (pbrMetalRough.baseColorTexture)
+        {
+            convertAndSetTex(header, TextureSlot::BaseColor,
+                             pbrMetalRough.baseColorTexture->index);
+        }
+        if (pbrMetalRough.metallicRoughnessTexture)
+        {
+            convertAndSetTex(header, TextureSlot::MetallicRoughness,
+                             pbrMetalRough.metallicRoughnessTexture->index);
+        }
+        if (gltfMat.normalTextureInfo)
+        {
+            convertAndSetTex(header, TextureSlot::Normal,
+                             gltfMat.normalTextureInfo->index);
+        }
+        if (gltfMat.occlusionTextureInfo)
+        {
+            convertAndSetTex(header, TextureSlot::Occlusion,
+                             gltfMat.occlusionTextureInfo->index);
+        }
+        if (gltfMat.emissiveTexture)
+        {
+            convertAndSetTex(header, TextureSlot::Emissive,
+                             gltfMat.emissiveTexture->index);
+        }
+        header.baseColorFactor = pbrMetalRough.baseColorFactor;
+        header.metallicFactor = pbrMetalRough.metallicFactor;
+        header.roughnessFactor = pbrMetalRough.roughnessFactor;
+        header.emissiveFactor = gltfMat.emissiveFactor;
+        header.alphaCutoff = gltfMat.alphaCutoff;
+        header.shaderType = ShaderType::PBR;
+
+        switch (gltfMat.alphaMode)
+        {
+        case GLTF::AlphaMode::Opaque:
+            header.alphaMode = AlphaMode::Opaque;
+            break;
+        case GLTF::AlphaMode::Mask: header.alphaMode = AlphaMode::Mask; break;
+        case GLTF::AlphaMode::Blend: header.alphaMode = AlphaMode::Blend; break;
+        }
+
+        const String matName = GetNameForGLTFMaterial(asset, index);
+        const String outFile = Assets::GetPath(
+            String{args.relativeOutFolder}.AppendPath(matName).AppendExtension(
+                "matl"));
+
+        File* file = gFileSystem.OpenFileWrite(outFile);
+        file->Write(&header, sizeof(header));
+        gFileSystem.Close(file);
+
+        Platform::Printf("Created material %s at %s\n", matName.CStr(),
+                         outFile.CStr());
+
+        index++;
+    }
+}
+
+bool ConvertGLTF(const GLTFConvertArgs& args)
+{
+    Timer timer{};
+    Optional<Asset> assetOpt = GLTF::Load(Assets::GetRawPath(args.inFile));
+    timer.Tick();
+    Platform::Printf("Loaded %s in %f seconds\n", args.inFile.Data(),
+                     timer.GetDeltaTime());
+
     if (!assetOpt)
     {
-        std::cerr << "Failed to load GLTF at " << inFile;
+        Platform::Printf("Failed to load GLTF at %s\n", args.inFile.Data());
+        Platform::Printf("Reason: %s\n", GLTF::GetErrReason().Data());
         return false;
     }
     GLTF::Asset asset = Move(*assetOpt);
 
-    ConvertGLTFMeshes(asset, cookedAssetsDir, relativeOutDir);
+    ConvertGLTFMeshes(asset, args);
+    ConvertGLTFMaterials(asset, args);
 
-    const String name = String{inFile}.GetFilenameNoExtension();
+    const String name = String{args.inFile}.GetFilenameNoExtension();
 
-    ConvertGLTFNodes(asset, cookedAssetsDir, relativeOutDir, name);
+    ConvertGLTFNodes(asset, args, name);
+
+    return true;
+}
+
+static constexpr DXGI_FORMAT GetFormatForTex(TexType type)
+{
+    switch (type)
+    {
+    case TexType::Unknown:
+    case TexType::MetalRoughOcclusion: return DXGI_FORMAT_BC3_UNORM;
+    case TexType::BaseColor:
+    case TexType::Emissive: return DXGI_FORMAT_BC3_UNORM_SRGB;
+    case TexType::Normal: return DXGI_FORMAT_BC5_UNORM;
+    default: return DXGI_FORMAT_BC3_UNORM;
+    }
+}
+
+static constexpr DirectX::TEX_FILTER_FLAGS GetFilterForTex(
+    [[maybe_unused]] TexType type)
+{
+    return DirectX::TEX_FILTER_LINEAR;
+}
+
+bool ConvertTex(StringView inFile, StringView outFile, TexType type)
+{
+    using namespace DirectX;
+
+    WString wInFile(static_cast<u32>(inFile.Size()), '\0');
+    WString wOutFile(static_cast<u32>(outFile.Size()), '\0');
+    Platform::ToWide(inFile.Data(), wInFile.Data(), wInFile.Size());
+    Platform::ToWide(outFile.Data(), wOutFile.Data(), wOutFile.Size());
+
+    char err[256];
+
+    ScratchImage image;
+    HRESULT hr =
+        LoadFromWICFile(wInFile.Data(), WIC_FLAGS_NONE, nullptr, image);
+
+    if (FAILED(hr))
+    {
+        HRToStr(hr, err, 256);
+        Platform::Printf("Failed to load file: %s\n", err);
+        return false;
+    }
+
+    ScratchImage tImage;
+    hr = GenerateMipMaps(*image.GetImage(0, 0, 0), GetFilterForTex(type), 0,
+                         tImage);
+    if (FAILED(hr))
+    {
+        HRToStr(hr, err, 256);
+        Platform::Printf("Failed to generate mipmaps: %s\n", err);
+        return false;
+    }
+
+    image.Release();
+    hr = Compress(tImage.GetImages(), tImage.GetImageCount(),
+                  tImage.GetMetadata(), GetFormatForTex(type),
+                  TEX_COMPRESS_DEFAULT, TEX_THRESHOLD_DEFAULT, image);
+    if (FAILED(hr))
+    {
+        HRToStr(hr, err, 256);
+        Platform::Printf("Failed to compress texture: %s\n", err);
+        return false;
+    }
+
+    hr = SaveToDDSFile(image.GetImages(), image.GetImageCount(),
+                       image.GetMetadata(), DDS_FLAGS_NONE, wOutFile.CStr());
+    if (FAILED(hr))
+    {
+        HRToStr(hr, err, 256);
+        Platform::Printf("Failed to save as DDS: %s\n", err);
+        return false;
+    }
+
+    Platform::Printf("Created texture at %s\n", outFile.Data());
 
     return true;
 }

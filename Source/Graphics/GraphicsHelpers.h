@@ -6,11 +6,11 @@ namespace Graphics
 {
 
 MeshBuffers UploadMeshData(const void* vetices, usize vertexCount,
-                           usize vertexStride, Span<const u16> indices);
+                           usize vertexStride, Span<const u32> indices);
 
 template <typename VertexT>
 inline MeshBuffers UploadMeshData(Span<const VertexT> vertices,
-                                  Span<const u16> indices)
+                                  Span<const u32> indices)
 {
     return UploadMeshData(vertices.Data(), vertices.Size(), sizeof(VertexT),
                           indices);
@@ -18,10 +18,10 @@ inline MeshBuffers UploadMeshData(Span<const VertexT> vertices,
 
 template <typename VertexT>
 inline MeshBuffers UploadMeshData(const DynArray<VertexT>& vertices,
-                                  const DynArray<u16>& indices)
+                                  const DynArray<u32>& indices)
 {
     return UploadMeshData(Span<const VertexT>{vertices},
-                          Span<const u16>{indices});
+                          Span<const u32>{indices});
 }
 
 } // namespace Graphics

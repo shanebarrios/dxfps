@@ -26,6 +26,7 @@ void Init()
     LARGE_INTEGER frequency;
     QueryPerformanceFrequency(&frequency);
     gInfo.highResTimerPeriod = 1.0f / static_cast<float>(frequency.QuadPart);
+    gWin32.hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
 }
 
 void Shutdown()
@@ -62,6 +63,12 @@ int VPrintf(const char* fmt, va_list args)
     char buf[1024];
     const int written = vsnprintf(buf, sizeof(buf), fmt, args);
     OutputDebugStringA(buf);
+    if (gWin32.hConsole != INVALID_HANDLE_VALUE && gWin32.hConsole != nullptr)
+    {
+        DWORD bytesWritten = 0;
+        WriteConsoleA(gWin32.hConsole, buf, static_cast<DWORD>(written),
+                      &bytesWritten, nullptr);
+    }
     return written;
 }
 
@@ -184,9 +191,8 @@ FileHandle OpenFile(const char* path, int mode)
     if ((mode & FileMode_Write) && !(mode & FileMode_Read))
         flags = CREATE_ALWAYS;
 
-    const HANDLE handle =
-        CreateFileA(path, access, FILE_SHARE_READ, nullptr, flags,
-                    FILE_ATTRIBUTE_NORMAL, nullptr);
+    const HANDLE handle = CreateFileA(path, access, FILE_SHARE_READ, nullptr,
+                                      flags, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (handle == INVALID_HANDLE_VALUE)
     {
         const DWORD err = GetLastError();

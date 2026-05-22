@@ -58,12 +58,44 @@ template <typename T> void Swap(T& a, T& b)
 }
 
 template <typename It, typename T, typename F>
-constexpr T Accumulate(It begin, It end, F f)
+constexpr T Accumulate(It begin, It end, T init, F f)
 {
-    T total{};
+    T total = init;
     for (; begin != end; begin++)
     {
         total += f(*begin);
     }
     return total;
+}
+
+template <typename T> struct Less
+{
+    constexpr bool operator()(const T& t1, const T& t2) const
+    {
+        return t1 < t2;
+    }
+};
+
+template <typename T> struct Greater
+{
+    constexpr bool operator()(const T& t1, const T& t2) const
+    {
+        return t1 > t2;
+    }
+};
+
+template <typename It,
+          typename Compare = Less<typename IteratorTraits<It>::ValueType>>
+constexpr void InsertionSort(It begin, It end, Compare comp = {})
+{
+    for (It i = begin + 1; i < end; i++)
+    {
+        const auto key = *i;
+        It j = i - 1;
+        for (; j >= begin && comp(key, *j); j--)
+        {
+            *(j + 1) = *j;
+        }
+        *(j + 1) = key;
+    }
 }

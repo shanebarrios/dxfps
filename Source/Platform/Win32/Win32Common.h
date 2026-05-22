@@ -24,6 +24,7 @@ struct Win32State
 {
     HINSTANCE hInstance;
     HWND mainHwnd;
+    HANDLE hConsole;
 };
 
 inline Win32State gWin32;

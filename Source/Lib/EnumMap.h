@@ -3,7 +3,8 @@
 #include "Lib/Array.h"
 #include "Lib/Types.h"
 
-template <typename E, typename T, usize N = E::Count> class EnumMap
+template <typename E, typename T, usize N = static_cast<usize>(E::Count)>
+class EnumMap
 {
   public:
     static_assert(N > 0);

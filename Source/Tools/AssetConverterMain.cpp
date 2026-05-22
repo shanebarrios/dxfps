@@ -1,7 +1,8 @@
 #include "AssetConverter.h"
+#include "Assets/AssetLib.h"
 #include "Core/File.h"
 #include "Core/Memory.h"
-#include <iostream>
+#include "Lib/Timer.h"
 
 static void Init()
 {
@@ -17,19 +18,26 @@ int main()
     const String baseInDir = "../Assets";
     const String baseOutDir = "../AssetsExport";
 
+    Timer timer{};
+
     for (const auto& entry : gFileSystem.IterateDirRecursive(baseInDir))
     {
         if (!entry.IsRegularFile())
             continue;
 
-        const String inFilePath = String{baseInDir}.AppendPath(entry.GetPath());
-        const String relativeOutDir = entry.GetPath().GetParentPath();
+        const StringView inFilePath = entry.GetPath();
+        const StringView outPath = entry.GetPath().GetParentPath();
 
-        if (inFilePath.GetExtension() == "gltf")
+        if (entry.GetPath().GetExtension() == "gltf")
         {
-            gFileSystem.CreateDirectory(
-                String{baseOutDir}.AppendPath(relativeOutDir));
-            Assets::ConvertGLTF(inFilePath, baseOutDir, relativeOutDir);
+            Platform::Printf("Found gltf file at %s\n", entry.GetPath().CStr());
+            gFileSystem.CreateDir(Assets::GetPath(outPath));
+            Assets::GLTFConvertArgs args{inFilePath, outPath};
+            Assets::ConvertGLTF(args);
         }
     }
+
+    timer.Tick();
+    Platform::Printf("Finished in %f seconds\n", timer.GetDeltaTime());
+    return 0;
 }

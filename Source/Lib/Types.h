@@ -35,53 +35,41 @@ struct RectInt
     int height;
 };
 
-template <typename T> struct Tuple2
+template <typename T, usize N> struct Tuple;
+
+template <typename T> struct Tuple<T, 2>
 {
+    using ValueType = T;
     T x;
     T y;
 
-    bool operator==(const Tuple2<T>& other) const = default;
+    bool operator==(const Tuple<T, 2>& other) const = default;
 };
 
-template <typename T> struct Tuple3
+template <typename T> struct Tuple<T, 3>
 {
+    using ValueType = T;
     T x;
     T y;
     T z;
 
-    bool operator==(const Tuple3<T>& other) const = default;
+    bool operator==(const Tuple<T, 3>& other) const = default;
 };
 
-struct Vec4;
-
-template <> struct Tuple3<float>
+template <typename T> struct Tuple<T, 4>
 {
-    float x;
-    float y;
-    float z;
-
-    bool operator==(const Tuple3<float>& other) const = default;
-};
-
-template <typename T> struct Tuple4
-{
+    using ValueType = T;
     T x;
     T y;
     T z;
     T w;
 
-    bool operator==(const Tuple4& other) const = default;
+    bool operator==(const Tuple<T, 4>& other) const = default;
 };
 
-template <> struct Tuple4<float>
-{
-    float x;
-    float y;
-    float z;
-    float w;
-
-    bool operator==(const Tuple4& other) const = default;
-};
+template <typename T> using Tuple2 = Tuple<T, 2>;
+template <typename T> using Tuple3 = Tuple<T, 3>;
+template <typename T> using Tuple4 = Tuple<T, 4>;
 
 using Float2 = Tuple2<float>;
 using Float3 = Tuple3<float>;

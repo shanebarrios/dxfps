@@ -40,7 +40,11 @@ class TestApp
 
     void InitPrefabs();
 
-    Mesh* LoadMesh(StringID pathID);
+    Mesh* LoadMesh(StringID pathId);
+
+    Graphics::Texture* LoadTexture(StringID pathId);
+
+    MaterialIndex LoadMaterial(StringID pathId);
 
     void InternPaths();
 
@@ -89,14 +93,14 @@ class TestApp
 
     HashTable<StringID, String> mStringIdTable{};
     HashTable<StringID, Mesh*> mMeshes{};
+    HashTable<StringID, Graphics::Texture*> mTextures{};
+    HashTable<StringID, MaterialIndex> mMaterialMap{};
+    HashTable<StringID, Graphics::Pipeline*> mPipelines{};
 
     Camera mCamera{};
     Float4 mAmbientLight{0.2f, 0.2f, 0.2f, 1.0f};
 
     StaticArr<Light, MAX_LIGHTS> mLights{};
-    HashTable<StringID, Graphics::Texture*> mTextures{};
-    HashTable<StringID, MaterialIndex> mMaterialMap{};
-    HashTable<StringID, Graphics::Pipeline*> mPipelines{};
 
     DrawQueue mDrawQueue{};
 };

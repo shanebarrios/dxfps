@@ -30,6 +30,7 @@ struct Primitive
     i32 uv1 = -1;
     i32 color = -1;
     i32 indices = -1;
+    i32 material = -1;
 };
 
 struct Mesh
@@ -81,6 +82,109 @@ enum class ComponentType
     SingleFloat = 5126,
 };
 
+struct TextureInfo
+{
+    u32 index = 0;
+    u32 texCoord = 0;
+};
+
+struct NormalTextureInfo
+{
+    u32 index = 0;
+    u32 texCoord = 0;
+    float scale = 1.0f;
+};
+
+struct OcclusionTextureInfo
+{
+    u32 index = 0;
+    u32 texCoord = 0;
+    float strength = 1.0f;
+};
+
+struct PBRMetallicRoughness
+{
+    Float4 baseColorFactor = {1.0f, 1.0f, 1.0f, 1.0f};
+    Optional<TextureInfo> baseColorTexture = {};
+    float metallicFactor = 1.0f;
+    float roughnessFactor = 1.0f;
+    Optional<TextureInfo> metallicRoughnessTexture = {};
+};
+
+enum class AlphaMode
+{
+    Opaque,
+    Mask,
+    Blend
+};
+
+struct Material
+{
+    String name = "";
+    PBRMetallicRoughness pbrMetallicRoughness = {};
+    Optional<NormalTextureInfo> normalTextureInfo = {};
+    Optional<OcclusionTextureInfo> occlusionTextureInfo = {};
+    Optional<TextureInfo> emissiveTexture = {};
+    Float3 emissiveFactor = {0.0f, 0.0f, 0.0f};
+    AlphaMode alphaMode = AlphaMode::Opaque;
+    float alphaCutoff = 0.5f;
+    bool32 doubleSided = false;
+};
+
+enum class MimeType
+{
+    Null,
+    Jpeg,
+    Png
+};
+
+struct Image
+{
+    String name = "";
+    String uri = "";
+    MimeType mimeType = MimeType::Null;
+    i32 bufferView = -1;
+};
+
+enum class MagFilter
+{
+    Nearest = 9728,
+    Linear = 9729
+};
+
+enum class MinFilter
+{
+    Nearest = 9728,
+    Linear = 9729,
+    NearestMipmapNearest = 9984,
+    LinearMipmapNearest = 9985,
+    NearestMipmapLinear = 9986,
+    LinearMipmapLinear = 9987
+};
+
+enum class TextureWrap
+{
+    ClampToEdge = 33071,
+    MirroredRepeat = 33648,
+    Repeat = 10497
+};
+
+struct Sampler
+{
+    String name = "";
+    MagFilter magFilter = MagFilter::Linear;
+    MinFilter minFilter = MinFilter::Linear;
+    TextureWrap wrapS = TextureWrap::Repeat;
+    TextureWrap wrapT = TextureWrap::Repeat;
+};
+
+struct Texture
+{
+    String name = "";
+    i32 sampler = -1;
+    i32 source = -1;
+};
+
 struct Accessor
 {
     u32 bufferView;
@@ -99,6 +203,10 @@ struct Asset
     DynArray<Buffer> buffers;
     DynArray<BufferView> bufferViews;
     DynArray<Accessor> accessors;
+    DynArray<Material> materials;
+    DynArray<Texture> textures;
+    DynArray<Sampler> samplers;
+    DynArray<Image> images;
     i32 defaultScene = -1;
 };
 

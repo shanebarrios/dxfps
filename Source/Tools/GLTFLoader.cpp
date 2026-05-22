@@ -1,5 +1,6 @@
 #include "GLTFLoader.h"
 #include "Core/File.h"
+#include "Lib/Array.h"
 #include "Lib/Json.h"
 #include "Lib/Span.h"
 
@@ -17,6 +18,30 @@ static StringView sErrReason = {};
 
 using Number = Json::Number;
 using List = Json::Array;
+
+template <typename TupleT, typename TElemIn>
+static Optional<TupleT> ConvertJsonArrToTuple(const List& list)
+{
+    using ValueType = typename TupleT::ValueType;
+    static constexpr usize N = sizeof(TupleT) / sizeof(ValueType);
+
+    if (list.Size() != N)
+        return {};
+
+    ValueType vals[N];
+
+    for (usize i = 0; i < list.Size(); i++)
+    {
+        const auto* val = list[i].As<TElemIn>();
+        if (!val)
+            return {};
+        vals[i] = static_cast<ValueType>(*val);
+    }
+
+    TupleT tuple;
+    memcpy(&tuple, vals, sizeof(TupleT));
+    return tuple;
+}
 
 static bool ParseScenes(const Json& json, Asset& asset)
 {
@@ -99,52 +124,29 @@ static bool ParseNodes(const Json& json, Asset& asset)
         }
         if (auto scale = jsonNode.Lookup<Json::Array>("scale"))
         {
-            if (scale->Size() != 3)
-                GLTF_FAIL("Expected 3 elements for scale");
-
-            auto scale0 = (*scale)[0].AsNumber();
-            auto scale1 = (*scale)[1].AsNumber();
-            auto scale2 = (*scale)[2].AsNumber();
-
-            if (!scale0 || !scale1 || !scale2)
-                GLTF_FAIL("One of scale elements is not a number");
-
-            node.transform *= Math::Mat4::Scale(static_cast<float>(*scale0),
-                                                static_cast<float>(*scale1),
-                                                static_cast<float>(*scale2));
+            auto nums = ConvertJsonArrToTuple<Float3, Number>(*scale);
+            if (!nums)
+                GLTF_FAIL("Invalid scale");
+            node.transform *= Math::Mat4::Scale(nums->x, nums->y, nums->z);
         }
         if (auto rotation = jsonNode.Lookup<Json::Array>("rotation"))
         {
-            if (rotation->Size() != 4)
-                GLTF_FAIL("Expected 4 elements for rotation");
-
-            auto r0 = (*rotation)[0].AsNumber();
-            auto r1 = (*rotation)[1].AsNumber();
-            auto r2 = (*rotation)[2].AsNumber();
-            auto r3 = (*rotation)[3].AsNumber();
-
-            if (!r0 || !r1 || !r2 || !r3)
-                GLTF_FAIL("One of rotation elements is not a number");
-
-            node.transform *= Math::Mat4::QuaternionRotate(
-                Math::Vec4{static_cast<float>(*r0), static_cast<float>(*r1),
-                           static_cast<float>(*r2), static_cast<float>(*r3)});
+            auto nums = ConvertJsonArrToTuple<Float4, Number>(*rotation);
+            if (!nums)
+                GLTF_FAIL("Invalid rotation");
+            node.transform *= Math::Mat4::QuaternionRotate(Math::Vec4{
+                static_cast<float>(nums->x), static_cast<float>(nums->y),
+                static_cast<float>(nums->z), static_cast<float>(nums->w)});
         }
         if (auto translation = jsonNode.Lookup<Json::Array>("translation"))
         {
-            if (translation->Size() != 3)
-                GLTF_FAIL("Expected 3 elements for translation");
+            auto nums = ConvertJsonArrToTuple<Float3, Number>(*translation);
+            if (!nums)
+                GLTF_FAIL("Invalid translation");
 
-            auto t0 = (*translation)[0].AsNumber();
-            auto t1 = (*translation)[1].AsNumber();
-            auto t2 = (*translation)[2].AsNumber();
-
-            if (!t0 || !t1 || !t2)
-                GLTF_FAIL("One of translation elements is not a number");
-
-            node.transform *= Math::Mat4::Translate(static_cast<float>(*t0),
-                                                    static_cast<float>(*t1),
-                                                    static_cast<float>(*t2));
+            node.transform *= Math::Mat4::Translate(
+                static_cast<float>(nums->x), static_cast<float>(nums->y),
+                static_cast<float>(nums->z));
         }
         asset.nodes.Append(Move(node));
     }
@@ -189,9 +191,10 @@ static bool ParseMeshes(const Json& json, Asset& asset)
                 p.uv1 = static_cast<i32>(*uv1);
             if (auto color = attribs->Lookup<Number>("COLOR_0"))
                 p.color = static_cast<i32>(*color);
-
             if (auto indices = primitive.Lookup<Number>("indices"))
                 p.indices = static_cast<i32>(*indices);
+            if (auto material = primitive.Lookup<Number>("material"))
+                p.material = static_cast<i32>(*material);
 
             m.primitives.Append(p);
         }
@@ -321,6 +324,220 @@ static bool ParseAccessors(const Json& json, Asset& asset)
     return true;
 }
 
+static Optional<TextureInfo> ParseTextureInfo(const Json& obj)
+{
+    TextureInfo info{};
+    auto index = obj.Lookup<Number>("index");
+    if (!index)
+        return {};
+    info.index = static_cast<u32>(*index);
+    if (auto texCoord = obj.Lookup<Number>("texCoord"))
+    {
+        info.texCoord = static_cast<u32>(*texCoord);
+    }
+    return info;
+}
+
+static bool ParseMaterials(const Json& json, Asset& asset)
+{
+    auto materials = json.Lookup<List>("materials");
+    if (!materials)
+        return true;
+
+    asset.materials.Reserve(materials->Size());
+    for (auto& jsonMat : *materials)
+    {
+        Material mat{};
+
+        if (auto name = jsonMat.Lookup<String>("name"))
+            mat.name = *name;
+        if (auto pbr = jsonMat.Lookup<Json>("pbrMetallicRoughness"))
+        {
+            if (auto baseColorFactor = pbr->Lookup<List>("baseColorFactor"))
+            {
+                auto nums =
+                    ConvertJsonArrToTuple<Float4, Number>(*baseColorFactor);
+                if (!nums)
+                    GLTF_FAIL("Invalid baseColorFactor");
+                mat.pbrMetallicRoughness.baseColorFactor = *nums;
+            }
+            if (auto baseColorTexture = pbr->Lookup<Json>("baseColorTexture"))
+            {
+                auto info = ParseTextureInfo(*baseColorTexture);
+                if (!info)
+                    GLTF_FAIL("Invalid texture info");
+                mat.pbrMetallicRoughness.baseColorTexture = *info;
+            }
+            if (auto metallicFactor = pbr->Lookup<Number>("metallicFactor"))
+            {
+                mat.pbrMetallicRoughness.metallicFactor =
+                    static_cast<float>(*metallicFactor);
+            }
+            if (auto roughnessFactor = pbr->Lookup<Number>("roughnessFactor"))
+            {
+                mat.pbrMetallicRoughness.roughnessFactor =
+                    static_cast<float>(*roughnessFactor);
+            }
+            if (auto metallicRoughnessTexture =
+                    pbr->Lookup<Json>("metallicRoughnessTexture"))
+            {
+                auto info = ParseTextureInfo(*metallicRoughnessTexture);
+                if (!info)
+                    GLTF_FAIL("Invalid texture info");
+                mat.pbrMetallicRoughness.metallicRoughnessTexture = *info;
+            }
+        }
+        if (auto normalTexture = jsonMat.Lookup<Json>("normalTexture"))
+        {
+            NormalTextureInfo normalTextureInfo{};
+            auto info = ParseTextureInfo(*normalTexture);
+            if (!info)
+                GLTF_FAIL("Invalid texture info");
+            normalTextureInfo.index = info->index;
+            normalTextureInfo.texCoord = info->texCoord;
+            if (auto scale = normalTexture->Lookup<Number>("scale"))
+            {
+                normalTextureInfo.scale = static_cast<float>(*scale);
+            }
+            mat.normalTextureInfo = normalTextureInfo;
+        }
+        if (auto occlusionTexture = jsonMat.Lookup<Json>("occlusionTexture"))
+        {
+            OcclusionTextureInfo occTextureInfo{};
+            auto info = ParseTextureInfo(*occlusionTexture);
+            if (!info)
+                GLTF_FAIL("Invalid texture info");
+            occTextureInfo.index = info->index;
+            occTextureInfo.texCoord = info->texCoord;
+            if (auto strength = occlusionTexture->Lookup<Number>("strength"))
+            {
+                occTextureInfo.strength = static_cast<float>(*strength);
+            }
+            mat.occlusionTextureInfo = occTextureInfo;
+        }
+        if (auto emissiveTexture = jsonMat.Lookup<Json>("emissiveTexture"))
+        {
+            auto info = ParseTextureInfo(*emissiveTexture);
+            if (!info)
+                GLTF_FAIL("Invalid texture info");
+            mat.emissiveTexture = *info;
+        }
+        if (auto emissiveFactor = jsonMat.Lookup<List>("emissiveFactor"))
+        {
+            auto nums = ConvertJsonArrToTuple<Float3, Number>(*emissiveFactor);
+            if (!nums)
+                GLTF_FAIL("Invalid emissiveFactor");
+            mat.emissiveFactor = *nums;
+        }
+        if (auto alphaMode = jsonMat.Lookup<String>("alphaMode"))
+        {
+            if (*alphaMode == "OPAQUE")
+                mat.alphaMode = AlphaMode::Opaque;
+            else if (*alphaMode == "MASK")
+                mat.alphaMode = AlphaMode::Mask;
+            else if (*alphaMode == "BLEND")
+                mat.alphaMode = AlphaMode::Blend;
+        }
+        if (auto alphaCutoff = jsonMat.Lookup<Number>("alphaCutoff"))
+        {
+            mat.alphaCutoff = static_cast<float>(*alphaCutoff);
+        }
+        if (auto doubleSided = jsonMat.Lookup<bool>("doubleSided"))
+        {
+            mat.doubleSided = *doubleSided;
+        }
+        asset.materials.Append(Move(mat));
+    }
+    return true;
+}
+
+static bool ParseTextures(const Json& json, Asset& asset)
+{
+    auto textures = json.Lookup<List>("textures");
+    if (!textures)
+        return true;
+
+    asset.textures.Reserve(textures->Size());
+
+    for (auto& gltfTex : *textures)
+    {
+        Texture tex{};
+        if (auto sampler = gltfTex.Lookup<Number>("sampler"))
+            tex.sampler = static_cast<i32>(*sampler);
+        if (auto source = gltfTex.Lookup<Number>("source"))
+            tex.source = static_cast<i32>(*source);
+        if (auto name = gltfTex.Lookup<String>("name"))
+            tex.name = *name;
+        asset.textures.Append(Move(tex));
+    }
+    return true;
+}
+
+static bool ParseSamplers(const Json& json, Asset& asset)
+{
+    auto samplers = json.Lookup<List>("samplers");
+    if (!samplers)
+        return true;
+
+    asset.samplers.Reserve(samplers->Size());
+    for (auto& gltfSamp : *samplers)
+    {
+        Sampler samp{};
+        if (auto magFilter = gltfSamp.Lookup<Number>("magFilter"))
+            samp.magFilter = static_cast<MagFilter>(*magFilter);
+        if (auto minFilter = gltfSamp.Lookup<Number>("minFilter"))
+            samp.minFilter = static_cast<MinFilter>(*minFilter);
+        if (auto wrapS = gltfSamp.Lookup<Number>("wrapS"))
+            samp.wrapS = static_cast<TextureWrap>(*wrapS);
+        if (auto wrapT = gltfSamp.Lookup<Number>("wrapT"))
+            samp.wrapT = static_cast<TextureWrap>(*wrapT);
+        if (auto name = gltfSamp.Lookup<String>("name"))
+            samp.name = *name;
+        asset.samplers.Append(Move(samp));
+    }
+
+    return true;
+}
+
+static bool ParseImages(const Json& json, Asset& asset)
+{
+    auto images = json.Lookup<List>("images");
+    if (!images)
+        return true;
+
+    asset.images.Reserve(images->Size());
+    for (auto& gltfImg : *images)
+    {
+        Image img{};
+        if (auto uri = gltfImg.Lookup<String>("uri"))
+            img.uri = *uri;
+        if (auto mimeType = gltfImg.Lookup<String>("mimeType"))
+        {
+            if (*mimeType == "image/jpeg")
+                img.mimeType = MimeType::Jpeg;
+            else if (*mimeType == "image/png")
+                img.mimeType = MimeType::Png;
+            else
+                GLTF_FAIL("Invalid image mime type");
+        }
+        if (auto bufferView = gltfImg.Lookup<Number>("bufferView"))
+            img.bufferView = static_cast<i32>(*bufferView);
+        if (auto name = gltfImg.Lookup<String>("name"))
+            img.name = *name;
+
+        if (img.uri && img.bufferView >= 0)
+            GLTF_FAIL("Can not have both uri and bufferView defined for image");
+        if (img.bufferView >= 0 && img.mimeType == MimeType::Null)
+            GLTF_FAIL(
+                "Must specify mimeType when bufferView is defined for image");
+        if (!img.uri && img.bufferView < 0)
+            GLTF_FAIL(
+                "Expected one of uri or bufferView to be defined for image");
+        asset.images.Append(Move(img));
+    }
+    return true;
+}
+
 // Treat any negative index as valid, not out of bounds
 static bool Validate(const Asset& asset)
 {
@@ -445,6 +662,36 @@ static bool Validate(const Asset& asset)
             GLTF_FAIL("Accessor view out of bounds");
     }
 
+    auto validateTexInfo = [&](auto&& info) -> bool {
+        return !info || info->index < static_cast<u32>(asset.images.Size());
+    };
+
+    auto validateTexInfos = [&](auto&&... infos) -> bool {
+        return (validateTexInfo(infos) && ...);
+    };
+
+    for (const Material& m : asset.materials)
+    {
+        const PBRMetallicRoughness& pbr = m.pbrMetallicRoughness;
+        if (!validateTexInfos(pbr.baseColorTexture,
+                              pbr.metallicRoughnessTexture, m.normalTextureInfo,
+                              m.occlusionTextureInfo, m.emissiveTexture))
+            GLTF_FAIL("Texture index out of bounds");
+    }
+
+    for (const Texture& t : asset.textures)
+    {
+        if (t.sampler >= static_cast<i32>(asset.samplers.Size()) ||
+            t.source >= static_cast<i32>(asset.images.Size()))
+            GLTF_FAIL("Texture sampler or source out of bounds");
+    }
+
+    for (const Image& i : asset.images)
+    {
+        if (i.bufferView >= static_cast<i32>(asset.bufferViews.Size()))
+            GLTF_FAIL("Image buffer view out of bounds");
+    }
+
     return true;
 }
 
@@ -460,7 +707,6 @@ Optional<Asset> Load(StringView path)
     Asset asset{};
 
     const String basePath = String{path}.StripFileName();
-
     if (!ParseScenes(json, asset))
         return {};
     if (!ParseNodes(json, asset))
@@ -472,6 +718,14 @@ Optional<Asset> Load(StringView path)
     if (!ParseAccessors(json, asset))
         return {};
     if (!ParseMeshes(json, asset))
+        return {};
+    if (!ParseMaterials(json, asset))
+        return {};
+    if (!ParseTextures(json, asset))
+        return {};
+    if (!ParseSamplers(json, asset))
+        return {};
+    if (!ParseImages(json, asset))
         return {};
     if (!Validate(asset))
         return {};
