@@ -63,7 +63,7 @@ constexpr T Accumulate(It begin, It end, T init, F f)
     T total = init;
     for (; begin != end; begin++)
     {
-        total += f(*begin);
+        total += T(f(*begin));
     }
     return total;
 }

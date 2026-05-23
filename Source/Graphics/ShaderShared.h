@@ -7,7 +7,7 @@
 #define float2 Float2
 #define float3 Float3
 #define float4 Float4
-#define float4x4 Math::Mat4
+#define float4x4 Matrix4<float>
 
 enum class LightType
 {
@@ -28,11 +28,31 @@ enum LightType
 #define MAX_LIGHTS 16
 #define INVALID_TEX_INDEX 0xFFFFFFFF
 
-struct ObjectPushConstants
+struct ObjectData
 {
     float4x4 transform;
-    uint vertexBufferIndex;
+};
+
+struct InstanceData
+{
+    uint objectIndex;
+};
+
+struct DrawArgs
+{
+    uint firstInstanceIndex;
     uint materialIndex;
+    uint instanceBufferIndex;
+};
+
+struct ShaderMaterial
+{
+    float4 baseColorFactors;
+    float4 metalRoughFactors;
+    float2 uvScale;
+    float2 uvTranslate;
+    uint baseColorTex;
+    uint metalRoughTex;
 };
 
 struct Light
@@ -68,16 +88,8 @@ struct FrameConstants
     Light lights[MAX_LIGHTS];
     uint numLights;
     uint materialBufferIndex;
-};
-
-struct ShaderMaterial
-{
-    float4 baseColorFactors;
-    float4 metalRoughFactors;
-    float2 uvScale;
-    float2 uvTranslate;
-    uint baseColorTex;
-    uint metalRoughTex;
+    uint objectBufferIndex;
+    uint megaVertexBufferIndex;
 };
 
 struct Vertex

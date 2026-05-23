@@ -81,6 +81,8 @@ struct alignas(16) Mat4
     Mat4& operator*=(float k);
     Mat4& operator/=(float k);
 
+    operator Matrix4<float>() const;
+
     friend Mat4 VECTORCALL operator*(float, const Mat4);
 };
 
@@ -90,6 +92,13 @@ inline void VECTORCALL Mat4Cpy(const Mat4 src, float* dst)
     _mm_storeu_ps(dst + 4, src.rows[1]);
     _mm_storeu_ps(dst + 8, src.rows[2]);
     _mm_storeu_ps(dst + 12, src.rows[3]);
+}
+
+inline Mat4::operator Matrix4<float>() const
+{
+    Matrix4<float> ret;
+    Mat4Cpy(*this, ret.data);
+    return ret;
 }
 
 Mat4 VECTORCALL Transpose(const Mat4 m);

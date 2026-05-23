@@ -1,11 +1,13 @@
 #pragma once
 
 #include "Graphics/Graphics.h"
+#include "Graphics/Material.h"
 #include "Graphics/ShaderShared.h"
 #include "Lib/DynArray.h"
 #include "Lib/Types.h"
 
 using MaterialIndex = i32;
+using MeshIndex = u32;
 
 enum class BlendMode
 {
@@ -53,24 +55,9 @@ struct MeshBuffers
 
 struct Mesh
 {
-    MeshBuffers buffers;
+    DynArray<Vertex> vertices;
+    DynArray<u32> indices;
     DynArray<Submesh> submeshes;
-};
-
-struct RenderObject
-{
-    Mesh* mesh;
-    Math::Mat4 transform;
-};
-
-struct Renderable
-{
-    Graphics::GPUBuffer* vertexBuffer;
-    Graphics::GPUBuffer* indexBuffer;
-    MaterialIndex material;
-    Math::Mat4 transform;
-    u32 indexBegin;
-    u32 indexCount;
 };
 
 struct CPUGeometry
@@ -83,16 +70,4 @@ struct CPUPatchGeometry
 {
     DynArray<Float3> vertices;
     DynArray<u16> indices;
-};
-
-struct DrawQueue
-{
-    DynArray<Renderable> opaque;
-    DynArray<Renderable> transparent;
-
-    void Reset()
-    {
-        opaque.Clear();
-        transparent.Clear();
-    }
 };

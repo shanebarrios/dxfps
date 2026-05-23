@@ -28,6 +28,7 @@ void Context::Reset()
     else
         cmdList->SetComputeRootSignature(
             gGraphicsDevice.GetDefaultRootSignature());
+    activePipeline = nullptr;
 }
 
 void Context::CopyResource(const GPUResource* dst, const GPUResource* src)
@@ -158,7 +159,7 @@ void GraphicsContext::SetIndexBuffer(const GPUBuffer* buffer)
 void GraphicsContext::SetConstantBuffer(u32 slot, const GPUBuffer* buf,
                                         usize offset)
 {
-    if (activePipeline->type == PipelineType::Graphics)
+    if (!activePipeline || activePipeline->type == PipelineType::Graphics)
         cmdList->SetGraphicsRootConstantBufferView(slot,
                                                    buf->gpuAddress + offset);
     else
@@ -170,7 +171,7 @@ void GraphicsContext::SetPushConstants(const void* data, usize size,
                                        usize offset)
 {
     ASSERT(size % 4 == 0);
-    if (activePipeline->type == PipelineType::Graphics)
+    if (!activePipeline || activePipeline->type == PipelineType::Graphics)
         cmdList->SetGraphicsRoot32BitConstants(0, static_cast<UINT>(size / 4),
                                                data,
                                                static_cast<UINT>(offset / 4));

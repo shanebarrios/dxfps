@@ -103,6 +103,7 @@ class Device
 
   private:
     void InitContext();
+    void InitCommandSignatures();
     void InitQueues();
     void InitSwapchain();
     void InitDescriptorHeaps();

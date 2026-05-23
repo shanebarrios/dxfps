@@ -34,21 +34,7 @@ class TestApp
 
     void InitScene();
 
-    void InitMaterials();
-
-    void InitGeometry();
-
-    void InitPrefabs();
-
-    Mesh* LoadMesh(StringID pathId);
-
-    Graphics::Texture* LoadTexture(StringID pathId);
-
-    MaterialIndex LoadMaterial(StringID pathId);
-
-    void InternPaths();
-
-    void SubmitObjects();
+    void DrawScene();
 
     Graphics::Texture* GaussianBlur(Graphics::GraphicsContext* ctx,
                                     Graphics::Texture* in);
@@ -60,21 +46,17 @@ class TestApp
 
     void DrawFullScreenQuad(Graphics::GraphicsContext* ctx,
                             Graphics::Texture* tex);
+
     void DrawFullScreenQuadCombined(Graphics::GraphicsContext* ctx,
                                     Graphics::Texture* tex1,
                                     Graphics::Texture* tex2);
-    void DrawRenderables(Graphics::GraphicsContext* ctx,
-                         Span<const Renderable> renderables);
 
     void SetFrameConstants(Graphics::GraphicsContext* ctx);
-
-    void UploadMaterials();
-
-    Material& CreateMaterial(StringID name);
 
   private:
     Array<Graphics::GPUBuffer*, Graphics::FramesInFlight>
         mFrameConstantBuffers{};
+
     usize mConstantBufferOffset = 0;
 
     Graphics::GraphicsContext* mGraphicsContext = nullptr;
@@ -85,22 +67,8 @@ class TestApp
     Graphics::Texture* mScratchTex1 = nullptr;
 
     Graphics::Texture* mDepthBuffer = nullptr;
-    Graphics::GPUBuffer* mMaterialBuffer = nullptr;
 
-    StaticArr<Material, 256> mMaterials{};
-
-    DynArray<RenderObject> mObjects{};
-
-    HashTable<StringID, String> mStringIdTable{};
-    HashTable<StringID, Mesh*> mMeshes{};
-    HashTable<StringID, Graphics::Texture*> mTextures{};
-    HashTable<StringID, MaterialIndex> mMaterialMap{};
     HashTable<StringID, Graphics::Pipeline*> mPipelines{};
 
-    Camera mCamera{};
-    Float4 mAmbientLight{0.2f, 0.2f, 0.2f, 1.0f};
-
-    StaticArr<Light, MAX_LIGHTS> mLights{};
-
-    DrawQueue mDrawQueue{};
+    Scene mScene{};
 };

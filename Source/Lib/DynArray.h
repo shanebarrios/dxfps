@@ -40,6 +40,8 @@ template <typename T, typename Alloc = Allocator<T>> class DynArray
     void Append(const T& val);
     void Append(T&& val);
 
+    template <typename It> void Append(ConstIterator pos, It first, It last);
+
     void Fill(const T& val);
 
     T& Front() { return mData[0]; }
@@ -228,6 +230,13 @@ template <typename T, typename Alloc> void DynArray<T, Alloc>::Append(T&& val)
 {
     GrowIfNeeded();
     mAlloc.Construct(&mData[mSize++], Move(val));
+}
+template <typename T, typename Alloc>
+template <typename It>
+void DynArray<T, Alloc>::Append(ConstIterator pos, It first, It last)
+{
+    ASSERT(false);
+    // TODO:
 }
 
 template <typename T, typename Alloc>
