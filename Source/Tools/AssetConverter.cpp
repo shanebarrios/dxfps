@@ -307,15 +307,17 @@ static void ConvertGLTFMaterials(const GLTF::Asset& asset,
         header.emissiveFactor = gltfMat.emissiveFactor;
         header.alphaCutoff = gltfMat.alphaCutoff;
         header.shaderType = ShaderType::PBR;
+        header.flags = 0;
 
         switch (gltfMat.alphaMode)
         {
         case GLTF::AlphaMode::Opaque:
-            header.alphaMode = AlphaMode::Opaque;
-            break;
-        case GLTF::AlphaMode::Mask: header.alphaMode = AlphaMode::Mask; break;
-        case GLTF::AlphaMode::Blend: header.alphaMode = AlphaMode::Blend; break;
+        case GLTF::AlphaMode::Mask: header.blendMode = BlendMode::Opaque; break;
+        case GLTF::AlphaMode::Blend: header.blendMode = BlendMode::Alpha; break;
         }
+
+        if (gltfMat.doubleSided)
+            header.flags |= Material::DoubleSided;
 
         const String matName = GetNameForGLTFMaterial(asset, index);
         const String outFile = Assets::GetPath(

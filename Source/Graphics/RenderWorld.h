@@ -9,7 +9,7 @@ using RenderObjectIndex = u32;
 
 struct Object
 {
-    MeshIndex mesh; //
+    MeshIndex mesh;
     Math::Mat4 transform;
 };
 
@@ -34,15 +34,6 @@ struct ObjectSortKey
     u64 sortKey;
 };
 
-union PipelineKey {
-    struct
-    {
-        bool doubleSided : 1;
-        BlendMode blendMode : 2;
-    };
-    u16 value;
-};
-
 struct IndirectBatch
 {
     PipelineKey pipeline;
@@ -65,13 +56,9 @@ struct Multibatch
     u32 count;
 };
 
-enum class PassType
-{
-    Main
-};
-
 struct MeshPass
 {
+    PassType type;
     DynArray<Multibatch> multibatches;
     DynArray<IndirectBatch> indirectBatches;
     DynArray<ObjectSortKey> sortedObjects;
@@ -85,7 +72,12 @@ struct MeshPass
 
 class Timer;
 
-class Scene
+namespace Graphics
+{
+class Renderer;
+}
+
+class RenderWorld
 {
   public:
     void Init();
@@ -100,7 +92,7 @@ class Scene
 
     void Build();
 
-    friend class TestApp;
+    friend class Graphics::Renderer;
 
   private:
     MeshIndex LoadMesh(StringID pathId);
@@ -140,3 +132,5 @@ class Scene
         mMegaMeshViewMap{}; // Maps mesh index -> index of first submesh view of
                             // that corresponding mesh within the mega buffers
 };
+
+inline RenderWorld gRenderWorld;

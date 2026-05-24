@@ -2,6 +2,7 @@
 
 #include "Lib/Array.h"
 #include "Lib/Types.h"
+#include "Lib/Utility.h"
 
 template <typename E, typename T, usize N = static_cast<usize>(E::Count)>
 class EnumMap
@@ -35,4 +36,53 @@ class EnumMap
 
   private:
     Array<T, N> mData;
+};
+
+template <typename E> class EnumRange;
+
+template <typename E>
+    requires IsEnumV<E> && requires { E::Count; }
+class EnumIterator
+{
+  public:
+    constexpr E operator*() const { return mValue; }
+
+    constexpr EnumIterator& operator++()
+    {
+        mValue = static_cast<E>(ToUnderlying(mValue) + 1);
+        return *this;
+    }
+
+    constexpr bool operator==(const EnumIterator& other) const
+    {
+        return mValue == other.mValue;
+    }
+
+    constexpr bool operator!=(const EnumIterator& other) const
+    {
+        return mValue != other.mValue;
+    }
+
+    friend class EnumRange<E>;
+
+  private:
+    constexpr EnumIterator(E value) : mValue{value} {}
+
+  private:
+    E mValue;
+};
+
+template <typename E> class EnumRange
+{
+  public:
+    constexpr EnumRange() {}
+
+    constexpr EnumIterator<E> begin() const
+    {
+        return EnumIterator{static_cast<E>(0)};
+    }
+
+    constexpr EnumIterator<E> end() const { return EnumIterator{E::Count}; }
+
+  private:
 };

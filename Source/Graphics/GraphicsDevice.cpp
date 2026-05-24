@@ -861,12 +861,16 @@ GPUBuffer* Device::CreateBuffer(const BufferDesc& desc)
 
 void Device::DestroyPipeline(Pipeline* pipeline)
 {
+    if (!pipeline)
+        return;
     pipeline->pipeline->Release();
     delete pipeline;
 }
 
 void Device::DestroyContext(Context* context)
 {
+    if (!context)
+        return;
     context->cmdList->Release();
     for (ID3D12CommandAllocator* alloc : context->cmdAllocators)
     {
@@ -877,6 +881,8 @@ void Device::DestroyContext(Context* context)
 
 void Device::DestroyTexture(Texture* texture)
 {
+    if (!texture)
+        return;
     if (texture->dsvDescriptor.handleCpu.ptr)
     {
         mDsvStagingHeap.FreeDescriptor(texture->dsvDescriptor);
@@ -900,6 +906,8 @@ void Device::DestroyTexture(Texture* texture)
 
 void Device::DestroyBuffer(GPUBuffer* buffer)
 {
+    if (!buffer)
+        return;
     if (buffer->cbvDescriptor.handleCpu.ptr)
     {
         mSrvStagingHeap.FreeDescriptor(buffer->cbvDescriptor);

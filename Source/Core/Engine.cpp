@@ -1,16 +1,17 @@
 #include "Core/Engine.h"
+#include "Assets/AssetLib.h"
 #include "Core/Events.h"
 #include "Core/Logger.h"
-#include "Core/TestApp.h"
 #include "Core/Window.h"
+#include "Graphics/GraphicsDevice.h"
+#include "Graphics/Renderer.h"
+#include "Graphics/RenderWorld.h"
 #include "Lib/Timer.h"
 #include "Lib/Types.h"
-#include <iterator>
 
 namespace Engine
 {
 static bool32 sShouldQuit = false;
-static TestApp sApp;
 
 static void DisplayFrameStats()
 {
@@ -39,7 +40,12 @@ void Init()
     gMainWindow.Init("Stuff", 1920, 1080);
     gMainWindow.SetCursorMode(CursorMode::Hidden);
     gEventSystem.Init();
-    sApp.Init();
+    gRenderer.Init();
+    gRenderWorld.Init();
+
+    gRenderWorld.LoadPrefab(Assets::GetPath("Models/Sponza/Sponza.pfab"));
+    gRenderWorld.Build();
+    gGraphicsDevice.GetUploadBuffer().Flush();
 
     LOG_INFO("Engine initialized");
 }
@@ -47,7 +53,8 @@ void Init()
 void Shutdown()
 {
     LOG_INFO("Engine shutting down");
-    sApp.Shutdown();
+    gRenderWorld.Shutdown();
+    gRenderer.Shutdown();
     gEventSystem.Shutdown();
     gFileSystem.Shutdown();
     gLogger.Shutdown();
@@ -74,8 +81,11 @@ void MainLoop()
         Input::Frame();
 
         gEventSystem.HandleEvents();
-        sApp.Update(deltaTimer);
-        sApp.Render();
+        gRenderWorld.Update(deltaTimer);
+
+        gRenderer.BeginFrame();
+        gRenderer.DrawRenderWorld(gRenderWorld);
+        gRenderer.EndFrame();
 
         gMemorySystem.EndFrame();
 
@@ -94,7 +104,7 @@ void Quit()
 
 void Resize(int width, int height)
 {
-    sApp.OnResize(width, height);
+    gRenderer.OnResize(width, height);
 }
 
 } // namespace Engine

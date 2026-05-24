@@ -78,18 +78,6 @@ enum class TextureSlot
     Count
 };
 
-enum class ShaderType : u32
-{
-    PBR = 1
-};
-
-enum class AlphaMode : u8
-{
-    Opaque,
-    Mask,
-    Blend
-};
-
 struct MatHeader
 {
     u32 magic;
@@ -101,8 +89,8 @@ struct MatHeader
     Float3 emissiveFactor;
     float alphaCutoff;
     ShaderType shaderType;
-    AlphaMode alphaMode;
-    u8 pad[3];
+    BlendMode blendMode;
+    u32 flags;
 };
 
 inline constexpr u32 MeshMagic = 'MESH';

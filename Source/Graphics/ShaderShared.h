@@ -53,6 +53,7 @@ struct ShaderMaterial
     float2 uvTranslate;
     uint baseColorTex;
     uint metalRoughTex;
+    float alphaCompare;
 };
 
 struct Light

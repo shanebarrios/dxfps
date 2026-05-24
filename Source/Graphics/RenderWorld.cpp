@@ -1,8 +1,9 @@
-#include "Graphics/Scene.h"
+#include "Graphics/RenderWorld.h"
 #include "Assets/AssetLib.h"
 #include "Core/File.h"
 #include "Core/Input.h"
 #include "Core/Logger.h"
+#include "Graphics/Renderer.h"
 #include "Graphics/GraphicsDevice.h"
 #include "Graphics/TextureHelpers.h"
 #include "Lib/Timer.h"
@@ -25,7 +26,7 @@ void MeshPass::Shutdown()
     gGraphicsDevice.DestroyBuffer(instanceBuffer);
 }
 
-void Scene::Init()
+void RenderWorld::Init()
 {
     auto [idx, material] = CreateMaterial("default");
     material.baseColorFactors = {0.5f, 0.5f, 0.5f, 1.0f};
@@ -63,7 +64,7 @@ void Scene::Init()
                          .direction = dir});
 }
 
-void Scene::Shutdown()
+void RenderWorld::Shutdown()
 {
     mMainPass.Shutdown();
     gGraphicsDevice.DestroyBuffer(mMegaVertexBuffer);
@@ -76,7 +77,7 @@ void Scene::Shutdown()
     }
 }
 
-void Scene::Update(const Timer& timer)
+void RenderWorld::Update(const Timer& timer)
 {
     constexpr float sens = 0.05f;
     constexpr float speed = 5.0f;
@@ -117,7 +118,7 @@ void Scene::Update(const Timer& timer)
     mCamera.SetPos(mCamera.GetPos() + translate);
 }
 
-void Scene::LoadPrefab(StringView name)
+void RenderWorld::LoadPrefab(StringView name)
 {
     File* file = gFileSystem.OpenFileRead(name);
 
@@ -184,7 +185,7 @@ void Scene::LoadPrefab(StringView name)
     mObjects = Move(objects);
 }
 
-MeshIndex Scene::LoadMesh(StringID pathId)
+MeshIndex RenderWorld::LoadMesh(StringID pathId)
 {
     if (auto it = mMeshMap.Find(pathId); it != mMeshMap.end())
     {
@@ -217,7 +218,7 @@ MeshIndex Scene::LoadMesh(StringID pathId)
     file->Read(indexBuffer, header.indexBufferSize);
     gFileSystem.Close(file);
 
-    MeshIndex meshIdx = mMeshes.Size();
+    MeshIndex meshIdx = static_cast<MeshIndex>(mMeshes.Size());
 
     Mesh mesh{};
 
@@ -265,7 +266,7 @@ MeshIndex Scene::LoadMesh(StringID pathId)
     return meshIdx;
 }
 
-MaterialIndex Scene::LoadMaterial(StringID pathId)
+MaterialIndex RenderWorld::LoadMaterial(StringID pathId)
 {
     if (pathId == StringID{})
         return 0;
@@ -297,15 +298,15 @@ MaterialIndex Scene::LoadMaterial(StringID pathId)
     mat.metalRoughFactors.y = header.roughnessFactor;
     mat.metalRoughTex =
         LoadTexture(header.textures[Assets::TextureSlot::MetallicRoughness]);
-    mat.blendMode = header.alphaMode == Assets::AlphaMode::Opaque
-                        ? BlendMode::Opaque
-                        : BlendMode::Transparent;
+    mat.blendMode = header.blendMode;
+    mat.alphaCompare = header.alphaCutoff;
+    mat.flags = header.flags;
     LOG_INFO("Loaded material %llx -> %s", pathId, pathNameIt->second.CStr());
 
     return idx;
 }
 
-Graphics::Texture* Scene::LoadTexture(StringID pathId)
+Graphics::Texture* RenderWorld::LoadTexture(StringID pathId)
 {
     if (pathId == StringID{})
         return nullptr;
@@ -325,20 +326,20 @@ Graphics::Texture* Scene::LoadTexture(StringID pathId)
     return tex;
 }
 
-Pair<MaterialIndex, Material&> Scene::CreateMaterial(StringID name)
+Pair<MaterialIndex, Material&> RenderWorld::CreateMaterial(StringID name)
 {
     if (auto it = mMaterialMap.Find(name); it != mMaterialMap.end())
         return {it->second, mMaterials[static_cast<usize>(it->second)]};
     mMaterialMap.Insert(name, static_cast<MaterialIndex>(mMaterials.Size()));
 
-    const MaterialIndex idx = mMaterials.Size();
+    const MaterialIndex idx = static_cast<MaterialIndex>(mMaterials.Size());
     mMaterials.Append({});
     Material& mat = mMaterials.Back();
     return {idx, mat};
 }
 
 // NOTE: This would break if called more than once. Fix this
-void Scene::Build()
+void RenderWorld::Build()
 {
     MergeMeshes();
     for (const Object& object : mObjects)
@@ -354,7 +355,8 @@ void Scene::Build()
             ro.material = submesh.material;
             ro.transform = object.transform;
 
-            const RenderObjectIndex roIdx = mRenderObjects.Size();
+            const RenderObjectIndex roIdx =
+                static_cast<RenderObjectIndex>(mRenderObjects.Size());
             mRenderObjects.Append(ro);
 
             // const Material& mat = mMaterials[ro.material];
@@ -385,13 +387,14 @@ void Scene::Build()
                                       : INVALID_TEX_INDEX;
         shaderMat.uvScale = mat.uvScale;
         shaderMat.uvTranslate = mat.uvTranslate;
+        shaderMat.alphaCompare = mat.alphaCompare;
         mat.ClearDirty();
     }
 
     InitPass(mMainPass);
 }
 
-void Scene::MergeMeshes()
+void RenderWorld::MergeMeshes()
 {
     Graphics::UploadBuffer& uploadBuf = gGraphicsDevice.GetUploadBuffer();
 
@@ -412,19 +415,20 @@ void Scene::MergeMeshes()
     u32* mappedIndices =
         reinterpret_cast<u32*>(uploadCtx.mapped + vertexByteCount);
 
-    usize vertexOffset = 0;
-    usize indexOffset = 0;
+    u32 vertexOffset = 0;
+    u32 indexOffset = 0;
     MeshIndex meshIndex = 0;
     for (const Mesh& m : mMeshes)
     {
-        const usize meshVertexSize = m.vertices.Size();
-        const usize meshIndexSize = m.indices.Size();
+        const u32 meshVertexSize = static_cast<u32>(m.vertices.Size());
+        const u32 meshIndexSize = static_cast<u32>(m.indices.Size());
         memcpy(mappedVertices + vertexOffset, m.vertices.Data(),
                meshVertexSize * sizeof(Vertex));
         memcpy(mappedIndices + indexOffset, m.indices.Data(),
                meshIndexSize * sizeof(u32));
 
-        MeshViewIndex viewBeginIdx = mMegaMeshViews.Size();
+        const MeshViewIndex viewBeginIdx =
+            static_cast<MeshViewIndex>(mMegaMeshViews.Size());
         mMegaMeshViewMap.Insert(meshIndex, viewBeginIdx);
         for (const Submesh& submesh : m.submeshes)
         {
@@ -459,7 +463,7 @@ void Scene::MergeMeshes()
     uploadBuf.ResourceUploadSubmit(uploadCtx);
 }
 
-void Scene::InitPass(MeshPass& pass)
+void RenderWorld::InitPass(MeshPass& pass)
 {
     union SortKey {
         struct
@@ -469,16 +473,19 @@ void Scene::InitPass(MeshPass& pass)
             u16 pipeline : 16;
             u16 depth : 15;
             u64 transparent : 1;
-        };
+        } bits;
         u64 value;
     };
 
     pass.sortedObjects.Reserve(pass.objects.Size());
     u32 i = 0;
-    auto getPipelineKey = [](const Material& mat) -> PipelineKey {
+    auto getPipelineKey = [&](const Material& mat) -> PipelineKey {
         PipelineKey key{};
-        key.doubleSided = mat.flags & Material::DoubleSided;
-        key.blendMode = mat.blendMode;
+        key.bits.doubleSided = (mat.flags & Material::DoubleSided) ? 1 : 0;
+        key.bits.blendMode = mat.blendMode;
+        key.bits.shaderType = mat.shaderType;
+        key.bits.passType = pass.type;
+        key.bits.alphaTested = mat.IsAlphaTested() ? 1 : 0;
         return key;
     };
 
@@ -488,12 +495,15 @@ void Scene::InitPass(MeshPass& pass)
         const Material& mat = mMaterials[obj.material];
 
         const SortKey sortKey = {
-            .mesh = static_cast<u16>(obj.mesh),
-            .material = static_cast<u16>(obj.material),
-            .pipeline = getPipelineKey(mat).value,
-            .depth = 0,
-            .transparent = mat.blendMode == BlendMode::Transparent,
-        };
+            .bits = {
+                .mesh = static_cast<u16>(obj.mesh),
+                .material = static_cast<u16>(obj.material),
+                .pipeline = gRenderer.GetPipeline(getPipelineKey(mat)),
+                .depth = 0,
+                .transparent = mat.blendMode != BlendMode::Opaque,
+            }};
+
+        ASSERT(sortKey.bits.pipeline != 0);
 
         ObjectSortKey objSort{};
         objSort.objectIndex = i;
