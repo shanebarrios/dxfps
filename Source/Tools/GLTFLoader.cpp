@@ -697,7 +697,7 @@ static bool Validate(const Asset& asset)
 
 Optional<Asset> Load(StringView path)
 {
-    Optional<Json> jsonOpt = Json::ParseFromFile(path); 
+    Optional<Json> jsonOpt = Json::ParseFromFile(path);
     if (!jsonOpt || !jsonOpt->AsObject())
     {
         return {};

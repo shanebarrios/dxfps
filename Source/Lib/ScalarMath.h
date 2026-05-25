@@ -86,6 +86,11 @@ inline float Sqrt(float x)
     return std::sqrtf(x);
 }
 
+inline float Abs(float x) 
+{
+    return std::fabsf(x);
+}
+
 template <typename T> inline constexpr T Square(T val)
 {
     return val * val;

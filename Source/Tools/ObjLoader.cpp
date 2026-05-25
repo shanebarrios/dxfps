@@ -1,3 +1,4 @@
+#if 0
 #include "ObjLoader.h"
 
 #include "Core/File.h"
@@ -347,3 +348,4 @@ StringView GetErrReason()
 }
 
 } // namespace Obj
+#endif

@@ -29,15 +29,15 @@ enum LightType
 #define MAX_LIGHTS 16
 #define INVALID_TEX_INDEX 0xFFFFFFFF
 
-struct ObjectData
-{
-    uint4 vertexBufferIndices;
-    float4x4 transform;
-};
-
 struct InstanceData
 {
     uint objectIndex;
+};
+
+struct ObjectData
+{
+    float4x4 transform;
+    uint4 vertexBufferIndices;
 };
 
 struct DrawArgs
@@ -45,10 +45,6 @@ struct DrawArgs
     uint firstInstanceIndex;
     uint materialIndex;
     uint instanceBufferIndex;
-    uint vertexBufferIndex;
-    uint normalBufferIndex;
-    uint tangentBufferIndex;
-    uint uvBufferIndex;
 };
 
 struct IndirectDrawArgs

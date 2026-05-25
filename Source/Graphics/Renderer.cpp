@@ -335,7 +335,7 @@ void Renderer::InitPipelines()
                         desc.rasterizerDesc = {
                             .FillMode = D3D12_FILL_MODE_SOLID,
                             .CullMode = doubleSided ? D3D12_CULL_MODE_NONE
-                                                    : D3D12_CULL_MODE_FRONT,
+                                                    : D3D12_CULL_MODE_BACK,
                             .FrontCounterClockwise = FALSE,
                             .DepthBias = 0,
                             .DepthBiasClamp = 0.0f,
@@ -433,11 +433,7 @@ void Renderer::DrawRenderWorld(const RenderWorld& world)
             const DrawArgs args{
                 .firstInstanceIndex = batch.first,
                 .materialIndex = static_cast<u32>(batch.material),
-                .instanceBufferIndex = pass.instanceBuffer->GetSRVIndex(),
-                .vertexBufferIndex = mesh.posView.descriptor.index,
-                .normalBufferIndex = mesh.normalView.descriptor.index,
-                .tangentBufferIndex = mesh.tangentView.descriptor.index,
-                .uvBufferIndex = mesh.uvView.descriptor.index};
+                .instanceBufferIndex = pass.instanceBuffer->GetSRVIndex()};
             mGraphicsContext->SetPushConstants(args);
             mGraphicsContext->DrawIndexedInstanced(
                 submesh.indexCount, batch.count,

@@ -384,6 +384,8 @@ void RenderWorld::Build()
     for (usize i = 0; i < mRenderObjects.Size(); i++)
     {
         mappedObjects[i].transform = mRenderObjects[i].transform;
+        mappedObjects[i].vertexBufferIndices =
+            mMeshes[mRenderObjects[i].submesh.mesh].GetDescriptorIndices();
     }
 
     ShaderMaterial* mappedMaterials =

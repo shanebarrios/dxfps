@@ -1,3 +1,4 @@
+#if 0
 #pragma once
 
 #include "Graphics/RenderCommon.h"
@@ -44,3 +45,4 @@ Optional<Model> Load(StringView path);
 StringView GetErrReason();
 
 } // namespace Obj
+#endif

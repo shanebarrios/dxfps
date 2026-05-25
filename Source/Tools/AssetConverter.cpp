@@ -35,6 +35,78 @@ static String GetNameForGLTFMaterial(const GLTF::Asset& asset, u32 matIndex)
                             : mat.name + "_" + ToString(matIndex);
 }
 
+static void GenerateTangents(Span<const Graphics::VertexPos32> positions,
+                             Span<const Graphics::VertexNorm32> normals,
+                             Span<const Graphics::VertexUV32> uvs,
+                             Span<const u32> indices,
+                             Span<Graphics::VertexTan32> outTangents, u32 vertexOffset, u32 indexOffset)
+{
+    ASSERT(indices.Size() % 3 == 0);
+
+    DynArray<Math::Dir3> bittangents(outTangents.Size(), Math::Dir3{});
+    DynArray<Math::Dir3> tangents(outTangents.Size(), Math::Dir3{});
+
+    for (u32 i = indexOffset; i < indices.Size(); i += 3)
+    {
+        const u32 i0 = indices[i];
+        const u32 i1 = indices[i + 1];
+        const u32 i2 = indices[i + 2];
+
+        const Math::Point3 p0{positions[i0].x, positions[i0].y,
+                              positions[i0].z};
+        const Math::Point3 p1{positions[i1].x, positions [i1].y,
+                              positions[i1].z};
+        const Math::Point3 p2{positions[i2].x, positions[i2].y,
+                              positions[i2].z};
+
+        const auto& uv0 = uvs[i0];
+        const auto& uv1 = uvs[i1];
+        const auto& uv2 = uvs[i2];
+
+        const float du1 = uv1.u - uv0.u;
+        const float du2 = uv2.u - uv0.u;
+        const float dv1 = uv1.v - uv0.v;
+        const float dv2 = uv2.v - uv0.v;
+
+        const Math::Dir3 e1 = p1 - p0;
+        const Math::Dir3 e2 = p2 - p0;
+        
+        const float det = du1 * dv2 - du2 * dv1;
+        if (Math::Abs(det) < 1e-8f)
+            continue;
+        const float x = 1.0f / det;
+
+        const Math::Dir3 T = x * (dv2 * e1 - dv1 * e2);
+        const Math::Dir3 B = x * (-du2 * e1 + du1 * e2);
+
+        tangents[i0] += T;
+        tangents[i1] += T;
+        tangents[i2] += T;
+        bittangents[i0] += B;
+        bittangents[i1] += B;
+        bittangents[i2] += B;
+    }
+
+    for (u32 i = vertexOffset; i < tangents.Size(); i++)
+    {
+        const Math::Dir3 u1{normals[i].x, normals[i].y, normals[i].z};
+        const Math::Dir3 u2 = tangents[i] - Math::Project(tangents[i], u1);
+        const Math::Dir3 u3 = 
+                             bittangents[i] -
+                              Math::Project(bittangents[i], u1) -
+                              Math::Project(bittangents[i], u2);
+        // Normal is already normalized
+        const Math::Dir3 N = u1;
+        const Math::Dir3 T = Math::Normalized(u2);
+        const Math::Dir3 B = Math::Normalized(u3);
+        const float w =
+            Math::DotScalar(Math::Cross(N, T), B) < 0.0f ? -1.0f : 1.0f;
+
+        const Float3 storage = T;
+        outTangents[i] = {storage.x, storage.y, storage.z, w};
+    }
+}
+
 static void ConvertGLTFMeshes(const GLTF::Asset& asset,
                               const GLTFConvertArgs& args)
 {
@@ -142,28 +214,38 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
             }
             else
             {
-                Platform::Printf(
-                    "GLTF is missing tangents (fix my code to handle this)");
-                //ASSERT(false);
-                for (usize i = 0; i < posAccessor.count; i++)
-                {
-                    tangents[vertexBegin + i] = {0.0f, 0.0f, 0.0f, 0.0f};
-                }
+                GenerateTangents(positions, normals, uvs, indices,
+                                tangents, vertexBegin, submesh.indexBegin);
             }
 
-            for (u32 i = submesh.indexBegin; i < indices.Size(); i += 3)
-            {
-                // GLTF uses a different winding order than the engine
-                Swap(indices[i + 1], indices[i + 2]);
-            }
             submeshes.Append(submesh);
+        }
+
+        
+        for (u32 i = 0; i < indices.Size(); i += 3)
+        {
+            // GLTF uses a different winding order than the engine
+            Swap(indices[i + 1], indices[i + 2]);
+        }
+        for (auto& position : positions)
+        {
+            position.x *= -1.0f;
+        }
+        for (auto& normal : normals)
+        {
+            normal.x *= -1.0f;
+        }
+        for (auto& tangent : tangents)
+        {
+            tangent.x *= -1.0f;
+            tangent.w *= -1.0f;
         }
 
         MeshHeader header{};
         header.magic = MeshMagic;
         header.version = MeshVersion;
-        header.vertexCount = positions.Size();
-        header.indexCount = indices.Size();
+        header.vertexCount = static_cast<u32>(positions.Size());
+        header.indexCount = static_cast<u32>(indices.Size());
         header.submeshCount = static_cast<u32>(submeshes.Size());
         header.positionFormat = Graphics::VertexPos32::Format;
         header.normalFormat = Graphics::VertexNorm32::Format;
@@ -211,7 +293,8 @@ static void ConvertGLTFNodes(const GLTF::Asset& asset,
     u32 nodeIndex = 0;
     for (const GLTF::Node& node : asset.nodes)
     {
-        Math::Mat4Cpy(node.transform, transforms[nodeIndex].Data());
+        const Math::Mat4 correctedTransform = Math::Mat4::Scale(-1.0f, 1.0f, 1.0f) * node.transform * Math::Mat4::Scale(-1.0f, 1.0f, 1.0f);
+        Math::Mat4Cpy(correctedTransform, transforms[nodeIndex].Data());
         if (!node.name.Empty())
         {
             const u32 base = static_cast<u32>(stringTable.Size());
@@ -438,6 +521,7 @@ static constexpr DirectX::TEX_FILTER_FLAGS GetFilterForTex(
 
 bool ConvertTex(StringView inFile, StringView outFile, TexType type)
 {
+    return true;
     using namespace DirectX;
 
     WString wInFile(static_cast<u32>(inFile.Size()), '\0');

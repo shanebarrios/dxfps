@@ -205,6 +205,12 @@ Vec4 VECTORCALL Sqrt(const Vec4 v);
 Vec4 VECTORCALL Dot(const Vec4 v1, const Vec4 v2);
 Vec4 VECTORCALL Dot(const Dir3 d1, const Dir3 d2);
 
+Vec4 VECTORCALL NormSq(const Vec4 v1);
+Vec4 VECTORCALL NormSq(const Dir3 d1);
+
+float VECTORCALL NormSqScalar(const Vec4 v1);
+float VECTORCALL NormSqScalar(const Dir3 d1);
+
 float VECTORCALL DotScalar(const Vec4 v1, const Vec4 v2);
 float VECTORCALL DotScalar(const Dir3 d1, const Dir3 d2);
 
@@ -404,6 +410,26 @@ inline Vec4 VECTORCALL Dot(const Dir3 d1, const Dir3 d2)
     return _mm_dp_ps(d1, d2, 0x7F);
 }
 
+inline Vec4 VECTORCALL NormSq(const Vec4 v1) 
+{
+    return _mm_dp_ps(v1, v1, 0xFF);
+}
+
+inline Vec4 VECTORCALL NormSq(const Dir3 d1) 
+{
+    return _mm_dp_ps(d1, d1, 0x7F);
+}
+
+inline float VECTORCALL NormSqScalar(const Vec4 v1) 
+{
+    return NormSq(v1).GetX();
+}
+
+inline float VECTORCALL NormSqScalar(const Dir3 d1) 
+{
+    return NormSq(d1).GetX();
+}
+
 inline float VECTORCALL DotScalar(const Vec4 v1, const Vec4 v2)
 {
     return Dot(v1, v2).GetX();
@@ -426,6 +452,12 @@ inline Dir3 VECTORCALL Normalized(const Dir3 d)
     const Vec4 normSq = Dot(d, d);
     const Vec4 norm = Sqrt(normSq);
     return _mm_div_ps(d.data, norm.data);
+}
+
+// Project v onto u
+inline Dir3 VECTORCALL Project(const Dir3 v, const Dir3 u)
+{
+    return Dir3{Math::Dot(v, u) / Math::Dot(u, u) * u};
 }
 
 inline Dir3 VECTORCALL Cross(const Dir3 v1, const Dir3 v2)
