@@ -167,6 +167,7 @@ Texture* LoadTextureFromDDS(const char* name)
             format = DXGI_FORMAT_BC4_SNORM;
             break;
         case MAKEFOURCC('A', 'T', 'I', '2'):
+        case MAKEFOURCC('B', 'C', '5', 'U'):
             format = DXGI_FORMAT_BC5_UNORM;
             break;
         case MAKEFOURCC('B', 'C', '5', 'S'):

@@ -54,6 +54,7 @@ struct Material
 
     Graphics::Texture* baseColorTex = nullptr;
     Graphics::Texture* metalRoughTex = nullptr;
+    Graphics::Texture* normalTex = nullptr;
 
     Float2 uvScale = {1.0f, 1.0f};
     Float2 uvTranslate = {0.0f, 0.0f};
@@ -92,34 +93,14 @@ template <> struct Hash<PipelineKey>
     u64 operator()(const PipelineKey& key) const { return key.value; }
 };
 
-struct Submesh
-{
-    u32 indexBegin;
-    u32 indexCount;
-    MaterialIndex material;
-};
-
-struct MeshBuffers
-{
-    Graphics::GPUBuffer* vertex;
-    Graphics::GPUBuffer* index;
-};
-
-struct Mesh
-{
-    DynArray<Vertex> vertices;
-    DynArray<u32> indices;
-    DynArray<Submesh> submeshes;
-};
-
-struct CPUGeometry
-{
-    DynArray<Vertex> vertices;
-    DynArray<u16> indices;
-};
-
-struct CPUPatchGeometry
-{
-    DynArray<Float3> vertices;
-    DynArray<u16> indices;
-};
+// struct CPUGeometry
+// {
+//     DynArray<Vertex> vertices;
+//     DynArray<u16> indices;
+// };
+//
+// struct CPUPatchGeometry
+// {
+//     DynArray<Float3> vertices;
+//     DynArray<u16> indices;
+// };

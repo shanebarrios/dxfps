@@ -1,11 +1,24 @@
 #pragma once
 #include "Graphics/Camera.h"
+#include "Graphics/Mesh.h"
 #include "Graphics/RenderCommon.h"
 #include "Lib/HashTable.h"
 #include "Lib/String.h"
 
-using MeshViewIndex = u32;
+class Timer;
+
+namespace Graphics
+{
 using RenderObjectIndex = u32;
+
+struct SubmeshIndex
+{
+    MeshIndex mesh;
+    u32 submesh;
+
+    bool operator==(const SubmeshIndex&) const = default;
+    bool operator!=(const SubmeshIndex&) const = default;
+};
 
 struct Object
 {
@@ -16,14 +29,14 @@ struct Object
 // Flattended representation of 1 submesh of object
 struct RenderObject
 {
-    MeshViewIndex mesh;
+    SubmeshIndex submesh;
     MaterialIndex material;
     Math::Mat4 transform;
 };
 
 struct PassObject
 {
-    MeshViewIndex mesh;
+    SubmeshIndex submesh;
     MaterialIndex material;
     RenderObjectIndex renderObject;
 };
@@ -34,20 +47,13 @@ struct ObjectSortKey
     u64 sortKey;
 };
 
-struct IndirectBatch
+struct Batch
 {
     PipelineKey pipeline;
-    MeshIndex mesh;
+    SubmeshIndex submesh;
     MaterialIndex material;
     u32 first;
     u32 count;
-};
-
-struct MeshView
-{
-    u32 firstVertex;
-    u32 firstIndex;
-    u32 indexCount;
 };
 
 struct Multibatch
@@ -60,7 +66,7 @@ struct MeshPass
 {
     PassType type;
     DynArray<Multibatch> multibatches;
-    DynArray<IndirectBatch> indirectBatches;
+    DynArray<Batch> indirectBatches;
     DynArray<ObjectSortKey> sortedObjects;
     DynArray<PassObject> objects;
 
@@ -69,13 +75,6 @@ struct MeshPass
     void Init();
     void Shutdown();
 };
-
-class Timer;
-
-namespace Graphics
-{
-class Renderer;
-}
 
 class RenderWorld
 {
@@ -92,12 +91,10 @@ class RenderWorld
 
     void Build();
 
-    friend class Graphics::Renderer;
+    friend class Renderer;
 
   private:
     MeshIndex LoadMesh(StringID pathId);
-
-    void MergeMeshes();
 
     MaterialIndex LoadMaterial(StringID pathId);
 
@@ -110,15 +107,11 @@ class RenderWorld
     DynArray<Object> mObjects{};
     DynArray<RenderObject> mRenderObjects{};
     DynArray<Material> mMaterials{};
-    DynArray<Mesh> mMeshes{};
-    DynArray<MeshView> mMegaMeshViews{};
+    DynArray<Graphics::Mesh> mMeshes{};
 
     Camera mCamera{};
     Float4 mAmbientLight{0.2f, 0.2f, 0.2f, 1.0f};
     StaticArr<Light, MAX_LIGHTS> mLights{};
-
-    Graphics::GPUBuffer* mMegaVertexBuffer{};
-    Graphics::GPUBuffer* mMegaIndexBuffer{};
 
     Graphics::GPUBuffer* mObjectBuffer{};
     Graphics::GPUBuffer* mMaterialBuffer{};
@@ -128,9 +121,7 @@ class RenderWorld
     HashTable<StringID, Graphics::Texture*> mTextureMap{};
     HashTable<StringID, String>
         mInternedPaths{}; // TODO: Move this somewhere else
-    HashTable<MeshIndex, MeshViewIndex>
-        mMegaMeshViewMap{}; // Maps mesh index -> index of first submesh view of
-                            // that corresponding mesh within the mega buffers
 };
 
-inline RenderWorld gRenderWorld;
+} // namespace Graphics
+inline Graphics::RenderWorld gRenderWorld;

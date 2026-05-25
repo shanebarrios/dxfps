@@ -21,6 +21,17 @@ void Renderer::Init()
                                             .access = BufferAccess::GPUUpload});
     }
 
+    mMegaBuffer =
+        gGraphicsDevice.CreateBuffer({.size = 256_MB,
+                                      .stride = 0,
+                                      .viewFlags = BufferView_None,
+                                      .access = BufferAccess::GPUUpload});
+    constexpr D3D12MA::VIRTUAL_BLOCK_DESC megaBlockDesc{
+        .Flags = D3D12MA::VIRTUAL_BLOCK_FLAG_NONE,
+        .Size = 256_MB,
+        .pAllocationCallbacks = nullptr};
+    D3D12MA::CreateVirtualBlock(&megaBlockDesc, &mMegaBlock);
+
     const TextureDesc depthDesc{
         .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
                          .Alignment = 0,
@@ -71,6 +82,22 @@ void Renderer::Init()
         .optimizedClear = {}};
 
     mGraphicsContext = gGraphicsDevice.CreateGraphicsContext();
+
+    const D3D12_INDIRECT_ARGUMENT_DESC indirectArgs[]{
+        {.Type = D3D12_INDIRECT_ARGUMENT_TYPE_CONSTANT,
+         .Constant = {.RootParameterIndex = 0,
+                      .DestOffsetIn32BitValues = 0,
+                      .Num32BitValuesToSet = 3}},
+        {.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED}};
+
+    const D3D12_COMMAND_SIGNATURE_DESC indirectDesc{
+        .ByteStride = sizeof(IndirectDrawArgs),
+        .NumArgumentDescs = 3,
+        .pArgumentDescs = indirectArgs,
+        .NodeMask = 0};
+
+    GetNativeDevice()->CreateCommandSignature(
+        &indirectDesc, nullptr, IID_PPV_ARGS(&mIndirectDrawSignature));
 }
 
 void Renderer::Shutdown()
@@ -86,6 +113,8 @@ void Renderer::Shutdown()
     {
         gGraphicsDevice.DestroyBuffer(buf);
     }
+    mMegaBlock->Release();
+    gGraphicsDevice.DestroyBuffer(mMegaBuffer);
 
     gGraphicsDevice.DestroyContext(mGraphicsContext);
     gGraphicsDevice.DestroyTexture(mDepthBuffer);
@@ -144,6 +173,29 @@ PipelineIndex Renderer::GetPipeline(PipelineKey key)
     if (it == mPipelineMap.end())
         return 0;
     return it->second;
+}
+
+MeshSuballocation Renderer::SuballocateMesh(usize size)
+{
+    const D3D12MA::VIRTUAL_ALLOCATION_DESC allocDesc{
+        .Flags = D3D12MA::VIRTUAL_ALLOCATION_FLAG_NONE,
+        .Size = size,
+        .Alignment = 4,
+        .pPrivateData = nullptr};
+    D3D12MA::VirtualAllocation alloc;
+    UINT64 allocOffset;
+    if (FAILED(mMegaBlock->Allocate(&allocDesc, &alloc, &allocOffset)))
+    {
+        LOG_ERROR("Failed to suballocate out of buffer");
+        return {};
+    }
+    return {alloc, allocOffset, size};
+}
+
+void Renderer::FreeMeshSuballocation(MeshSuballocation& alloc)
+{
+    mMegaBlock->FreeAllocation(alloc.alloc);
+    alloc = {};
 }
 
 static constexpr EnumMap<BlendMode, D3D12_RENDER_TARGET_BLEND_DESC>
@@ -363,28 +415,33 @@ void Renderer::DrawRenderWorld(const RenderWorld& world)
     SetFrameConstants(mGraphicsContext, world);
 
     const MeshPass& pass = world.mMainPass;
-    mGraphicsContext->SetIndexBuffer(world.mMegaIndexBuffer);
+    mGraphicsContext->SetIndexBuffer(mMegaBuffer, DXGI_FORMAT_R32_UINT);
 
     for (const Multibatch& multibatch : pass.multibatches)
     {
-        const IndirectBatch& first = pass.indirectBatches[multibatch.first];
+        const Batch& first = pass.indirectBatches[multibatch.first];
         Graphics::Pipeline* pipeline = mPipelines[GetPipeline(first.pipeline)];
         mGraphicsContext->SetPipeline(pipeline);
 
         for (usize i = multibatch.first;
              i < multibatch.first + multibatch.count; i++)
         {
-            const IndirectBatch& batch = pass.indirectBatches[i];
-            const MeshView& meshView = world.mMegaMeshViews[batch.mesh];
+            const Batch& batch = pass.indirectBatches[i];
+            const Mesh& mesh = world.mMeshes[batch.submesh.mesh];
+            const Submesh& submesh = mesh.submeshes[batch.submesh.submesh];
 
             const DrawArgs args{
                 .firstInstanceIndex = batch.first,
                 .materialIndex = static_cast<u32>(batch.material),
-                .instanceBufferIndex = pass.instanceBuffer->GetSRVIndex()};
+                .instanceBufferIndex = pass.instanceBuffer->GetSRVIndex(),
+                .vertexBufferIndex = mesh.posView.descriptor.index,
+                .normalBufferIndex = mesh.normalView.descriptor.index,
+                .tangentBufferIndex = mesh.tangentView.descriptor.index,
+                .uvBufferIndex = mesh.uvView.descriptor.index};
             mGraphicsContext->SetPushConstants(args);
             mGraphicsContext->DrawIndexedInstanced(
-                meshView.indexCount, batch.count, meshView.firstIndex,
-                meshView.firstVertex, 0);
+                submesh.indexCount, batch.count,
+                submesh.indexBegin + mesh.indexView.offset / sizeof(u32), 0, 0);
         }
     }
 }
@@ -438,7 +495,6 @@ void Renderer::SetFrameConstants(Graphics::GraphicsContext* ctx,
     constants.ambientLight = world.mAmbientLight;
     constants.numLights = static_cast<i32>(world.mLights.Size());
     constants.materialBufferIndex = world.mMaterialBuffer->GetSRVIndex();
-    constants.megaVertexBufferIndex = world.mMegaVertexBuffer->GetSRVIndex();
     constants.objectBufferIndex = world.mObjectBuffer->GetSRVIndex();
 
     memcpy(&constants.lights, world.mLights.Data(),

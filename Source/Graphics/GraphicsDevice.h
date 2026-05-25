@@ -10,7 +10,7 @@
 namespace D3D12MA
 {
 class Allocator;
-}
+} // namespace D3D12MA
 
 namespace Graphics
 {
@@ -88,6 +88,9 @@ class Device
 
     Texture* CreateTexture(const TextureDesc& desc, const void* data);
     GPUBuffer* CreateBuffer(const BufferDesc& desc);
+
+    Descriptor CreateSRV(GPUBuffer* buffer, usize offset, usize size,
+                         DXGI_FORMAT format);
 
     // TODO
     void DestroyPipeline(Pipeline* pipeline);

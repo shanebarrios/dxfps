@@ -75,6 +75,14 @@ using Float2 = Tuple2<float>;
 using Float3 = Tuple3<float>;
 using Float4 = Tuple4<float>;
 
+using Int2 = Tuple2<int>;
+using Int3 = Tuple3<int>;
+using Int4 = Tuple4<int>;
+
+using Uint2 = Tuple2<u32>;
+using Uint3 = Tuple3<u32>;
+using Uint4 = Tuple4<u32>;
+
 template <typename T> struct Matrix3
 {
     T data[9];

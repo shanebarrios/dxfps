@@ -6,7 +6,8 @@
 #include "Lib/Types.h"
 
 // .mesh file format
-// [MeshFileHeader] [submeshCount * submeshes] [vertex blob] [index blob]
+// [MeshFileHeader] [submeshCount * submeshes] [position blob] [normal blob]
+// [tangent blob] [uv blob] [index blob]
 
 // .prefab file format
 // [PrefabFileHeader] [nodeCount * matrices] [nodeCount * parent
@@ -28,19 +29,6 @@ inline String GetPath(StringView path)
     return String{ExportPath}.AppendPath(path);
 }
 
-struct VertexPosNormUV32F
-{
-    Float3 position;
-    Float3 normal;
-    Float2 uv;
-};
-
-enum class VertexFormat : u8
-{
-    Unknown = 0,
-    PosNormUV32F
-};
-
 struct SubmeshRecord
 {
     StringID materialPath;
@@ -52,12 +40,14 @@ struct MeshHeader
 {
     u32 magic;
     u32 version;
-    u32 vertexBufferSize;
-    u32 indexBufferSize;
+    u32 vertexCount;
+    u32 indexCount;
     u32 submeshCount;
-    VertexFormat vertexFormat;
-    u8 indexSize;
-    u16 pad;
+    DXGI_FORMAT positionFormat;
+    DXGI_FORMAT normalFormat;
+    DXGI_FORMAT tangentFormat;
+    DXGI_FORMAT uvFormat;
+    DXGI_FORMAT indexFormat;
 };
 
 struct PrefabHeader

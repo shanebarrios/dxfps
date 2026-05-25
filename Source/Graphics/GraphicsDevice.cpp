@@ -113,14 +113,14 @@ void Device::InitContext()
     mAdapter = adapter4;
     mDevice->SetName(L"MainDevice");
 
-    const D3D12MA::ALLOCATOR_DESC allocDesc{
+    const D3D12MA::ALLOCATOR_DESC allocatorDesc{
         .Flags = D3D12MA_RECOMMENDED_ALLOCATOR_FLAGS,
         .pDevice = mDevice,
         .PreferredBlockSize = 0,
         .pAllocationCallbacks = nullptr,
         .pAdapter = adapter4};
 
-    HR_CHECK(D3D12MA::CreateAllocator(&allocDesc, &mAllocator));
+    HR_CHECK(D3D12MA::CreateAllocator(&allocatorDesc, &mAllocator));
 }
 
 void Queue::Init(QueueType type_)
@@ -857,6 +857,39 @@ GPUBuffer* Device::CreateBuffer(const BufferDesc& desc)
     }
 
     return buf;
+}
+
+Descriptor Device::CreateSRV(GPUBuffer* buffer, usize offset, usize size,
+                             DXGI_FORMAT format)
+{
+    auto getStrideForFormat = [](DXGI_FORMAT fmt) -> UINT {
+        switch (fmt)
+        {
+        case DXGI_FORMAT_R32G32B32A32_FLOAT: return 16;
+        case DXGI_FORMAT_R32G32B32_FLOAT: return 12;
+        case DXGI_FORMAT_R32G32_FLOAT: return 8;
+        default:
+            ASSERT(false); // I'm too lazy, will add more when things break
+            return 0;
+        }
+    };
+
+    const UINT stride = getStrideForFormat(format);
+    ASSERT(offset % stride == 0);
+
+    const D3D12_SHADER_RESOURCE_VIEW_DESC viewDesc{
+        .Format = format,
+        .ViewDimension = D3D12_SRV_DIMENSION_BUFFER,
+        .Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
+        .Buffer =
+            D3D12_BUFFER_SRV{.FirstElement = static_cast<UINT>(offset / stride),
+                             .NumElements = static_cast<UINT>(size / stride),
+                             .StructureByteStride = 0,
+                             .Flags = D3D12_BUFFER_SRV_FLAG_NONE}};
+    Descriptor descriptor = mPassDescriptorHeap.AllocReservedDescriptor();
+    mDevice->CreateShaderResourceView(buffer->resource, &viewDesc,
+                                      descriptor.handleCpu);
+    return descriptor;
 }
 
 void Device::DestroyPipeline(Pipeline* pipeline)

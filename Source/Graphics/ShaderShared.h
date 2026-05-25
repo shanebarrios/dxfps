@@ -4,6 +4,7 @@
 #include "Lib/Types.h"
 
 #define uint u32
+#define uint4 Uint4
 #define float2 Float2
 #define float3 Float3
 #define float4 Float4
@@ -30,6 +31,7 @@ enum LightType
 
 struct ObjectData
 {
+    uint4 vertexBufferIndices;
     float4x4 transform;
 };
 
@@ -43,6 +45,22 @@ struct DrawArgs
     uint firstInstanceIndex;
     uint materialIndex;
     uint instanceBufferIndex;
+    uint vertexBufferIndex;
+    uint normalBufferIndex;
+    uint tangentBufferIndex;
+    uint uvBufferIndex;
+};
+
+struct IndirectDrawArgs
+{
+    uint firstInstanceIndex;
+    uint materialIndex;
+    uint instanceBufferIndex;
+    uint indexCountPerInstance;
+    uint instanceCount;
+    uint startIndexLocation;
+    int baseVertexLocation;
+    uint startInstanceLocation;
 };
 
 struct ShaderMaterial
@@ -53,6 +71,7 @@ struct ShaderMaterial
     float2 uvTranslate;
     uint baseColorTex;
     uint metalRoughTex;
+    uint normalTex;
     float alphaCompare;
 };
 
@@ -90,26 +109,6 @@ struct FrameConstants
     uint numLights;
     uint materialBufferIndex;
     uint objectBufferIndex;
-    uint megaVertexBufferIndex;
-};
-
-struct Vertex
-{
-    float3 pos;
-    float uvX;
-    float3 normal;
-    float uvY;
-
-#ifdef __cplusplus
-    bool operator==(const Vertex& other) const = default;
-#endif
-};
-
-struct BillboardVertex
-{
-    float3 pos;
-    uint texIndex;
-    float2 size;
 };
 
 #ifdef __cplusplus

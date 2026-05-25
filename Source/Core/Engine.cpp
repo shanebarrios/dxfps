@@ -45,7 +45,7 @@ void Init()
 
     gRenderWorld.LoadPrefab(Assets::GetPath("Models/Sponza/Sponza.pfab"));
     gRenderWorld.Build();
-    gGraphicsDevice.GetUploadBuffer().Flush();
+    gGraphicsDevice.WaitIdle();
 
     LOG_INFO("Engine initialized");
 }
@@ -53,6 +53,7 @@ void Init()
 void Shutdown()
 {
     LOG_INFO("Engine shutting down");
+    gGraphicsDevice.WaitIdle();
     gRenderWorld.Shutdown();
     gRenderer.Shutdown();
     gEventSystem.Shutdown();

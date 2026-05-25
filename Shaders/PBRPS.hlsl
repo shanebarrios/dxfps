@@ -15,7 +15,6 @@ float4 PS(VertexOut vout) : SV_TARGET
     StructuredBuffer<ShaderMaterial> materials = ResourceDescriptorHeap[gFrameConstants.materialBufferIndex];
     const ShaderMaterial material = materials[gDrawArgs.materialIndex];
 
-
     const float3 normal = normalize(vout.normal);
     const float lightValue = max(dot(normal, -gFrameConstants.lights[0].direction), 0.1f);
 
@@ -32,7 +31,6 @@ float4 PS(VertexOut vout) : SV_TARGET
 #endif
 
     float3 ambient = color.xyz * gFrameConstants.ambientLight.xyz;
-
-
+    
     return float4(color.xyz * lightValue * gFrameConstants.lights[0].specular + ambient, color.w); 
 }

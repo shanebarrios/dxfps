@@ -3,11 +3,13 @@
 #include "Core/File.h"
 #include "Core/Input.h"
 #include "Core/Logger.h"
-#include "Graphics/Renderer.h"
 #include "Graphics/GraphicsDevice.h"
+#include "Graphics/Renderer.h"
 #include "Graphics/TextureHelpers.h"
 #include "Lib/Timer.h"
 
+namespace Graphics
+{
 static constexpr usize MaxCommands = 1000;
 static constexpr usize MaxObjects = 1000;
 static constexpr usize MaxMaterials = 1000;
@@ -67,13 +69,15 @@ void RenderWorld::Init()
 void RenderWorld::Shutdown()
 {
     mMainPass.Shutdown();
-    gGraphicsDevice.DestroyBuffer(mMegaVertexBuffer);
-    gGraphicsDevice.DestroyBuffer(mMegaIndexBuffer);
     gGraphicsDevice.DestroyBuffer(mObjectBuffer);
     gGraphicsDevice.DestroyBuffer(mMaterialBuffer);
     for (auto [_, tex] : mTextureMap)
     {
         gGraphicsDevice.DestroyTexture(tex);
+    }
+    for (Mesh& mesh : mMeshes)
+    {
+        gRenderer.FreeMeshSuballocation(mesh.suballocation);
     }
 }
 
@@ -206,63 +210,77 @@ MeshIndex RenderWorld::LoadMesh(StringID pathId)
     file->Read(&header, sizeof(header));
     ASSERT(header.magic == Assets::MeshMagic &&
            header.version == Assets::MeshVersion);
-
-    ArenaScope arena = gMemorySystem.GetScratch();
-
-    auto* vertexBuffer = arena.AllocateArr<u8>(header.vertexBufferSize);
-    auto* indexBuffer = arena.AllocateArr<u8>(header.indexBufferSize);
-    auto* submeshes =
-        arena.AllocateArr<Assets::SubmeshRecord>(header.submeshCount);
-    file->Read(submeshes, sizeof(submeshes[0]) * header.submeshCount);
-    file->Read(vertexBuffer, header.vertexBufferSize);
-    file->Read(indexBuffer, header.indexBufferSize);
-    gFileSystem.Close(file);
+    ASSERT(header.positionFormat == VertexPos32::Format &&
+           header.normalFormat == VertexNorm32::Format &&
+           header.tangentFormat == VertexTan32::Format &&
+           header.uvFormat == VertexUV32::Format &&
+           header.indexFormat == DXGI_FORMAT_R32_UINT);
 
     MeshIndex meshIdx = static_cast<MeshIndex>(mMeshes.Size());
 
     Mesh mesh{};
 
+    ArenaScope arena = gMemorySystem.GetScratch();
+    auto* submeshRecords =
+        arena.AllocateArr<Assets::SubmeshRecord>(header.submeshCount);
+    file->Read(submeshRecords,
+               header.submeshCount * sizeof(Assets::SubmeshRecord));
     mesh.submeshes.Reserve(header.submeshCount);
-
-    for (const auto& submesh :
-         Span<Assets::SubmeshRecord>{submeshes, header.submeshCount})
+    for (u32 i = 0; i < header.submeshCount; i++)
     {
-        mesh.submeshes.Append({.indexBegin = submesh.indexBegin,
-                               .indexCount = submesh.indexCount,
-                               .material = LoadMaterial(submesh.materialPath)});
+        const auto& record = submeshRecords[i];
+        mesh.submeshes.Append(
+            Submesh{.indexBegin = record.indexBegin,
+                    .indexCount = record.indexCount,
+                    .material = LoadMaterial(record.materialPath)});
     }
 
-    ASSERT(header.vertexFormat == Assets::VertexFormat::PosNormUV32F &&
-           header.indexSize == 4);
-    ASSERT(header.vertexBufferSize % sizeof(Assets::VertexPosNormUV32F) == 0 &&
-           header.indexBufferSize % 4 == 0);
+    const usize posSize = header.vertexCount * sizeof(VertexPos32);
+    const usize normSize = header.vertexCount * sizeof(VertexNorm32);
+    const usize tanSize = header.vertexCount * sizeof(VertexTan32);
+    const usize uvSize = header.vertexCount * sizeof(VertexUV32);
+    const usize indexSize = header.indexCount * sizeof(u32);
+    const usize totalSize = posSize + normSize + tanSize + uvSize + indexSize;
 
-    DynArray<Vertex> vertices(header.vertexBufferSize /
-                              sizeof(Assets::VertexPosNormUV32F));
-    DynArray<u32> indices(header.indexBufferSize / sizeof(u32));
+    mesh.suballocation = gRenderer.SuballocateMesh(totalSize);
 
-    const auto* unpackedVertices =
-        reinterpret_cast<const Assets::VertexPosNormUV32F*>(vertexBuffer);
-    const auto* unpackedIndices = reinterpret_cast<const u32*>(indexBuffer);
+    UploadBuffer& uploadBuf = gGraphicsDevice.GetUploadBuffer();
+    UploadContext uploadCtx = uploadBuf.ResourceUploadBegin(totalSize, 4);
 
-    for (u32 i = 0; i < static_cast<u32>(vertices.Size()); i++)
-    {
-        vertices[i].pos = unpackedVertices[i].position;
-        vertices[i].normal = unpackedVertices[i].normal;
-        vertices[i].uvX = unpackedVertices[i].uv.x;
-        vertices[i].uvY = unpackedVertices[i].uv.y;
-    }
-    for (u32 i = 0; i < static_cast<u32>(indices.Size()); i++)
-    {
-        indices[i] = unpackedIndices[i];
-    }
+    Graphics::GPUBuffer* megabuffer = gRenderer.GetMegaMeshBuffer();
 
-    mesh.vertices = Move(vertices);
-    mesh.indices = Move(indices);
+    usize relOffset = 0;
+
+    auto readAndCreateView = [&](usize size, BufferView& outView,
+                                 DXGI_FORMAT format) {
+        const usize globalOffset = relOffset + mesh.suballocation.offset;
+        file->Read(uploadCtx.mapped + relOffset, size);
+        outView = {
+            gGraphicsDevice.CreateSRV(megabuffer, globalOffset, size, format),
+            globalOffset, size};
+        relOffset += size;
+    };
+
+    readAndCreateView(posSize, mesh.posView, VertexPos32::Format);
+    readAndCreateView(normSize, mesh.normalView, VertexNorm32::Format);
+    readAndCreateView(tanSize, mesh.tangentView, VertexTan32::Format);
+    readAndCreateView(uvSize, mesh.uvView, VertexUV32::Format);
+
+    file->Read(uploadCtx.mapped + relOffset, indexSize);
+    mesh.indexView = {.descriptor = {},
+                      .offset = relOffset + mesh.suballocation.offset,
+                      .size = indexSize};
+
+    uploadCtx.cmdList->CopyBufferRegion(
+        megabuffer->resource, mesh.suballocation.offset, uploadCtx.buffer,
+        uploadCtx.bufferOffset, totalSize);
+
+    uploadBuf.ResourceUploadSubmit(uploadCtx);
+    gFileSystem.Close(file);
 
     mMeshes.Append(Move(mesh));
-    LOG_INFO("Loaded mesh %llx -> %s", pathId, path.CStr());
     mMeshMap.Insert(pathId, meshIdx);
+    LOG_INFO("Loaded mesh %llx -> %s", pathId, path.CStr());
     return meshIdx;
 }
 
@@ -288,8 +306,6 @@ MaterialIndex RenderWorld::LoadMaterial(StringID pathId)
     Assets::MatHeader header;
     file->Read(&header, sizeof(header));
 
-    MaterialIndex idx = static_cast<MaterialIndex>(mMaterials.Size());
-
     auto [matIdx, mat] = CreateMaterial(pathId);
     mat.baseColorFactors = header.baseColorFactor;
     mat.baseColorTex =
@@ -298,12 +314,13 @@ MaterialIndex RenderWorld::LoadMaterial(StringID pathId)
     mat.metalRoughFactors.y = header.roughnessFactor;
     mat.metalRoughTex =
         LoadTexture(header.textures[Assets::TextureSlot::MetallicRoughness]);
+    mat.normalTex = LoadTexture(header.textures[Assets::TextureSlot::Normal]);
     mat.blendMode = header.blendMode;
     mat.alphaCompare = header.alphaCutoff;
     mat.flags = header.flags;
     LOG_INFO("Loaded material %llx -> %s", pathId, pathNameIt->second.CStr());
 
-    return idx;
+    return matIdx;
 }
 
 Graphics::Texture* RenderWorld::LoadTexture(StringID pathId)
@@ -341,17 +358,15 @@ Pair<MaterialIndex, Material&> RenderWorld::CreateMaterial(StringID name)
 // NOTE: This would break if called more than once. Fix this
 void RenderWorld::Build()
 {
-    MergeMeshes();
     for (const Object& object : mObjects)
     {
-        const MeshViewIndex beginMeshViewIdx = mMegaMeshViewMap[object.mesh];
         const Mesh& mesh = mMeshes[object.mesh];
         for (u32 submeshIndex = 0; submeshIndex < mesh.submeshes.Size();
              submeshIndex++)
         {
             const Submesh& submesh = mesh.submeshes[submeshIndex];
             RenderObject ro{};
-            ro.mesh = beginMeshViewIdx + submeshIndex;
+            ro.submesh = {object.mesh, submeshIndex};
             ro.material = submesh.material;
             ro.transform = object.transform;
 
@@ -360,7 +375,7 @@ void RenderWorld::Build()
             mRenderObjects.Append(ro);
 
             // const Material& mat = mMaterials[ro.material];
-            mMainPass.objects.Append({ro.mesh, ro.material, roIdx});
+            mMainPass.objects.Append({ro.submesh, ro.material, roIdx});
         }
     }
 
@@ -385,6 +400,8 @@ void RenderWorld::Build()
         shaderMat.metalRoughTex = mat.metalRoughTex
                                       ? mat.metalRoughTex->GetSRVIndex()
                                       : INVALID_TEX_INDEX;
+        shaderMat.normalTex =
+            mat.normalTex ? mat.normalTex->GetSRVIndex() : INVALID_TEX_INDEX;
         shaderMat.uvScale = mat.uvScale;
         shaderMat.uvTranslate = mat.uvTranslate;
         shaderMat.alphaCompare = mat.alphaCompare;
@@ -394,84 +411,16 @@ void RenderWorld::Build()
     InitPass(mMainPass);
 }
 
-void RenderWorld::MergeMeshes()
-{
-    Graphics::UploadBuffer& uploadBuf = gGraphicsDevice.GetUploadBuffer();
-
-    const usize vertexCount =
-        Accumulate(mMeshes.begin(), mMeshes.end(), 0,
-                   [](const Mesh& m) { return m.vertices.Size(); });
-    const usize indexCount =
-        Accumulate(mMeshes.begin(), mMeshes.end(), 0,
-                   [](const Mesh& m) { return m.indices.Size(); });
-    const usize vertexByteCount = vertexCount * sizeof(Vertex);
-    const usize indexByteCount = indexCount * sizeof(u32);
-
-    Graphics::UploadContext uploadCtx =
-        uploadBuf.ResourceUploadBegin(vertexByteCount + indexByteCount, 0);
-
-    Vertex* mappedVertices = reinterpret_cast<Vertex*>(uploadCtx.mapped);
-
-    u32* mappedIndices =
-        reinterpret_cast<u32*>(uploadCtx.mapped + vertexByteCount);
-
-    u32 vertexOffset = 0;
-    u32 indexOffset = 0;
-    MeshIndex meshIndex = 0;
-    for (const Mesh& m : mMeshes)
-    {
-        const u32 meshVertexSize = static_cast<u32>(m.vertices.Size());
-        const u32 meshIndexSize = static_cast<u32>(m.indices.Size());
-        memcpy(mappedVertices + vertexOffset, m.vertices.Data(),
-               meshVertexSize * sizeof(Vertex));
-        memcpy(mappedIndices + indexOffset, m.indices.Data(),
-               meshIndexSize * sizeof(u32));
-
-        const MeshViewIndex viewBeginIdx =
-            static_cast<MeshViewIndex>(mMegaMeshViews.Size());
-        mMegaMeshViewMap.Insert(meshIndex, viewBeginIdx);
-        for (const Submesh& submesh : m.submeshes)
-        {
-            MeshView meshView{};
-            meshView.firstIndex = indexOffset + submesh.indexBegin;
-            meshView.firstVertex = vertexOffset;
-            meshView.indexCount = submesh.indexCount;
-            mMegaMeshViews.Append(meshView);
-        }
-        vertexOffset += meshVertexSize;
-        indexOffset += meshIndexSize;
-        meshIndex++;
-    }
-
-    mMegaVertexBuffer = gGraphicsDevice.CreateBuffer(
-        {.size = vertexByteCount,
-         .stride = sizeof(Vertex),
-         .viewFlags = Graphics::BufferView_Srv,
-         .access = Graphics::BufferAccess::GPULocal});
-    mMegaIndexBuffer = gGraphicsDevice.CreateBuffer(
-        {.size = indexByteCount,
-         .stride = sizeof(u32),
-         .viewFlags = Graphics::BufferView_None,
-         .access = Graphics::BufferAccess::GPULocal});
-
-    uploadCtx.cmdList->CopyBufferRegion(
-        mMegaVertexBuffer->resource, 0, uploadCtx.buffer,
-        uploadCtx.bufferOffset, vertexByteCount);
-    uploadCtx.cmdList->CopyBufferRegion(
-        mMegaIndexBuffer->resource, 0, uploadCtx.buffer,
-        uploadCtx.bufferOffset + vertexByteCount, indexByteCount);
-    uploadBuf.ResourceUploadSubmit(uploadCtx);
-}
-
 void RenderWorld::InitPass(MeshPass& pass)
 {
     union SortKey {
         struct
         {
-            u16 mesh : 16;
-            u16 material : 16;
-            u16 pipeline : 16;
-            u16 depth : 15;
+            u64 depth : 14;
+            u64 submesh : 6;
+            u64 mesh : 16;
+            u64 material : 16;
+            u64 pipeline : 11;
             u64 transparent : 1;
         } bits;
         u64 value;
@@ -496,10 +445,11 @@ void RenderWorld::InitPass(MeshPass& pass)
 
         const SortKey sortKey = {
             .bits = {
-                .mesh = static_cast<u16>(obj.mesh),
-                .material = static_cast<u16>(obj.material),
-                .pipeline = gRenderer.GetPipeline(getPipelineKey(mat)),
                 .depth = 0,
+                .submesh = obj.submesh.submesh,
+                .mesh = obj.submesh.mesh,
+                .material = static_cast<u64>(obj.material),
+                .pipeline = gRenderer.GetPipeline(getPipelineKey(mat)),
                 .transparent = mat.blendMode != BlendMode::Opaque,
             }};
 
@@ -525,11 +475,11 @@ void RenderWorld::InitPass(MeshPass& pass)
     const PassObject& firstObj =
         pass.objects[pass.sortedObjects.Front().objectIndex];
 
-    IndirectBatch firstBatch{};
+    Batch firstBatch{};
     firstBatch.pipeline = getPipelineKey(mMaterials[firstObj.material]);
     firstBatch.first = 0;
     firstBatch.count = 0;
-    firstBatch.mesh = firstObj.mesh;
+    firstBatch.submesh = firstObj.submesh;
     firstBatch.material = firstObj.material;
     pass.indirectBatches.Append(firstBatch);
 
@@ -537,19 +487,19 @@ void RenderWorld::InitPass(MeshPass& pass)
     for (const ObjectSortKey& objSort : pass.sortedObjects)
     {
         const PassObject& obj = pass.objects[objSort.objectIndex];
-        const MeshIndex prevMesh = pass.indirectBatches.Back().mesh;
+        const SubmeshIndex prevMesh = pass.indirectBatches.Back().submesh;
         const MaterialIndex prevMaterial = pass.indirectBatches.Back().material;
-        if (obj.mesh == prevMesh && obj.material == prevMaterial)
+        if (obj.submesh == prevMesh && obj.material == prevMaterial)
         {
             pass.indirectBatches.Back().count++;
         }
         else
         {
-            IndirectBatch batch{};
+            Batch batch{};
             batch.pipeline = getPipelineKey(mMaterials[obj.material]);
             batch.first = i;
             batch.count = 1;
-            batch.mesh = obj.mesh;
+            batch.submesh = obj.submesh;
             batch.material = obj.material;
             pass.indirectBatches.Append(batch);
         }
@@ -559,9 +509,9 @@ void RenderWorld::InitPass(MeshPass& pass)
     pass.multibatches.Append({.first = 0, .count = 0});
 
     i = 0;
-    for (const IndirectBatch& batch : pass.indirectBatches)
+    for (const Batch& batch : pass.indirectBatches)
     {
-        const IndirectBatch& cmpBatch =
+        const Batch& cmpBatch =
             pass.indirectBatches[pass.multibatches.Back().first];
         if (batch.pipeline.value == cmpBatch.pipeline.value)
         {
@@ -583,3 +533,4 @@ void RenderWorld::InitPass(MeshPass& pass)
         mappedInstances[i].objectIndex = obj.renderObject;
     }
 }
+} // namespace Graphics

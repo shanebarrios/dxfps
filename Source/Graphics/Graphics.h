@@ -255,7 +255,8 @@ struct GraphicsContext : public Context
                           const Texture* depthStencil);
     void SetPipeline(const Pipeline* pipeline);
     void SetTopology(D3D_PRIMITIVE_TOPOLOGY topology);
-    void SetIndexBuffer(const GPUBuffer* buffer);
+    void SetIndexBuffer(const GPUBuffer* buffer, DXGI_FORMAT format,
+                        usize offset = 0);
 
     void SetConstantBuffer(u32 slot, const GPUBuffer* buf, usize offset);
     void SetPushConstants(const void* data, usize size, usize offset);

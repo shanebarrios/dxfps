@@ -1,6 +1,7 @@
 #include "Tools/AssetConverter.h"
 #include "Assets/AssetLib.h"
 #include "Core/File.h"
+#include "Graphics/Mesh.h"
 #include "Lib/Array.h"
 #include "Lib/Assert.h"
 #include "Lib/DynArray.h"
@@ -38,7 +39,11 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
                               const GLTFConvertArgs& args)
 {
     DynArray<u32> indices{};
-    DynArray<VertexPosNormUV32F> vertices{};
+
+    DynArray<Graphics::VertexPos32> positions{};
+    DynArray<Graphics::VertexNorm32> normals{};
+    DynArray<Graphics::VertexTan32> tangents{};
+    DynArray<Graphics::VertexUV32> uvs{};
 
     u32 meshIndex = 0;
     for (const GLTF::Mesh& gltfMesh : asset.meshes)
@@ -52,7 +57,7 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
             if (primitive.indices < 0 || primitive.position < 0)
                 continue;
 
-            const u32 vertexBegin = static_cast<u32>(vertices.Size());
+            const u32 vertexBegin = static_cast<u32>(positions.Size());
 
             SubmeshRecord submesh{};
             submesh.indexBegin = static_cast<u32>(indices.Size());
@@ -76,32 +81,74 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
 
             const GLTF::Accessor& posAccessor =
                 asset.accessors[primitive.position];
-            vertices.Resize(vertices.Size() + posAccessor.count);
+
+            positions.Resize(positions.Size() + posAccessor.count);
+            normals.Resize(normals.Size() + posAccessor.count);
+            tangents.Resize(tangents.Size() + posAccessor.count);
+            uvs.Resize(uvs.Size() + posAccessor.count);
+
             GLTF::IterateAccessorWithIndex<Float3>(
                 asset, posAccessor, [&](Float3 pos, usize i) {
-                    VertexPosNormUV32F vertex{};
-                    vertex.position = pos;
-                    vertices[vertexBegin + i] = vertex;
+                    positions[vertexBegin + i] = {pos.x, pos.y, pos.z};
                 });
 
             if (primitive.normal != -1)
             {
                 const GLTF::Accessor& normalAccessor =
                     asset.accessors[primitive.normal];
+                ASSERT(normalAccessor.count == posAccessor.count);
+
                 GLTF::IterateAccessorWithIndex<Float3>(
                     asset, normalAccessor, [&](Float3 n, usize i) {
-                        vertices[vertexBegin + i].normal = n;
+                        normals[vertexBegin + i] = {n.x, n.y, n.z};
                     });
+            }
+            else
+            {
+                Platform::Printf(
+                    "GLTF is missing normals (fix my code to handle this)");
+                ASSERT(false);
+                return;
             }
 
             if (primitive.uv0 != -1)
             {
                 const GLTF::Accessor& uvAccessor =
                     asset.accessors[primitive.uv0];
+                ASSERT(uvAccessor.count == posAccessor.count);
                 GLTF::IterateAccessorWithIndex<Float2>(
                     asset, uvAccessor, [&](Float2 uv, usize i) {
-                        vertices[vertexBegin + i].uv = uv;
+                        uvs[vertexBegin + i] = {uv.x, uv.y};
                     });
+            }
+            else
+            {
+                Platform::Printf(
+                    "GLTF is missing uvs (fix my code to handle this)");
+                ASSERT(false);
+                return;
+            }
+
+            if (primitive.tangent != -1)
+            {
+                const GLTF::Accessor& tangentAccessor =
+                    asset.accessors[primitive.tangent];
+                ASSERT(tangentAccessor.count == posAccessor.count);
+                GLTF::IterateAccessorWithIndex<Float4>(
+                    asset, tangentAccessor, [&](Float4 tangent, usize i) {
+                        tangents[vertexBegin + i] = {tangent.x, tangent.y,
+                                                     tangent.z, tangent.w};
+                    });
+            }
+            else
+            {
+                Platform::Printf(
+                    "GLTF is missing tangents (fix my code to handle this)");
+                //ASSERT(false);
+                for (usize i = 0; i < posAccessor.count; i++)
+                {
+                    tangents[vertexBegin + i] = {0.0f, 0.0f, 0.0f, 0.0f};
+                }
             }
 
             for (u32 i = submesh.indexBegin; i < indices.Size(); i += 3)
@@ -115,11 +162,14 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
         MeshHeader header{};
         header.magic = MeshMagic;
         header.version = MeshVersion;
-        header.vertexBufferSize = DataSize(vertices);
-        header.indexBufferSize = DataSize(indices);
+        header.vertexCount = positions.Size();
+        header.indexCount = indices.Size();
         header.submeshCount = static_cast<u32>(submeshes.Size());
-        header.vertexFormat = VertexFormat::PosNormUV32F;
-        header.indexSize = 4;
+        header.positionFormat = Graphics::VertexPos32::Format;
+        header.normalFormat = Graphics::VertexNorm32::Format;
+        header.tangentFormat = Graphics::VertexTan32::Format;
+        header.uvFormat = Graphics::VertexUV32::Format;
+        header.indexFormat = DXGI_FORMAT_R32_UINT;
 
         const String outFile = Assets::GetPath(
             String{args.relativeOutFolder}.AppendPath(meshName).AppendExtension(
@@ -128,15 +178,21 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
         File* file = gFileSystem.OpenFileWrite(outFile);
         file->Write(&header, sizeof(header));
         file->Write(submeshes.Data(), DataSize(submeshes));
-        file->Write(vertices.Data(), header.vertexBufferSize);
-        file->Write(indices.Data(), header.indexBufferSize);
+        file->Write(positions.Data(), DataSize(positions));
+        file->Write(normals.Data(), DataSize(normals));
+        file->Write(tangents.Data(), DataSize(tangents));
+        file->Write(uvs.Data(), DataSize(uvs));
+        file->Write(indices.Data(), DataSize(indices));
         gFileSystem.Close(file);
 
         Platform::Printf("Created mesh %s at %s\n", meshName.CStr(),
                          outFile.CStr());
 
+        positions.Clear();
+        normals.Clear();
+        tangents.Clear();
+        uvs.Clear();
         indices.Clear();
-        vertices.Clear();
         meshIndex++;
     }
 }
