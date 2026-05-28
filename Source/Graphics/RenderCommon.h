@@ -13,6 +13,7 @@ using MeshIndex = u32;
 enum class PassType : u32
 {
     Main,
+    Shadow,
     Count
 };
 
@@ -47,6 +48,7 @@ struct Material
         None = 0,
         Dirty = 1 << 0,
         DoubleSided = 1 << 1,
+        CastsShadow = 1 << 2
     };
 
     Float4 baseColorFactors = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -62,7 +64,7 @@ struct Material
     BlendMode blendMode = BlendMode::Opaque;
     ShaderType shaderType = ShaderType::PBR;
     float alphaCompare = 1.0f;
-    u32 flags = Flags::Dirty;
+    u32 flags = Flags::Dirty | Flags::CastsShadow;
 
     constexpr bool IsAlphaTested() const { return alphaCompare < 1.0f; }
 

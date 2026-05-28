@@ -42,6 +42,9 @@ set(SHADER_BUILD_PATH "${CMAKE_CURRENT_BINARY_DIR}/Shaders")
 
 file(MAKE_DIRECTORY ${SHADER_BUILD_PATH})
 file(GLOB_RECURSE SHADER_SRCS "${SHADER_PATH}/*.hlsl")
+set_source_files_properties(${SHADER_SRCS} PROPERTIES 
+    VS_SHADER_MODEL "6.6"
+    VS_SHADER_FLAGS "/I \"${CMAKE_SOURCE_DIR}/Source\"")
 
 set(CSO_FILES "")
 foreach(SHADER_SRC ${SHADER_SRCS})
@@ -80,9 +83,10 @@ foreach(SHADER_SRC ${SHADER_SRCS})
 
     add_custom_command(
         OUTPUT ${CSO_OUT}
-        COMMAND dxc "${SHADER_SRC}" /Od /Zi /T ${SHADER_TARGET} /E ${SHADER_ENTRY} /Fo "${CSO_OUT}" /Qembed_debug /I "${CMAKE_SOURCE_DIR}/Source"
+        COMMAND dxc "${SHADER_SRC}" /nologo /Zi $<IF:$<CONFIG:DEBUG>,/Od,/O3> /Qembed_debug /T ${SHADER_TARGET} /E ${SHADER_ENTRY} /Fo "${CSO_OUT}" /I "${CMAKE_SOURCE_DIR}/Source"
         DEPENDS "${SHADER_SRC}"
         COMMENT "Compiling shader ${SHADER_NAME} -> ${SHADER_NAME}.cso"
+        VERBATIM
     )
     list(APPEND CSO_FILES ${CSO_OUT})
 endforeach()

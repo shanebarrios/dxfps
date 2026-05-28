@@ -444,7 +444,7 @@ static void ConvertGLTFMaterials(const GLTF::Asset& asset,
         header.metallicFactor = pbrMetalRough.metallicFactor;
         header.roughnessFactor = pbrMetalRough.roughnessFactor;
         header.emissiveFactor = gltfMat.emissiveFactor;
-        header.alphaCutoff = gltfMat.alphaCutoff;
+        header.alphaCutoff = gltfMat.alphaMode == GLTF::AlphaMode::Opaque ? 1.0f : gltfMat.alphaCutoff;
         header.shaderType = ShaderType::PBR;
         header.flags = 0;
 

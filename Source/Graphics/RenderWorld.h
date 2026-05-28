@@ -104,13 +104,14 @@ class RenderWorld
 
   private:
     MeshPass mMainPass{};
+    MeshPass mShadowPass{};
     DynArray<Object> mObjects{};
     DynArray<RenderObject> mRenderObjects{};
     DynArray<Material> mMaterials{};
     DynArray<Graphics::Mesh> mMeshes{};
 
     Camera mCamera{};
-    Float4 mAmbientLight{0.2f, 0.2f, 0.2f, 1.0f};
+    Float4 mAmbientLight{0.1f, 0.1f, 0.077f, 1.0f};
     StaticArr<Light, MAX_LIGHTS> mLights{};
 
     Graphics::GPUBuffer* mObjectBuffer{};

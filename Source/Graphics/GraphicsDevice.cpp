@@ -186,7 +186,7 @@ void Device::InitSwapchain()
             flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
         HR_CHECK(mSwapChain->ResizeBuffers(SwapchainLength, mDisplayWidth,
                                            mDisplayHeight,
-                                           DX12::BackBufferFormat, flags));
+                                           DX12::SwapchainFormat, flags));
         return;
     }
 
@@ -218,7 +218,7 @@ void Device::InitSwapchain()
     DXGI_SWAP_CHAIN_DESC1 desc;
     desc.Width = mDisplayWidth;
     desc.Height = mDisplayHeight;
-    desc.Format = DX12::BackBufferFormat;
+    desc.Format = DX12::SwapchainFormat;
     desc.Stereo = FALSE;
     desc.SampleDesc.Count = 1;
     desc.SampleDesc.Quality = 0;
@@ -278,8 +278,12 @@ void Device::InitBackbuffers()
         mSwapchainBuffers[i].resource->SetName(str);
 
         const Descriptor rtv = mRtvStagingHeap.AllocDescriptor();
-        mDevice->CreateRenderTargetView(mSwapchainBuffers[i].resource, nullptr,
-                                        rtv.handleCpu);
+        const D3D12_RENDER_TARGET_VIEW_DESC viewDesc{
+            .Format = DX12::BackBufferFormat,
+            .ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D,
+            .Texture2D = {.MipSlice = 0, .PlaneSlice = 0}};
+        mDevice->CreateRenderTargetView(mSwapchainBuffers[i].resource,
+                                        &viewDesc, rtv.handleCpu);
         mSwapchainBuffers[i].rtvDescriptor = rtv;
         mSwapchainBuffers[i].dsvDescriptor = {};
         mSwapchainBuffers[i].srvDescriptor = {};
@@ -292,66 +296,57 @@ void Device::InitRootSignature()
     constexpr usize RootSigParamCount = 3;
 
     static constexpr Array StaticSamplers = {
-        {D3D12_STATIC_SAMPLER_DESC1{
-             .Filter = D3D12_FILTER_MIN_MAG_MIP_POINT,
-             .AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-             .AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-             .AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-             .MipLODBias = 0.0f,
-             .MaxAnisotropy = 1,
-             .ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS,
-             .BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK,
-             .MinLOD = 0.0f,
-             .MaxLOD = D3D12_FLOAT32_MAX,
-             .ShaderRegister = 0,
-             .RegisterSpace = 0,
-             .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL,
-             .Flags = D3D12_SAMPLER_FLAG_NONE},
-         D3D12_STATIC_SAMPLER_DESC1{
-             .Filter = D3D12_FILTER_ANISOTROPIC,
-             .AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-             .AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-             .AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-             .MipLODBias = 0.0f,
-             .MaxAnisotropy = 8,
-             .ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS,
-             .BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK,
-             .MinLOD = 0.0f,
-             .MaxLOD = D3D12_FLOAT32_MAX,
-             .ShaderRegister = 1,
-             .RegisterSpace = 0,
-             .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL,
-             .Flags = D3D12_SAMPLER_FLAG_NONE},
-         D3D12_STATIC_SAMPLER_DESC1{
-             .Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-             .AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
-             .AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
-             .AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
-             .MipLODBias = 0.0f,
-             .MaxAnisotropy = 1,
-             .ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS,
-             .BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK,
-             .MinLOD = 0.0f,
-             .MaxLOD = D3D12_FLOAT32_MAX,
-             .ShaderRegister = 2,
-             .RegisterSpace = 0,
-             .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL,
-             .Flags = D3D12_SAMPLER_FLAG_NONE},
-         D3D12_STATIC_SAMPLER_DESC1{
-             .Filter = D3D12_FILTER_MIN_MAG_MIP_POINT,
-             .AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
-             .AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
-             .AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
-             .MipLODBias = 0.0f,
-             .MaxAnisotropy = 1,
-             .ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS,
-             .BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK,
-             .MinLOD = 0.0f,
-             .MaxLOD = D3D12_FLOAT32_MAX,
-             .ShaderRegister = 3,
-             .RegisterSpace = 0,
-             .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL,
-             .Flags = D3D12_SAMPLER_FLAG_NONE}}};
+        {D3D12_STATIC_SAMPLER_DESC1{.Filter = D3D12_FILTER_MIN_MAG_MIP_POINT,
+                                    .AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+                                    .AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+                                    .AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+                                    .MinLOD = 0.0f,
+                                    .MaxLOD = D3D12_FLOAT32_MAX,
+                                    .ShaderRegister = 0,
+                                    .ShaderVisibility =
+                                        D3D12_SHADER_VISIBILITY_PIXEL},
+         {.Filter = D3D12_FILTER_ANISOTROPIC,
+          .AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+          .AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+          .AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+          .MaxAnisotropy = 8,
+          .MinLOD = 0.0f,
+          .MaxLOD = D3D12_FLOAT32_MAX,
+          .ShaderRegister = 1,
+          .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL},
+         {.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+          .AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+          .AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+          .AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+          .MinLOD = 0.0f,
+          .MaxLOD = D3D12_FLOAT32_MAX,
+          .ShaderRegister = 2,
+          .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL},
+         {.Filter = D3D12_FILTER_MIN_MAG_MIP_POINT,
+          .AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+          .AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+          .AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+          .MinLOD = 0.0f,
+          .MaxLOD = D3D12_FLOAT32_MAX,
+          .ShaderRegister = 3,
+          .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL},
+         {.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+          .AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+          .AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+          .AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+          .MinLOD = 0.0f,
+          .MaxLOD = D3D12_FLOAT32_MAX,
+          .ShaderRegister = 4,
+          .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL},
+         {.Filter = D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR,
+          .AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+          .AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+          .AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+          .ComparisonFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL,
+          .MinLOD = 0.0f,
+          .MaxLOD = D3D12_FLOAT32_MAX,
+          .ShaderRegister = 5,
+          .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL}}};
 
     static constexpr Array<D3D12_ROOT_PARAMETER1, RootSigParamCount>
         rootParams = []() {
@@ -506,7 +501,7 @@ Pipeline* Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc)
         .PrimitiveTopologyType = desc.topology,
         .NumRenderTargets = desc.numRenderTargets,
         .RTVFormats = {},
-        .DSVFormat = DX12::DepthStencilFormat,
+        .DSVFormat = desc.depthStencilFormat,
         .SampleDesc = desc.sampleDesc,
         .NodeMask = 0,
         .CachedPSO = {},
@@ -580,6 +575,7 @@ static DXGI_FORMAT DepthToSrvFormat(DXGI_FORMAT format)
 {
     switch (format)
     {
+    case DXGI_FORMAT_R32_TYPELESS:
     case DXGI_FORMAT_D32_FLOAT: return DXGI_FORMAT_R32_FLOAT;
     case DXGI_FORMAT_D16_UNORM: return DXGI_FORMAT_R16_UNORM;
     case DXGI_FORMAT_D24_UNORM_S8_UINT:
@@ -587,6 +583,18 @@ static DXGI_FORMAT DepthToSrvFormat(DXGI_FORMAT format)
     case DXGI_FORMAT_D32_FLOAT_S8X24_UINT:
         return DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS;
     default: return DXGI_FORMAT_UNKNOWN;
+    }
+}
+
+static DXGI_FORMAT DepthToDsvFormat(DXGI_FORMAT format)
+{
+    switch (format)
+    {
+    case DXGI_FORMAT_R32_TYPELESS: return DXGI_FORMAT_D32_FLOAT;
+    case DXGI_FORMAT_R16_TYPELESS: return DXGI_FORMAT_D16_UNORM;
+    case DXGI_FORMAT_R24G8_TYPELESS: return DXGI_FORMAT_D24_UNORM_S8_UINT;
+    case DXGI_FORMAT_R32G8X24_TYPELESS: return DXGI_FORMAT_D32_FLOAT_S8X24_UINT;
+    default: return format;
     }
 }
 
@@ -598,7 +606,7 @@ Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
 
     if (desc.optimizedClear)
     {
-        clearValue.Format = desc.resourceDesc.Format;
+        clearValue.Format = desc.optimizedClear->format;
         if (desc.optimizedClear->type == ClearValue::DepthStencil)
         {
             clearValue.DepthStencil.Depth =
@@ -709,16 +717,28 @@ Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
         const DXGI_FORMAT fmt = (desc.viewFlags & TextureView_Dsv)
                                     ? DepthToSrvFormat(tex->desc.Format)
                                     : tex->desc.Format;
-        const D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {
-            .Format = fmt,
-            .ViewDimension = multiSample ? D3D12_SRV_DIMENSION_TEXTURE2DMS
-                                         : D3D12_SRV_DIMENSION_TEXTURE2D,
-            .Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
-            .Texture2D = {.MostDetailedMip = 0,
-                          .MipLevels =
-                              static_cast<UINT>(desc.resourceDesc.MipLevels),
-                          .PlaneSlice = 0,
-                          .ResourceMinLODClamp = 0.0f}};
+        D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+        srvDesc.Format = fmt;
+        srvDesc.Shader4ComponentMapping =
+            D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+        if (desc.cubeMap)
+        {
+            srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURECUBE;
+            srvDesc.TextureCube = {.MostDetailedMip = 0,
+                                   .MipLevels = 1,
+                                   .ResourceMinLODClamp = 0.0f};
+        }
+        else
+        {
+            srvDesc.ViewDimension = multiSample
+                                        ? D3D12_SRV_DIMENSION_TEXTURE2DMS
+                                        : D3D12_SRV_DIMENSION_TEXTURE2D;
+            srvDesc.Texture2D = {
+                .MostDetailedMip = 0,
+                .MipLevels = static_cast<UINT>(desc.resourceDesc.MipLevels),
+                .PlaneSlice = 0,
+                .ResourceMinLODClamp = 0.0f};
+        }
 
         tex->srvDescriptor = mPassDescriptorHeap.AllocReservedDescriptor();
         mDevice->CreateShaderResourceView(resource, &srvDesc,
@@ -726,12 +746,25 @@ Texture* Device::CreateTexture(const TextureDesc& desc, const void* data)
     }
     if (desc.viewFlags & TextureView_Dsv)
     {
-        const D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc = {
-            .Format = tex->desc.Format,
-            .ViewDimension = multiSample ? D3D12_DSV_DIMENSION_TEXTURE2DMS
-                                         : D3D12_DSV_DIMENSION_TEXTURE2D,
-            .Flags = D3D12_DSV_FLAG_NONE,
-            .Texture2D = {.MipSlice = 0}};
+        D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
+        dsvDesc.Format = DepthToDsvFormat(tex->desc.Format);
+        if (desc.cubeMap)
+        {
+            dsvDesc.ViewDimension = multiSample
+                                        ? D3D12_DSV_DIMENSION_TEXTURE2DMSARRAY
+                                        : D3D12_DSV_DIMENSION_TEXTURE2DARRAY;
+            dsvDesc.Texture2DArray = {.MipSlice = 0,
+                                      .FirstArraySlice = 0,
+                                      .ArraySize =
+                                          desc.resourceDesc.DepthOrArraySize};
+        }
+        else
+        {
+            dsvDesc.ViewDimension = multiSample
+                                        ? D3D12_DSV_DIMENSION_TEXTURE2DMS
+                                        : D3D12_DSV_DIMENSION_TEXTURE2D;
+            dsvDesc.Texture2D = {.MipSlice = 0};
+        }
         tex->dsvDescriptor = mDsvStagingHeap.AllocDescriptor();
         mDevice->CreateDepthStencilView(resource, &dsvDesc,
                                         tex->dsvDescriptor.handleCpu);
@@ -889,6 +922,22 @@ Descriptor Device::CreateSRV(GPUBuffer* buffer, usize offset, usize size,
     Descriptor descriptor = mPassDescriptorHeap.AllocReservedDescriptor();
     mDevice->CreateShaderResourceView(buffer->resource, &viewDesc,
                                       descriptor.handleCpu);
+    return descriptor;
+}
+
+Descriptor Device::CreateArrayDSV(Texture* texture, usize mip, usize firstIndex,
+                                  usize count, DXGI_FORMAT format)
+{
+    const D3D12_DEPTH_STENCIL_VIEW_DESC viewDesc{
+        .Format = format,
+        .ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2DARRAY,
+        .Flags = D3D12_DSV_FLAG_NONE,
+        .Texture2DArray = {.MipSlice = static_cast<UINT>(mip),
+                           .FirstArraySlice = static_cast<UINT>(firstIndex),
+                           .ArraySize = static_cast<UINT>(count)}};
+    Descriptor descriptor = mDsvStagingHeap.AllocDescriptor();
+    mDevice->CreateDepthStencilView(texture->resource, &viewDesc,
+                                    descriptor.handleCpu);
     return descriptor;
 }
 

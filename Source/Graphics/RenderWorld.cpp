@@ -57,18 +57,23 @@ void RenderWorld::Init()
          .viewFlags = Graphics::BufferView_Srv,
          .access = Graphics::BufferAccess::GPUUpload});
 
+    mMainPass.type = PassType::Main;
     mMainPass.Init();
+    mShadowPass.type = PassType::Shadow;
+    mShadowPass.Init();
 
-    const auto dir = Math::Normalized({0.0f, -1.0f, 0.0f});
-    mLights.Append(Light{.type = LightType::Directional,
-                         .specular = {1.0f, 1.0f, 1.0f},
-                         .diffuse = {1.0f, 1.0f, 1.0f},
-                         .direction = dir});
+    const auto dir = Math::Normalized({0.3f, -0.7f, -0.05f});
+    // mLights.Append(Light{.type = LightType::Directional,
+    //  .color = {1.0f, 1.0f, 1.0f},
+    //  .direction = dir});
+    mLights.Append(Light{.type = LightType::Point,
+                         .color = {10.0f, 10.0f, 7.7f},
+                         .position = {0.0f, 5.0f, 0.0f}});
 }
-
 void RenderWorld::Shutdown()
 {
     mMainPass.Shutdown();
+    mShadowPass.Shutdown();
     gGraphicsDevice.DestroyBuffer(mObjectBuffer);
     gGraphicsDevice.DestroyBuffer(mMaterialBuffer);
     for (auto [_, tex] : mTextureMap)
@@ -318,6 +323,8 @@ MaterialIndex RenderWorld::LoadMaterial(StringID pathId)
     mat.blendMode = header.blendMode;
     mat.alphaCompare = header.alphaCutoff;
     mat.flags = header.flags;
+    if (mat.blendMode == BlendMode::Opaque)
+        mat.flags |= Material::CastsShadow;
     LOG_INFO("Loaded material %llx -> %s", pathId, pathNameIt->second.CStr());
 
     return matIdx;
@@ -374,8 +381,10 @@ void RenderWorld::Build()
                 static_cast<RenderObjectIndex>(mRenderObjects.Size());
             mRenderObjects.Append(ro);
 
-            // const Material& mat = mMaterials[ro.material];
+            const Material& mat = mMaterials[ro.material];
             mMainPass.objects.Append({ro.submesh, ro.material, roIdx});
+            if (mat.flags & Material::CastsShadow)
+                mShadowPass.objects.Append({ro.submesh, ro.material, roIdx});
         }
     }
 
@@ -411,6 +420,7 @@ void RenderWorld::Build()
     }
 
     InitPass(mMainPass);
+    InitPass(mShadowPass);
 }
 
 void RenderWorld::InitPass(MeshPass& pass)

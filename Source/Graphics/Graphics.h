@@ -32,7 +32,7 @@ template <typename T> constexpr T BitFlag(T bit)
     return (T(1) << bit);
 }
 
-enum BufferViewFlags
+enum BufferViewFlags : u32
 {
     BufferView_None = BitFlag(0),
     BufferView_Cbv = BitFlag(1),
@@ -40,7 +40,7 @@ enum BufferViewFlags
     BufferView_Uav = BitFlag(3)
 };
 
-enum TextureViewFlags
+enum TextureViewFlags : u32
 {
     TextureView_None = BitFlag(0),
     TextureView_Rtv = BitFlag(1),
@@ -85,6 +85,7 @@ struct ClearValue
         Color
     };
     Type type;
+    DXGI_FORMAT format;
 
     union {
         struct
@@ -102,8 +103,10 @@ struct ClearValue
 struct TextureDesc
 {
     D3D12_RESOURCE_DESC resourceDesc;
-    TextureViewFlags viewFlags;
+    u32 viewFlags;
     Optional<ClearValue> optimizedClear;
+    bool cubeMap =
+        false; // HACK: Get rid of this once I remove DX12 specific resourceDesc
 };
 
 using DescriptorIndex = u32;
@@ -190,6 +193,7 @@ struct GraphicsPipelineDesc
     D3D12_BLEND_DESC blendDesc;
     D3D12_DEPTH_STENCIL_DESC depthStencilDesc;
     DXGI_FORMAT renderTargetFormats[D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT];
+    DXGI_FORMAT depthStencilFormat;
     u32 numRenderTargets;
     DXGI_SAMPLE_DESC sampleDesc;
     D3D12_PRIMITIVE_TOPOLOGY_TYPE topology;
@@ -253,6 +257,8 @@ struct GraphicsContext : public Context
     void SetScissorRects(Span<const RectInt> rects);
     void SetRenderTargets(Span<Texture* const> renderTargets,
                           const Texture* depthStencil);
+    void SetRenderTargets(Span<Texture* const> renderTargets,
+                          Descriptor depthStencil);
     void SetPipeline(const Pipeline* pipeline);
     void SetTopology(D3D_PRIMITIVE_TOPOLOGY topology);
     void SetIndexBuffer(const GPUBuffer* buffer, DXGI_FORMAT format,
@@ -267,6 +273,7 @@ struct GraphicsContext : public Context
 
     void ClearRenderTarget(const Texture* tex, const RGBA32F& color);
     void ClearDepthStencil(const Texture* tex, float depth, u8 stencil);
+    void ClearDepthStencil(Descriptor descriptor, float depth, u8 stencil);
 
     void DrawIndexedInstanced(usize indexCount, usize instanceCount,
                               usize startIndex, usize startVertex,

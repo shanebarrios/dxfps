@@ -108,6 +108,12 @@ void GraphicsContext::SetScissorRects(Span<const RectInt> rects)
 void GraphicsContext::SetRenderTargets(Span<Texture* const> targets,
                                        const Texture* depthStencil)
 {
+    SetRenderTargets(targets, depthStencil->dsvDescriptor);
+}
+
+void GraphicsContext::SetRenderTargets(Span<Texture* const> targets,
+                                       Descriptor depthStencil)
+{
     StaticArr<D3D12_CPU_DESCRIPTOR_HANDLE,
               D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT>
         targetDescriptors;
@@ -121,7 +127,7 @@ void GraphicsContext::SetRenderTargets(Span<Texture* const> targets,
 
     cmdList->OMSetRenderTargets(
         static_cast<UINT>(targetDescriptors.Size()), targetDescriptors.Data(),
-        FALSE, depthStencil ? &depthStencil->dsvDescriptor.handleCpu : nullptr);
+        FALSE, depthStencil.IsValid() ? &depthStencil.handleCpu : nullptr);
 }
 
 void GraphicsContext::SetPipeline(const Pipeline* pipeline)
@@ -192,11 +198,16 @@ void GraphicsContext::ClearRenderTarget(const Texture* tex,
 void GraphicsContext::ClearDepthStencil(const Texture* tex, float depth,
                                         u8 stencil)
 {
-    ASSERT(tex->dsvDescriptor.handleCpu.ptr);
-    cmdList->ClearDepthStencilView(tex->dsvDescriptor.handleCpu,
-                                   D3D12_CLEAR_FLAG_DEPTH |
-                                       D3D12_CLEAR_FLAG_STENCIL,
-                                   depth, stencil, 0, nullptr);
+    ClearDepthStencil(tex->dsvDescriptor, depth, stencil);
+}
+
+void GraphicsContext::ClearDepthStencil(Descriptor descriptor, float depth,
+                                        u8 stencil)
+{
+    ASSERT(descriptor.handleCpu.ptr);
+    cmdList->ClearDepthStencilView(
+        descriptor.handleCpu, D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL,
+        depth, stencil, 0, nullptr);
 }
 
 void GraphicsContext::DrawIndexedInstanced(usize indexCount,

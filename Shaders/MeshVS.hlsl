@@ -15,7 +15,7 @@ ConstantBuffer<DrawArgs> gDrawArgs : register(b0);
 VertexOut VS(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
 {
     StructuredBuffer<InstanceData> instanceDataBuffer = ResourceDescriptorHeap[gDrawArgs.instanceBufferIndex];
-    StructuredBuffer<ObjectData> objectDataBuffer = ResourceDescriptorHeap[gFrameConstants.objectBufferIndex];
+    StructuredBuffer<ObjectData> objectDataBuffer = ResourceDescriptorHeap[gFrame.objectBufferIndex];
     const InstanceData instance = instanceDataBuffer[gDrawArgs.firstInstanceIndex + instanceID];
     const ObjectData object = objectDataBuffer[instance.objectIndex];
 
@@ -24,7 +24,7 @@ VertexOut VS(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
     Buffer<float4> tangents = ResourceDescriptorHeap[object.vertexBufferIndices.z];
     Buffer<float2> uvs = ResourceDescriptorHeap[object.vertexBufferIndices.w];
 
-    StructuredBuffer<ShaderMaterial> materials = ResourceDescriptorHeap[gFrameConstants.materialBufferIndex];
+    StructuredBuffer<ShaderMaterial> materials = ResourceDescriptorHeap[gFrame.materialBufferIndex];
     ShaderMaterial material = materials[gDrawArgs.materialIndex];
 
     const float3 pos = positions[vertexID];
@@ -38,7 +38,7 @@ VertexOut VS(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
 
     VertexOut vout;
     float4 posWorld = mul(float4(pos, 1.0f), object.transform);
-    vout.posH = mul(posWorld, gFrameConstants.viewProj);
+    vout.posH = mul(posWorld, gCamera.viewProj);
     vout.posWorld = posWorld.xyz;
     vout.normal = N;
     vout.tangent = T;

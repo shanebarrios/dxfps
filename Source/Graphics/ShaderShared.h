@@ -74,16 +74,14 @@ struct ShaderMaterial
 struct Light
 {
     LightType type;
-    float3 specular;
-    float3 diffuse;
-    float pad0;
+    float3 color;
     float3 direction;
     float pad1;
     float3 position;
     float pad2;
 };
 
-struct FrameConstants
+struct CameraConstants
 {
     float4x4 view;
     float4x4 invView;
@@ -97,14 +95,18 @@ struct FrameConstants
     float2 invRenderTargetSize;
     float nearPlane;
     float farPlane;
-    float totalTime;
-    float deltaTime;
+};
 
+struct FrameConstants
+{
     float4 ambientLight;
-    Light lights[MAX_LIGHTS];
+    float totalTime;
     uint numLights;
     uint materialBufferIndex;
+    float deltaTime;
+    Light lights[MAX_LIGHTS];
     uint objectBufferIndex;
+    uint shadowMapIndex;
 };
 
 #ifdef __cplusplus

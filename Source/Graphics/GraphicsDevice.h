@@ -91,6 +91,9 @@ class Device
 
     Descriptor CreateSRV(GPUBuffer* buffer, usize offset, usize size,
                          DXGI_FORMAT format);
+    Descriptor CreateArrayDSV(Texture* texture, usize mip, usize firstIndex,
+                              usize count, DXGI_FORMAT format);
+
 
     // TODO
     void DestroyPipeline(Pipeline* pipeline);
@@ -106,7 +109,6 @@ class Device
 
   private:
     void InitContext();
-    void InitCommandSignatures();
     void InitQueues();
     void InitSwapchain();
     void InitDescriptorHeaps();
