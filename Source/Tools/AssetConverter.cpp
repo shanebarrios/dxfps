@@ -429,11 +429,13 @@ static void ConvertGLTFMaterials(const GLTF::Asset& asset,
         {
             convertAndSetTex(header, TextureSlot::Normal,
                              gltfMat.normalTextureInfo->index);
+            header.normalScale = gltfMat.normalTextureInfo->scale;
         }
         if (gltfMat.occlusionTextureInfo)
         {
             convertAndSetTex(header, TextureSlot::Occlusion,
                              gltfMat.occlusionTextureInfo->index);
+            header.occlusionStrength = gltfMat.occlusionTextureInfo->strength;
         }
         if (gltfMat.emissiveTexture)
         {

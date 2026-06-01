@@ -52,10 +52,10 @@ struct Material
     };
 
     Float4 baseColorFactors = {1.0f, 1.0f, 1.0f, 1.0f};
-    Float4 metalRoughFactors = {1.0f, 1.0f, 1.0f, 1.0f};
+    Float4 occRoughMetalNormalFactors = {1.0f, 1.0f, 1.0f, 1.0f};
 
     Graphics::Texture* baseColorTex = nullptr;
-    Graphics::Texture* metalRoughTex = nullptr;
+    Graphics::Texture* occRoughMetalTex = nullptr;
     Graphics::Texture* normalTex = nullptr;
 
     Float2 uvScale = {1.0f, 1.0f};

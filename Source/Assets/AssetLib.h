@@ -76,6 +76,8 @@ struct MatHeader
     Float4 baseColorFactor;
     float metallicFactor;
     float roughnessFactor;
+    float occlusionStrength;
+    float normalScale;
     Float3 emissiveFactor;
     float alphaCutoff;
     ShaderType shaderType;

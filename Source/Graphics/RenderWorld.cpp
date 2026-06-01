@@ -6,6 +6,7 @@
 #include "Graphics/GraphicsDevice.h"
 #include "Graphics/Renderer.h"
 #include "Graphics/TextureHelpers.h"
+#include "Graphics/DX12Utils.h"
 #include "Lib/Timer.h"
 
 namespace Graphics
@@ -67,8 +68,8 @@ void RenderWorld::Init()
     //  .color = {1.0f, 1.0f, 1.0f},
     //  .direction = dir});
     mLights.Append(Light{.type = LightType::Point,
-                         .color = {10.0f, 10.0f, 7.7f},
-                         .position = {0.0f, 5.0f, 0.0f}});
+                         .color = {50.0f, 50.0f, 38.0f},
+                         .position = {0.0f, 6.0f, 0.0f}});
 }
 void RenderWorld::Shutdown()
 {
@@ -255,15 +256,21 @@ MeshIndex RenderWorld::LoadMesh(StringID pathId)
     Graphics::GPUBuffer* megabuffer = gRenderer.GetMegaMeshBuffer();
 
     usize relOffset = 0;
+    usize fileOffset = 0;
 
     auto readAndCreateView = [&](usize size, BufferView& outView,
                                  DXGI_FORMAT format) {
-        const usize globalOffset = relOffset + mesh.suballocation.offset;
+        const usize elementSize = DX12::Utils::GetSizeForFormat(format);
+        const usize base = mesh.suballocation.offset;
+        const usize globalOffset =
+            (base + relOffset + elementSize - 1) / elementSize * elementSize;
+        relOffset = globalOffset - base;
         file->Read(uploadCtx.mapped + relOffset, size);
         outView = {
             gGraphicsDevice.CreateSRV(megabuffer, globalOffset, size, format),
             globalOffset, size};
         relOffset += size;
+        fileOffset += size;
     };
 
     readAndCreateView(posSize, mesh.posView, VertexPos32::Format);
@@ -271,9 +278,9 @@ MeshIndex RenderWorld::LoadMesh(StringID pathId)
     readAndCreateView(tanSize, mesh.tangentView, VertexTan32::Format);
     readAndCreateView(uvSize, mesh.uvView, VertexUV32::Format);
 
-    file->Read(uploadCtx.mapped + relOffset, indexSize);
+    file->Read(uploadCtx.mapped + fileOffset, indexSize);
     mesh.indexView = {.descriptor = {},
-                      .offset = relOffset + mesh.suballocation.offset,
+                      .offset = fileOffset + mesh.suballocation.offset,
                       .size = indexSize};
 
     uploadCtx.cmdList->CopyBufferRegion(
@@ -315,9 +322,11 @@ MaterialIndex RenderWorld::LoadMaterial(StringID pathId)
     mat.baseColorFactors = header.baseColorFactor;
     mat.baseColorTex =
         LoadTexture(header.textures[Assets::TextureSlot::BaseColor]);
-    mat.metalRoughFactors.x = header.metallicFactor;
-    mat.metalRoughFactors.y = header.roughnessFactor;
-    mat.metalRoughTex =
+    mat.occRoughMetalNormalFactors.x = header.occlusionStrength;
+    mat.occRoughMetalNormalFactors.y = header.roughnessFactor;
+    mat.occRoughMetalNormalFactors.z = header.metallicFactor;
+    mat.occRoughMetalNormalFactors.w = header.normalScale;
+    mat.occRoughMetalTex =
         LoadTexture(header.textures[Assets::TextureSlot::MetallicRoughness]);
     mat.normalTex = LoadTexture(header.textures[Assets::TextureSlot::Normal]);
     mat.blendMode = header.blendMode;
@@ -404,12 +413,12 @@ void RenderWorld::Build()
         Material& mat = mMaterials[i];
         ShaderMaterial& shaderMat = mappedMaterials[i];
         shaderMat.baseColorFactors = mat.baseColorFactors;
-        shaderMat.metalRoughFactors = mat.metalRoughFactors;
+        shaderMat.occRoughMetalNormalFactors = mat.occRoughMetalNormalFactors;
         shaderMat.baseColorTex = mat.baseColorTex
                                      ? mat.baseColorTex->GetSRVIndex()
                                      : INVALID_TEX_INDEX;
-        shaderMat.metalRoughTex = mat.metalRoughTex
-                                      ? mat.metalRoughTex->GetSRVIndex()
+        shaderMat.occRoughMetalTex = mat.occRoughMetalTex
+                                      ? mat.occRoughMetalTex->GetSRVIndex()
                                       : INVALID_TEX_INDEX;
         shaderMat.normalTex =
             mat.normalTex ? mat.normalTex->GetSRVIndex() : INVALID_TEX_INDEX;

@@ -62,11 +62,11 @@ struct IndirectDrawArgs
 struct ShaderMaterial
 {
     float4 baseColorFactors;
-    float4 metalRoughFactors;
+    float4 occRoughMetalNormalFactors;
     float2 uvScale;
     float2 uvTranslate;
     uint baseColorTex;
-    uint metalRoughTex;
+    uint occRoughMetalTex;
     uint normalTex;
     float alphaCompare;
 };

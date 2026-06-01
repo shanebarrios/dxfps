@@ -186,7 +186,6 @@ template <typename K, typename V, typename Alloc = Allocator<K>> class HashTable
     V* mVals;
     usize mSize;
     usize mCapacity;
-
     [[msvc::no_unique_address]] EntryAlloc mEntryAlloc;
     [[msvc::no_unique_address]] ValAlloc mValAlloc;
 };

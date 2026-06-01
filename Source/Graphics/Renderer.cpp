@@ -193,7 +193,7 @@ MeshSuballocation Renderer::SuballocateMesh(usize size)
     const D3D12MA::VIRTUAL_ALLOCATION_DESC allocDesc{
         .Flags = D3D12MA::VIRTUAL_ALLOCATION_FLAG_NONE,
         .Size = size,
-        .Alignment = 4,
+        .Alignment = 16,
         .pPrivateData = nullptr};
     D3D12MA::VirtualAllocation alloc;
     UINT64 allocOffset;

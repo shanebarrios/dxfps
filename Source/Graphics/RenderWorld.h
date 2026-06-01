@@ -111,7 +111,7 @@ class RenderWorld
     DynArray<Graphics::Mesh> mMeshes{};
 
     Camera mCamera{};
-    Float4 mAmbientLight{0.1f, 0.1f, 0.077f, 1.0f};
+    Float4 mAmbientLight{0.05f, 0.05f, 0.0385f, 1.0f};
     StaticArr<Light, MAX_LIGHTS> mLights{};
 
     Graphics::GPUBuffer* mObjectBuffer{};

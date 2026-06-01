@@ -4,8 +4,8 @@
 #include "Core/Logger.h"
 #include "Core/Window.h"
 #include "Graphics/GraphicsDevice.h"
-#include "Graphics/Renderer.h"
 #include "Graphics/RenderWorld.h"
+#include "Graphics/Renderer.h"
 #include "Lib/Timer.h"
 #include "Lib/Types.h"
 

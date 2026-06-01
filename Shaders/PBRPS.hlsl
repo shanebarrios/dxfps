@@ -12,9 +12,36 @@ struct VertexOut
 
 ConstantBuffer<DrawArgs> gDrawArgs : register(b0);
 
-float3 CalculateLightContribution(float3 normal, float3 lightDir, float3 lightColor, float3 surfaceColor)
+float3 DiffuseBRDF(float3 cDiff)
 {
-    return max(dot(lightDir, normal), 0.0f) * lightColor * surfaceColor;
+    return cDiff / PI;
+}
+
+float NormalDistributionGGX(float3 halfwayVector, float3 normal, float roughness)
+{
+    const float alpha = roughness * roughness;
+    const float alphaSq = alpha * alpha;
+    const float cosTheta = dot(halfwayVector, normal);
+    const float tmp = (cosTheta * cosTheta * (alphaSq - 1) + 1);
+    return (alphaSq) / (PI * tmp * tmp);
+}
+
+float G1Schlick(float3 normal, float3 incidentDir, float roughness)
+{
+    const float k = Square(roughness + 1) / 8.0f;
+    const float cosTheta = max(dot(normal, incidentDir), 0.0f);
+    return cosTheta / (cosTheta * (1 - k) + k);
+}
+
+float GSchlick(float3 normal, float3 viewDir, float3 lightDir, float roughness)
+{
+    return G1Schlick(normal, viewDir, roughness) * G1Schlick(normal, lightDir, roughness);
+}
+
+float3 Fresnel(float3 viewDir, float3 halfwayDir, float3 f0)
+{
+    const float cosTheta = dot(viewDir, halfwayDir); 
+    return f0 + (1 - f0) * pow(2.0f, (-5.55473f * cosTheta - 6.98316f) * cosTheta);
 }
 
 float CalculateShadow(float3 pos)
@@ -35,31 +62,28 @@ float CalculateShadow(float3 pos)
     return tex.SampleCmpLevelZero(gSamplerComparisonLinear, lightToFrag, depthCompare);
 }
 
-float3 CalculateLit(float3 normal, float3 pos, float3 albedo)
+float3 CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, float3 viewDir, float roughness, float metal)
 {
-    float3 color = 0.0f;
+    const float3 f0 = lerp(float3(0.04f, 0.04f, 0.04f), albedo.xyz, metal);
+    const Light light = gFrame.lights[0];
+    const float3 toLight = light.position - pos;
+    const float d = length(toLight);
+    const float3 lightDir = toLight / d;
+    const float3 halfwayDir = normalize(lightDir + viewDir);
+    const float3 F = Fresnel(viewDir, halfwayDir, f0);
+    const float3 kD = (1.0f - F) * (1.0f - metal);
+
+    const float3 specularBRDF = F * GSchlick(normal, viewDir, lightDir, roughness) * NormalDistributionGGX(halfwayDir, normal, roughness) / (4.0f * max(dot(normal, lightDir), 0.0f) * max(dot(normal, viewDir), 0.0f) + 0.001f);
     
-    for (uint i = 0; i < gFrame.numLights; i++)
-    {
-        Light light = gFrame.lights[i];
-        switch (light.type)
-        {
-            case LightType_Directional:
-                color += CalculateLightContribution(normal, -light.direction, light.color, albedo);
-                break;
-            case LightType_Point:{
-                    const float dist = distance(pos, light.position);
-                    const float attenuation = 1.0f / (dist * dist + 0.1f);
-                    float3 raw = CalculateLightContribution(normal, normalize(light.position - pos), light.color * attenuation, albedo);
-                    float shadow = CalculateShadow(pos);
-                    color += raw * shadow;
-                }
-                break;
-            default:
-                break;
-        }
-    }
-    return color;
+    const float3 brdf = kD * DiffuseBRDF(albedo) + specularBRDF;
+    const float attenuation = 1.0f / (d * d + 0.1f);
+    const float3 incidentRadiance = attenuation * light.color;
+    return incidentRadiance * brdf * max(dot(normal, lightDir), 0.0f);
+}
+
+float3 Reinhard(float3 radiance)
+{
+    return radiance / (radiance + 1.0f);
 }
 
 float4 PS(VertexOut vout) : SV_TARGET
@@ -80,14 +104,23 @@ float4 PS(VertexOut vout) : SV_TARGET
     if (material.normalTex != INVALID_TEX_INDEX)
     {
         Texture2D<float2> normalTex = ResourceDescriptorHeap[material.normalTex];
-        const float2 rg = normalTex.Sample(gSamplerLinearWrap, vout.uv) * 2.0f - 1.0f;
-        float3 normalSample = float3(rg, sqrt(saturate(1.0f - dot(rg, rg))));
-        normal = normalize(mul(normalSample, tbn));
+        const float2 xy = normalTex.Sample(gSamplerLinearWrap, vout.uv) * 2.0f - 1.0f;
+        const float z = sqrt(saturate(1.0f - dot(xy, xy)));
+        const float3 scaledNormal = normalize(float3(xy, z) * float3(material.occRoughMetalNormalFactors.w, material.occRoughMetalNormalFactors.w, 1.0f));
+        normal = normalize(mul(scaledNormal, tbn));
     }
  
-    float3 color = albedo.xyz * gFrame.ambientLight.xyz;
-    color += CalculateLit(normal, vout.posWorld, albedo.xyz);
-    // float3 color = CalculateLit(normal, vout.posWorld, albedo.xyz);
+    const float3 occRoughMetalSample = SampleOptional4(material.occRoughMetalTex, gSamplerAnisotropicWrap, vout.uv).xyz;
+    const float occlusion = 1.0f + material.occRoughMetalNormalFactors.x * (occRoughMetalSample.x - 1.0f);
+    const float roughness = material.occRoughMetalNormalFactors.y * occRoughMetalSample.y;
+    const float metal = material.occRoughMetalNormalFactors.z * occRoughMetalSample.z;
+    const float3 viewDir = normalize(gCamera.eyePos.xyz - vout.posWorld);
+    
+    const float3 radiance = CalculateOutRadiance(albedo.xyz, vout.posWorld, normal, viewDir, roughness, metal);
+    const float shadow = CalculateShadow(vout.posWorld);
+    const float3 ambient = albedo.xyz * gFrame.ambientLight.xyz * occlusion;
+
+    const float3 color = Reinhard(radiance * shadow + ambient);
      
     return float4(color, albedo.a);
 }

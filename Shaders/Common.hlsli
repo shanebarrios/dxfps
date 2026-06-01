@@ -42,3 +42,8 @@ float Gaussian(float x, float sigma)
     return exp(-x * x / (2.0f * sigma * sigma));
 }
 
+float Square(float x)
+{
+    return x * x;
+}
+
