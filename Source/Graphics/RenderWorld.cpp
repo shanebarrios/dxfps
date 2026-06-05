@@ -68,7 +68,7 @@ void RenderWorld::Init()
     //  .color = {1.0f, 1.0f, 1.0f},
     //  .direction = dir});
     mLights.Append(Light{.type = LightType::Point,
-                         .color = {50.0f, 50.0f, 38.0f},
+                         .color = {40.0f, 40.0f, 40.0f},
                          .position = {0.0f, 6.0f, 0.0f}});
 }
 void RenderWorld::Shutdown()
@@ -126,6 +126,8 @@ void RenderWorld::Update(const Timer& timer)
         (input[2] * factor * basis.z);
 
     mCamera.SetPos(mCamera.GetPos() + translate);
+
+    mLights[0].position = {0.0f, 5.0f + 4.0f * Math::Cos(timer.GetTotalTime()), 0.0f};
 }
 
 void RenderWorld::LoadPrefab(StringView name)
@@ -256,6 +258,7 @@ MeshIndex RenderWorld::LoadMesh(StringID pathId)
     Graphics::GPUBuffer* megabuffer = gRenderer.GetMegaMeshBuffer();
 
     usize relOffset = 0;
+    usize globalOffset = mesh.suballocation.offset;
     usize fileOffset = 0;
 
     auto readAndCreateView = [&](usize size, BufferView& outView,
