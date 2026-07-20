@@ -127,8 +127,10 @@ template <typename T> static constexpr const char* GetNameForAssetType()
         return "texture";
     else if constexpr (IsSameV<T, Material>)
         return "material";
+    else if constexpr (IsSameV<T, Prefab>)
+        return "prefab";
     else
-        return "";
+        return "unknown";
 }
 
 template <typename T> AssetHandle<T> AssetPool<T>::LoadOrGet(StringID id)
@@ -143,7 +145,7 @@ template <typename T> AssetHandle<T> AssetPool<T>::LoadOrGet(StringID id)
     Optional<String> path = gAssetManager.ResolveHashedPath(id);
     if (!path)
     {
-        LOG_ERROR("Failed to find interned path for %llu", id);
+        LOG_ERROR("Failed to find interned path for {}", id);
         return {};
     }
 
@@ -151,13 +153,12 @@ template <typename T> AssetHandle<T> AssetPool<T>::LoadOrGet(StringID id)
         AssetLoader<T>::Load(*path, *ResolveInternal(handle.index));
     if (success)
     {
-        LOG_INFO("Loaded %s at %s", GetNameForAssetType<T>(), path->CStr());
+        LOG_INFO("Loaded {} at {}", GetNameForAssetType<T>(), *path);
         return handle;
     }
     else
     {
-        LOG_ERROR("Failed to load %s at %s", GetNameForAssetType<T>(),
-                  path->CStr());
+        LOG_ERROR("Failed to load {} at {}", GetNameForAssetType<T>(), *path);
         return {};
     }
 }

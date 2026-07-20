@@ -222,7 +222,7 @@ File* FileSystem::OpenFileRead(StringView relativePath)
         return file;
     }
 
-    LOG_WARN("Failed to open file at %s", relativePath);
+    LOG_WARN("Failed to open file at {}", relativePath);
     return nullptr;
 }
 
@@ -251,8 +251,7 @@ void FileSystem::Close(File* file)
     delete file;
 }
 
-bool32 FileSystem::CreateDir(StringView relativePath,
-                                   bool32 createIntermediate)
+bool32 FileSystem::CreateDir(StringView relativePath, bool32 createIntermediate)
 {
     String path = String{mBasePath}.AppendPath(relativePath);
 

@@ -71,17 +71,16 @@ template <>
 bool AssetLoader<Gfx::Texture>::Load(StringView path, Gfx::Texture& asset)
 {
 
-    const char* name = path.Data();
     File* file = gFileSystem.OpenFileRead(Assets::GetPath(path));
     if (!file)
     {
-        LOG_ERROR("Failed to open texture file at %s", name);
+        LOG_ERROR("Failed to open texture file at {}", path);
         return false;
     }
 
     if (file->GetSize() < 128)
     {
-        LOG_ERROR("DDS file %s is too small", name);
+        LOG_ERROR("DDS file {} is too small", path);
         return false;
     }
 
@@ -93,7 +92,7 @@ bool AssetLoader<Gfx::Texture>::Load(StringView path, Gfx::Texture& asset)
     const DWORD magic = *reinterpret_cast<DWORD*>(buf);
     if (magic != MAKEFOURCC('D', 'D', 'S', ' '))
     {
-        LOG_ERROR("Invalid DDS file at %s", name);
+        LOG_ERROR("Invalid DDS file at {}", path);
         gFileSystem.Close(file);
         return false;
     }
@@ -186,7 +185,7 @@ bool AssetLoader<Gfx::Texture>::Load(StringView path, Gfx::Texture& asset)
         case 115: format = DXGI_FORMAT_R32G32_FLOAT; break;
         case 116: format = DXGI_FORMAT_R32G32B32A32_FLOAT; break;
         default:
-            LOG_ERROR("Unsupported texture format %d", header.ddspf.dwFourCC);
+            LOG_ERROR("Unsupported texture format {}", header.ddspf.dwFourCC);
             gFileSystem.Close(file);
             return false;
         }

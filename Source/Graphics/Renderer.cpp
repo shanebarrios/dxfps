@@ -307,7 +307,7 @@ void Renderer::InitPipelines()
     auto getShader = [&](StringView name) -> Shader {
         if (auto it = shaders.Find(name); it != shaders.end())
             return it->second;
-        LOG_ERROR("Failed to load shader %s", name.Data());
+        LOG_ERROR("Failed to load shader {}", name);
         return {};
     };
 

@@ -384,7 +384,7 @@ template <typename T> class Optional
     constexpr T& operator*() { return Value(); }
     constexpr const T& operator*() const { return Value(); }
 
-    constexpr operator bool() const { return mHasValue; }
+    explicit constexpr operator bool() const { return mHasValue; }
     constexpr bool operator!() const { return !mHasValue; }
 
   private:

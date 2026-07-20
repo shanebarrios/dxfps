@@ -12,7 +12,7 @@ struct FileHandle
 {
     void* ptr;
     bool32 IsValid() const;
-    operator bool() const { return IsValid(); }
+    explicit operator bool() const { return IsValid(); }
     bool operator!() const { return !IsValid(); }
 };
 
@@ -30,7 +30,7 @@ struct DirEntry
     DirEntryType type;
 
     bool32 IsValid() const { return type != DirEntryType::Invalid; }
-    operator bool() const { return IsValid(); }
+    explicit operator bool() const { return IsValid(); }
     bool operator!() const { return !IsValid(); }
 };
 
@@ -75,9 +75,7 @@ void PumpEvents();
 [[noreturn]] void FatalExpr(const char* expr, const char* file,
                             const char* line);
 
-int Printf(const char* fmt, ...);
-
-int VPrintf(const char* fmt, va_list args);
+int Print(const char* str);
 
 void* ReservePages(void* addr, size_t numBytes);
 

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Lib/Utility.h"
+#include "Lib/DynArray.h"
 #include "Lib/HashTable.h"
 #include "Lib/String.h"
-#include "Lib/DynArray.h"
+#include "Lib/Utility.h"
 
 class Json
 {
@@ -47,7 +47,7 @@ class Json
     Json& operator=(const Json& other);
     Json& operator=(Json&& other);
 
-    operator bool() const { return mType != Type::Null; }
+    explicit operator bool() const { return mType != Type::Null; }
     bool operator!() const { return mType == Type::Null; }
 
     const bool* AsBool() const

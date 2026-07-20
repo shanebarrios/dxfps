@@ -292,7 +292,7 @@ template <typename CharT, typename Alloc = Allocator<CharT>> class BasicString
 
     bool Empty() const { return mSize == 0; }
 
-    operator bool() const { return mSize > 0; }
+    explicit operator bool() const { return mSize > 0; }
     bool operator!() const { return mSize == 0; }
 
   private:
@@ -424,7 +424,7 @@ template <typename CharT> class BasicStringView
         return !(*this == other);
     }
 
-    constexpr operator bool() const { return !Empty(); }
+    explicit constexpr operator bool() const { return !Empty(); }
     constexpr bool operator!() const { return Empty(); }
 
     constexpr const CharT* begin() const { return mPtr; }

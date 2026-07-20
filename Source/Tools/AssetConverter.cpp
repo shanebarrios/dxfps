@@ -1,6 +1,7 @@
 #include "Tools/AssetConverter.h"
 #include "Assets/AssetLib.h"
 #include "Core/File.h"
+#include "Core/Logger.h"
 #include "Graphics/Mesh.h"
 #include "Lib/Array.h"
 #include "Lib/Assert.h"
@@ -177,7 +178,7 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
             }
             else
             {
-                Platform::Printf(
+                LOG_ERROR(
                     "GLTF is missing normals (fix my code to handle this)");
                 ASSERT(false);
                 return;
@@ -195,8 +196,7 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
             }
             else
             {
-                Platform::Printf(
-                    "GLTF is missing uvs (fix my code to handle this)");
+                LOG_ERROR("GLTF is missing uvs (fix my code to handle this)");
                 ASSERT(false);
                 return;
             }
@@ -266,8 +266,7 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
         file->Write(indices.Data(), DataSize(indices));
         gFileSystem.Close(file);
 
-        Platform::Printf("Created mesh %s at %s\n", meshName.CStr(),
-                         outFile.CStr());
+        LOG_INFO("Created mesh {} at {}", meshName, outFile);
 
         positions.Clear();
         normals.Clear();
@@ -343,8 +342,8 @@ static void ConvertGLTFNodes(const GLTF::Asset& asset,
     file->Write(stringTable.Data(), DataSize(stringTable));
     gFileSystem.Close(file);
 
-    Platform::Printf("Created prefab %s at %s\n", prefabName.Data(),
-                     outFileName.CStr());
+    LOG_INFO("Created prefab {} at {}\n", prefabName.Data(),
+             outFileName.CStr());
 }
 
 static String GetOriginalTexPath(const GLTF::Asset& asset,
@@ -472,8 +471,7 @@ static void ConvertGLTFMaterials(const GLTF::Asset& asset,
         file->Write(&header, sizeof(header));
         gFileSystem.Close(file);
 
-        Platform::Printf("Created material %s at %s\n", matName.CStr(),
-                         outFile.CStr());
+        LOG_INFO("Created material {} at {}", matName, outFile);
 
         index++;
     }
@@ -484,13 +482,13 @@ bool ConvertGLTF(const GLTFConvertArgs& args)
     Timer timer{};
     Optional<Asset> assetOpt = GLTF::Load(Assets::GetRawPath(args.inFile));
     timer.Tick();
-    Platform::Printf("Loaded %s in %f seconds\n", args.inFile.Data(),
-                     timer.GetDeltaTime());
+    LOG_INFO("Loaded {} in {} seconds", args.inFile.Data(),
+             timer.GetDeltaTime());
 
     if (!assetOpt)
     {
-        Platform::Printf("Failed to load GLTF at %s\n", args.inFile.Data());
-        Platform::Printf("Reason: %s\n", GLTF::GetErrReason().Data());
+        LOG_ERROR("Failed to load GLTF at {}. Reason: {}", args.inFile,
+                  GLTF::GetErrReason());
         return false;
     }
     GLTF::Asset asset = Move(*assetOpt);
@@ -543,7 +541,7 @@ bool ConvertTex(StringView inFile, StringView outFile, TexType type)
     if (FAILED(hr))
     {
         HRToStr(hr, err, 256);
-        Platform::Printf("Failed to load file: %s\n", err);
+        LOG_ERROR("Failed to load file: {}", err);
         return false;
     }
 
@@ -553,7 +551,7 @@ bool ConvertTex(StringView inFile, StringView outFile, TexType type)
     if (FAILED(hr))
     {
         HRToStr(hr, err, 256);
-        Platform::Printf("Failed to generate mipmaps: %s\n", err);
+        LOG_ERROR("Failed to generate mipmaps: {}", err);
         return false;
     }
 
@@ -564,7 +562,7 @@ bool ConvertTex(StringView inFile, StringView outFile, TexType type)
     if (FAILED(hr))
     {
         HRToStr(hr, err, 256);
-        Platform::Printf("Failed to compress texture: %s\n", err);
+        LOG_ERROR("Failed to compress texture: {}", err);
         return false;
     }
 
@@ -573,11 +571,11 @@ bool ConvertTex(StringView inFile, StringView outFile, TexType type)
     if (FAILED(hr))
     {
         HRToStr(hr, err, 256);
-        Platform::Printf("Failed to save as DDS: %s\n", err);
+        LOG_ERROR("Failed to save as DDS: {}", err);
         return false;
     }
 
-    Platform::Printf("Created texture at %s\n", outFile.Data());
+    LOG_INFO("Created texture at {}", outFile);
 
     return true;
 }

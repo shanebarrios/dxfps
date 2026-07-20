@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/File.h"
+#include "Lib/Format.h"
 #include "Platform/Platform.h"
 #include <cstdio>
 
@@ -21,8 +22,12 @@ class Logger
 
     void Shutdown();
 
-    template <LogLevel Level, typename... Args>
-    void Log(const char* fmt, Args&&... args);
+    template <FixedString Fmt, LogLevel Level, typename... Args>
+    void Log(Args&&... args);
+
+    template <FixedString Fmt, typename... Args> void Print(Args&&... args);
+
+    template <FixedString Fmt, typename... Args> void PrintLn(Args&&... args);
 
   private:
     LogLevel mLogLevel;
@@ -43,8 +48,8 @@ constexpr StringView LogLevelToStr(LogLevel level)
 }
 } // namespace detail
 
-template <LogLevel level, typename... Args>
-void Logger::Log(const char* fmt, Args&&... args)
+template <FixedString Fmt, LogLevel level, typename... Args>
+inline void Logger::Log(Args&&... args)
 {
     if (level < mLogLevel)
         return;
@@ -60,7 +65,7 @@ void Logger::Log(const char* fmt, Args&&... args)
                       time.day, time.hour, time.minute, time.second,
                       time.milliseconds, detail::LogLevelToStr(level).Data());
     writePos +=
-        std::snprintf(msg + writePos, sizeof(msg) - writePos, fmt, args...);
+        FormatTo<Fmt>(msg + writePos, 512 - writePos, Forward<Args>(args)...);
 
     if (writePos < sizeof(msg) - 1)
     {
@@ -69,17 +74,45 @@ void Logger::Log(const char* fmt, Args&&... args)
     }
     else
     {
-        Platform::Printf("Log message truncated\n");
+        Platform::Print("Log message truncated\n");
         msg[sizeof(msg) - 2] = '\n';
         msg[sizeof(msg) - 1] = '\0';
     }
 
-    Platform::Printf(msg);
+    Platform::Print(msg);
+}
+
+template <FixedString Fmt, typename... Args>
+inline void Logger::Print(Args&&... args)
+{
+    char msg[512];
+    FormatTo<Fmt>(msg, 512, Forward<Args>(args)...);
+    Platform::Print(msg);
+}
+
+template <FixedString Fmt, typename... Args>
+inline void Logger::PrintLn(Args&&... args)
+{
+    char msg[512];
+    usize writePos = FormatTo<Fmt>(msg, 512, Forward<Args>(args)...);
+    if (writePos < sizeof(msg) - 1)
+    {
+        msg[writePos++] = '\n';
+        msg[writePos++] = '\0';
+    }
+    else
+    {
+        msg[sizeof(msg) - 2] = '\n';
+        msg[sizeof(msg) - 1] = '\0';
+    }
+    Platform::Print(msg);
 }
 
 inline Logger gLogger;
 
-#define LOG_VERBOSE(...) gLogger.Log<LogLevel::Verbose>(__VA_ARGS__)
-#define LOG_INFO(...) gLogger.Log<LogLevel::Info>(__VA_ARGS__)
-#define LOG_WARN(...) gLogger.Log<LogLevel::Warn>(__VA_ARGS__)
-#define LOG_ERROR(...) gLogger.Log<LogLevel::Error>(__VA_ARGS__)
+#define LOG_VERBOSE(fmt, ...) gLogger.Log<fmt, LogLevel::Verbose>(__VA_ARGS__)
+#define LOG_INFO(fmt, ...) gLogger.Log<fmt, LogLevel::Info>(__VA_ARGS__)
+#define LOG_WARN(fmt, ...) gLogger.Log<fmt, LogLevel::Warn>(__VA_ARGS__)
+#define LOG_ERROR(fmt, ...) gLogger.Log<fmt, LogLevel::Error>(__VA_ARGS__)
+#define PRINT(fmt, ...) gLogger.Print<fmt>(__VA_ARGS__)
+#define PRINT_LN(fmt, ...) gLogger.PrintLn<fmt>(__VA_ARGS__)

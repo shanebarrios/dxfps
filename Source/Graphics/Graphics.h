@@ -119,7 +119,7 @@ struct Descriptor
     D3D12_GPU_DESCRIPTOR_HANDLE handleGpu;
     DescriptorIndex index;
 
-    constexpr operator bool() const { return IsValid(); }
+    explicit constexpr operator bool() const { return IsValid(); }
     constexpr bool operator!() const { return !IsValid(); }
 
     constexpr bool IsValid() const { return handleCpu.ptr != 0; }

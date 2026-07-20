@@ -17,7 +17,7 @@ void AssetManager::Init()
         const StringID id = ToStringID(name);
         auto [it, inserted] = mInternedPaths.Insert(id, name);
         if (!inserted || id == 0)
-            LOG_ERROR("String ID collision with %s -> %llx!", name.CStr(), id);
+            LOG_ERROR("String ID collision with {} -> {}!", name, id);
     }
 }
 

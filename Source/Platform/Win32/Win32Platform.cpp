@@ -1,4 +1,5 @@
 #include "Core/Events.h"
+#include "Core/Logger.h"
 #include "Platform/Platform.h"
 #include "Platform/Win32/Win32Common.h"
 #include <cstdio>
@@ -49,26 +50,16 @@ void PumpEvents()
     }
 }
 
-int Printf(const char* fmt, ...)
+int Print(const char* str)
 {
-    va_list args;
-    va_start(args, fmt);
-    const int written = VPrintf(fmt, args);
-    va_end(args);
-    return written;
-}
+    DWORD written = StrLen(str);
+    OutputDebugStringA(str);
 
-int VPrintf(const char* fmt, va_list args)
-{
-    char buf[1024];
-    const int written = vsnprintf(buf, sizeof(buf), fmt, args);
-    OutputDebugStringA(buf);
     if (gWin32.hConsole != INVALID_HANDLE_VALUE && gWin32.hConsole != nullptr)
     {
-        DWORD bytesWritten = 0;
-        WriteConsoleA(gWin32.hConsole, buf, static_cast<DWORD>(written),
-                      &bytesWritten, nullptr);
+        WriteConsoleA(gWin32.hConsole, str, written, &written, nullptr);
     }
+
     return written;
 }
 
@@ -103,7 +94,7 @@ u64 ReadHighResTimer()
 Time GetTime()
 {
     SYSTEMTIME st;
-    GetSystemTime(&st);
+    GetLocalTime(&st);
     return Time{.year = st.wYear,
                 .month = st.wMonth,
                 .dow = st.wDayOfWeek,
@@ -198,7 +189,9 @@ FileHandle OpenFile(const char* path, int mode)
         const DWORD err = GetLastError();
         char buf[256];
         Win32ConvertErrMsg(err, buf, 256);
-        Printf("Win32 failed to open file: %s", buf);
+        Print("Win32 failed to open file: ");
+        Print(buf);
+        Print("\n");
     }
     return {.ptr = handle};
 }
@@ -265,7 +258,7 @@ DirEntry IterateFolderBegin(DirIterator* outIter, const char* path)
         return {};
 
     char pattern[1024];
-    snprintf(pattern, sizeof(pattern), "%s/*", path);
+    FormatTo<"{}/*">(pattern, sizeof(pattern), path);
 
     WIN32_FIND_DATA ffd;
     win32It->hFind = FindFirstFileA(pattern, &ffd);
