@@ -91,7 +91,7 @@ float3 ACESFilm(float3 x)
     return saturate((x * (a * x + b)) / (x * (c * x + d) + e));
 }
 
-float4 PS(VertexOut vout) : SV_TARGET
+float4 PS(VertexOut vout, bool isFront : SV_IsFrontFace) : SV_TARGET
 {
     StructuredBuffer<ShaderMaterial> materials = ResourceDescriptorHeap[gFrame.materialBufferIndex];
     const ShaderMaterial material = materials[gDrawArgs.materialIndex];
@@ -114,6 +114,9 @@ float4 PS(VertexOut vout) : SV_TARGET
         const float3 scaledNormal = normalize(float3(xy, z) * float3(material.occRoughMetalNormalFactors.w, material.occRoughMetalNormalFactors.w, 1.0f));
         normal = normalize(mul(scaledNormal, tbn));
     }
+
+    if (isFront)
+        normal = normal;
  
     const float3 occRoughMetalSample = SampleOptional4(material.occRoughMetalTex, gSamplerAnisotropicWrap, vout.uv).xyz;
     const float occlusion = 1.0f + material.occRoughMetalNormalFactors.x * (occRoughMetalSample.x - 1.0f);

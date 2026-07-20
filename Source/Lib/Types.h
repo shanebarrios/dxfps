@@ -114,7 +114,7 @@ template <typename T> struct AssetHandle
         return !(*this == other);
     }
 
-    operator bool() const { return (*this).operator->() != nullptr; }
+    explicit operator bool() const { return (*this).operator->() != nullptr; }
 
     bool operator!() const { return (*this).operator->() == nullptr; }
 };

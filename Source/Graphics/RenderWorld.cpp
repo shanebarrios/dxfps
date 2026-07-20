@@ -53,7 +53,7 @@ void RenderWorld::Init()
     //  .direction = dir});
     mLights.Append(Light{.type = LightType::Point,
                          .color = {10.0f, 10.0f, 10.0f},
-                         .position = {0.0f, 6.0f, 0.0f}});
+                         .position = {1.0f, 6.0f, 0.0f}});
 }
 void RenderWorld::Shutdown()
 {
@@ -239,8 +239,8 @@ void RenderWorld::InitPass(MeshPass& pass)
             .bits = {
                 .depth = 0,
                 .submesh = obj.submesh.submesh,
-                .mesh = obj.submesh.mesh,
-                .material = static_cast<u64>(obj.material),
+                .mesh = obj.submesh.mesh.index,
+                .material = obj.material.index,
                 .pipeline = gRenderer.GetPipeline(getPipelineKey(mat)),
                 .transparent = mat.blendMode != BlendMode::Opaque,
             }};

@@ -271,9 +271,9 @@ static constexpr D3D12_RASTERIZER_DESC RasterizerDescDefault{
     .FillMode = D3D12_FILL_MODE_SOLID,
     .CullMode = D3D12_CULL_MODE_BACK,
     .FrontCounterClockwise = FALSE,
-    .DepthBias = 0,
+    .DepthBias = 100,
     .DepthBiasClamp = 0.0f,
-    .SlopeScaledDepthBias = 0.0f,
+    .SlopeScaledDepthBias = 1.5f,
     .DepthClipEnable = TRUE,
     .MultisampleEnable = FALSE,
     .AntialiasedLineEnable = FALSE,
@@ -396,9 +396,9 @@ void Renderer::InitPipelines()
                             .CullMode = doubleSided ? D3D12_CULL_MODE_NONE
                                                     : D3D12_CULL_MODE_BACK,
                             .FrontCounterClockwise = FALSE,
-                            .DepthBias = 0,
+                            .DepthBias = 100,
                             .DepthBiasClamp = 0.0f,
-                            .SlopeScaledDepthBias = 0.0f,
+                            .SlopeScaledDepthBias = 1.5f,
                             .DepthClipEnable = TRUE,
                             .MultisampleEnable = FALSE,
                             .AntialiasedLineEnable = FALSE,
@@ -607,8 +607,8 @@ void Renderer::DrawMeshPass(const RenderWorld& world, const MeshPass& pass,
 
             const DrawArgs args{
                 .firstInstanceIndex = batch.first,
-                .materialIndex =
-                    batch.material ? batch.material.index : static_cast<u32>(-1),
+                .materialIndex = batch.material ? batch.material.index
+                                                : static_cast<u32>(-1),
                 .instanceBufferIndex = pass.instanceBuffer.GetSRVIndex()};
             ctx.SetPushConstants(args);
             ctx.DrawIndexedInstanced(
