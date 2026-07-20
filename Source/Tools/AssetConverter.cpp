@@ -39,7 +39,8 @@ static void GenerateTangents(Span<const Graphics::VertexPos32> positions,
                              Span<const Graphics::VertexNorm32> normals,
                              Span<const Graphics::VertexUV32> uvs,
                              Span<const u32> indices,
-                             Span<Graphics::VertexTan32> outTangents, u32 vertexOffset, u32 indexOffset)
+                             Span<Graphics::VertexTan32> outTangents,
+                             u32 vertexOffset, u32 indexOffset)
 {
     ASSERT(indices.Size() % 3 == 0);
 
@@ -54,7 +55,7 @@ static void GenerateTangents(Span<const Graphics::VertexPos32> positions,
 
         const Math::Point3 p0{positions[i0].x, positions[i0].y,
                               positions[i0].z};
-        const Math::Point3 p1{positions[i1].x, positions [i1].y,
+        const Math::Point3 p1{positions[i1].x, positions[i1].y,
                               positions[i1].z};
         const Math::Point3 p2{positions[i2].x, positions[i2].y,
                               positions[i2].z};
@@ -70,7 +71,7 @@ static void GenerateTangents(Span<const Graphics::VertexPos32> positions,
 
         const Math::Dir3 e1 = p1 - p0;
         const Math::Dir3 e2 = p2 - p0;
-        
+
         const float det = du1 * dv2 - du2 * dv1;
         if (Math::Abs(det) < 1e-8f)
             continue;
@@ -91,8 +92,7 @@ static void GenerateTangents(Span<const Graphics::VertexPos32> positions,
     {
         const Math::Dir3 u1{normals[i].x, normals[i].y, normals[i].z};
         const Math::Dir3 u2 = tangents[i] - Math::Project(tangents[i], u1);
-        const Math::Dir3 u3 = 
-                             bittangents[i] -
+        const Math::Dir3 u3 = bittangents[i] -
                               Math::Project(bittangents[i], u1) -
                               Math::Project(bittangents[i], u2);
         // Normal is already normalized
@@ -214,14 +214,13 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
             }
             else
             {
-                GenerateTangents(positions, normals, uvs, indices,
-                                tangents, vertexBegin, submesh.indexBegin);
+                GenerateTangents(positions, normals, uvs, indices, tangents,
+                                 vertexBegin, submesh.indexBegin);
             }
 
             submeshes.Append(submesh);
         }
 
-        
         for (u32 i = 0; i < indices.Size(); i += 3)
         {
             // GLTF uses a different winding order than the engine
@@ -293,7 +292,9 @@ static void ConvertGLTFNodes(const GLTF::Asset& asset,
     u32 nodeIndex = 0;
     for (const GLTF::Node& node : asset.nodes)
     {
-        const Math::Mat4 correctedTransform = Math::Mat4::Scale(-1.0f, 1.0f, 1.0f) * node.transform * Math::Mat4::Scale(-1.0f, 1.0f, 1.0f);
+        const Math::Mat4 correctedTransform =
+            Math::Mat4::Scale(-1.0f, 1.0f, 1.0f) * node.transform *
+            Math::Mat4::Scale(-1.0f, 1.0f, 1.0f);
         Math::Mat4Cpy(correctedTransform, transforms[nodeIndex].Data());
         if (!node.name.Empty())
         {
@@ -446,7 +447,9 @@ static void ConvertGLTFMaterials(const GLTF::Asset& asset,
         header.metallicFactor = pbrMetalRough.metallicFactor;
         header.roughnessFactor = pbrMetalRough.roughnessFactor;
         header.emissiveFactor = gltfMat.emissiveFactor;
-        header.alphaCutoff = gltfMat.alphaMode == GLTF::AlphaMode::Opaque ? 1.0f : gltfMat.alphaCutoff;
+        header.alphaCutoff = gltfMat.alphaMode == GLTF::AlphaMode::Opaque
+                                 ? 1.0f
+                                 : gltfMat.alphaCutoff;
         header.shaderType = ShaderType::PBR;
         header.flags = 0;
 

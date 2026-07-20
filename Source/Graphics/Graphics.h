@@ -301,3 +301,5 @@ struct ComputeContext : public Context
 };
 
 } // namespace Graphics
+  //
+namespace Gfx = Graphics;

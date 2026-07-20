@@ -30,50 +30,50 @@ class Renderer
 
     void DrawRenderWorld(const RenderWorld& world);
 
-    void DrawMainPass(const RenderWorld& world, Graphics::GraphicsContext* ctx);
+    void DrawMainPass(const RenderWorld& world, Graphics::GraphicsContext& ctx);
 
     void DrawShadowPass(const RenderWorld& world,
-                        Graphics::GraphicsContext* ctx);
+                        Graphics::GraphicsContext& ctx);
 
     void DrawMeshPass(const RenderWorld& world, const MeshPass& pass,
-                      Graphics::GraphicsContext* ctx);
+                      Graphics::GraphicsContext& ctx);
 
     MeshSuballocation SuballocateMesh(usize size);
 
     void FreeMeshSuballocation(MeshSuballocation& alloc);
 
-    Graphics::GPUBuffer* GetMegaMeshBuffer() { return mMegaBuffer; }
+    Graphics::GPUBuffer& GetMegaMeshBuffer() { return mMegaBuffer; }
 
   private:
     void InitPipelines();
 
-    void SetFrameConstants(Graphics::GraphicsContext* ctx,
+    void SetFrameConstants(Graphics::GraphicsContext& ctx,
                            const RenderWorld& scene);
 
-    void SetCameraConstants(Graphics::GraphicsContext* ctx,
+    void SetCameraConstants(Graphics::GraphicsContext& ctx,
                             const Camera& camera);
 
   private:
-    Array<Graphics::GPUBuffer*, Graphics::FramesInFlight>
+    Array<Graphics::GPUBuffer, Graphics::FramesInFlight>
         mFrameConstantBuffers{};
     usize mConstantBufferOffset = 0;
 
-    Graphics::GraphicsContext* mGraphicsContext = nullptr;
+    Graphics::GraphicsContext mGraphicsContext{};
 
-    Graphics::Texture* mMSAARenderTex = nullptr;
-    Graphics::Texture* mShadowMap = nullptr;
+    Graphics::Texture mMSAARenderTex{};
+    Graphics::Texture mShadowMap{};
     Array<Descriptor, 6> mShadowMapDSVS{};
 
-    Graphics::Texture* mDepthBuffer = nullptr;
+    Graphics::Texture mDepthBuffer{};
 
-    Graphics::GPUBuffer* mMegaBuffer = nullptr;
+    Graphics::GPUBuffer mMegaBuffer{};
     D3D12MA::VirtualBlock* mMegaBlock = nullptr;
 
     ID3D12CommandSignature* mIndirectDrawSignature = nullptr;
 
     HashTable<PipelineKey, PipelineIndex> mPipelineMap{};
-    DynArray<Graphics::Pipeline*> mObjectPipelines{};
-    Graphics::Pipeline* mColoredCubePipeline{};
+    DynArray<Graphics::Pipeline> mObjectPipelines{};
+    Graphics::Pipeline mColoredCubePipeline{};
 };
 } // namespace Graphics
   //

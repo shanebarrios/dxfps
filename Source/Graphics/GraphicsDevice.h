@@ -78,28 +78,30 @@ class Device
 
     void ResizeDrawWindow(int width, int height);
 
-    Texture* GetBackbuffer() { return &mSwapchainBuffers[mSwapchainIndex]; }
+    Texture& GetBackbuffer() { return mSwapchainBuffers[mSwapchainIndex]; }
 
-    Pipeline* CreateGraphicsPipeline(const GraphicsPipelineDesc& desc);
-    Pipeline* CreateComputePipeline(const ComputePipelineDesc& desc);
+    bool CreateGraphicsPipeline(const GraphicsPipelineDesc& desc,
+                                Pipeline& pipeline);
+    bool CreateComputePipeline(const ComputePipelineDesc& desc,
+                               Pipeline& pipeline);
 
-    GraphicsContext* CreateGraphicsContext();
-    ComputeContext* CreateComputeContext();
+    bool CreateGraphicsContext(GraphicsContext& ctx);
+    bool CreateComputeContext(ComputeContext& ctx);
 
-    Texture* CreateTexture(const TextureDesc& desc, const void* data);
-    GPUBuffer* CreateBuffer(const BufferDesc& desc);
+    bool CreateTexture(const TextureDesc& desc, const void* data,
+                       Texture& texture);
+    bool CreateBuffer(const BufferDesc& desc, GPUBuffer& buffer);
 
-    Descriptor CreateSRV(GPUBuffer* buffer, usize offset, usize size,
+    Descriptor CreateSRV(GPUBuffer& buffer, usize offset, usize size,
                          DXGI_FORMAT format);
-    Descriptor CreateArrayDSV(Texture* texture, usize mip, usize firstIndex,
+    Descriptor CreateArrayDSV(Texture& texture, usize mip, usize firstIndex,
                               usize count, DXGI_FORMAT format);
 
-
     // TODO
-    void DestroyPipeline(Pipeline* pipeline);
-    void DestroyContext(Context* context);
-    void DestroyTexture(Texture* texture);
-    void DestroyBuffer(GPUBuffer* buffer);
+    void DestroyPipeline(Pipeline& pipeline);
+    void DestroyContext(Context& context);
+    void DestroyTexture(Texture& texture);
+    void DestroyBuffer(GPUBuffer& buffer);
 
     Receipt SubmitContext(Context* ctx);
 

@@ -14,19 +14,20 @@ void Renderer::Init()
 
     InitPipelines();
 
-    for (GPUBuffer*& buf : mFrameConstantBuffers)
+    for (GPUBuffer& buf : mFrameConstantBuffers)
     {
-        buf = gGraphicsDevice.CreateBuffer({.size = TempBufferSize,
-                                            .stride = 0,
-                                            .viewFlags = BufferView_None,
-                                            .access = BufferAccess::GPUUpload});
-    }
-
-    mMegaBuffer =
-        gGraphicsDevice.CreateBuffer({.size = 256_MB,
+        gGraphicsDevice.CreateBuffer({.size = TempBufferSize,
                                       .stride = 0,
                                       .viewFlags = BufferView_None,
-                                      .access = BufferAccess::GPUUpload});
+                                      .access = BufferAccess::GPUUpload},
+                                     buf);
+    }
+
+    gGraphicsDevice.CreateBuffer({.size = 256_MB,
+                                  .stride = 0,
+                                  .viewFlags = BufferView_None,
+                                  .access = BufferAccess::GPUUpload},
+                                 mMegaBuffer);
     constexpr D3D12MA::VIRTUAL_BLOCK_DESC megaBlockDesc{
         .Flags = D3D12MA::VIRTUAL_BLOCK_FLAG_NONE,
         .Size = 256_MB,
@@ -49,7 +50,7 @@ void Renderer::Init()
             ClearValue{.type = ClearValue::DepthStencil,
                        .format = DXGI_FORMAT_D24_UNORM_S8_UINT,
                        .depthStencil = {.depth = 1.0f, .stencil = 0}}}};
-    mDepthBuffer = gGraphicsDevice.CreateTexture(depthDesc, nullptr);
+    gGraphicsDevice.CreateTexture(depthDesc, nullptr, mDepthBuffer);
 
     const TextureDesc backMSAADesc{
         .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
@@ -67,7 +68,7 @@ void Renderer::Init()
             ClearValue{.type = ClearValue::Color,
                        .format = DX12::BackBufferFormat,
                        .color = {.value = {0.05f, 0.05f, 0.05f, 1.0f}}}}};
-    mMSAARenderTex = gGraphicsDevice.CreateTexture(backMSAADesc, nullptr);
+    gGraphicsDevice.CreateTexture(backMSAADesc, nullptr, mMSAARenderTex);
 
     const TextureDesc shadowMapDesc{
         .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
@@ -86,7 +87,7 @@ void Renderer::Init()
             .format = DXGI_FORMAT_D32_FLOAT,
             .depthStencil = {.depth = 1.0f, .stencil = 0}}},
         .cubeMap = true};
-    mShadowMap = gGraphicsDevice.CreateTexture(shadowMapDesc, nullptr);
+    gGraphicsDevice.CreateTexture(shadowMapDesc, nullptr, mShadowMap);
     for (usize i = 0; i < 6; i++)
     {
         mShadowMapDSVS[i] = gGraphicsDevice.CreateArrayDSV(
@@ -108,20 +109,20 @@ void Renderer::Init()
             static_cast<TextureViewFlags>(TextureView_Uav | TextureView_Srv),
         .optimizedClear = {}};
 
-    mGraphicsContext = gGraphicsDevice.CreateGraphicsContext();
+    gGraphicsDevice.CreateGraphicsContext(mGraphicsContext);
 }
 
 void Renderer::Shutdown()
 {
     gGraphicsDevice.WaitIdle();
 
-    for (auto pipeline : mObjectPipelines)
+    for (Pipeline& pipeline : mObjectPipelines)
     {
         gGraphicsDevice.DestroyPipeline(pipeline);
     }
     gGraphicsDevice.DestroyPipeline(mColoredCubePipeline);
 
-    for (GPUBuffer* buf : mFrameConstantBuffers)
+    for (GPUBuffer& buf : mFrameConstantBuffers)
     {
         gGraphicsDevice.DestroyBuffer(buf);
     }
@@ -159,7 +160,7 @@ void Renderer::OnResize(int width, int height)
         .optimizedClear = {
             ClearValue{.type = ClearValue::DepthStencil,
                        .depthStencil = {.depth = 1.0f, .stencil = 0}}}};
-    mDepthBuffer = gGraphicsDevice.CreateTexture(depthDesc, nullptr);
+    gGraphicsDevice.CreateTexture(depthDesc, nullptr, mDepthBuffer);
 
     const TextureDesc backDescMSAA{
         .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
@@ -177,7 +178,7 @@ void Renderer::OnResize(int width, int height)
             ClearValue{.type = ClearValue::Color,
                        .color = {.value = {0.05f, 0.05f, 0.05f, 1.0f}}}}};
 
-    mMSAARenderTex = gGraphicsDevice.CreateTexture(backDescMSAA, nullptr);
+    gGraphicsDevice.CreateTexture(backDescMSAA, nullptr, mMSAARenderTex);
 }
 
 PipelineIndex Renderer::GetPipeline(PipelineKey key)
@@ -292,7 +293,6 @@ static constexpr D3D12_DEPTH_STENCIL_DESC DepthStencilDescDefault{
 
 void Renderer::InitPipelines()
 {
-
     const ArenaScope scope{gMemorySystem.GetScratch()};
 
     auto loadShader = [&](StringView name) -> Shader {
@@ -352,7 +352,7 @@ void Renderer::InitPipelines()
         shaders.Insert(name, loadShader(name)); //
     }
 
-    mColoredCubePipeline = gGraphicsDevice.CreateGraphicsPipeline(
+    gGraphicsDevice.CreateGraphicsPipeline(
         {.vertexShader = getShader("CubeVS"),
          .pixelShader = getShader("ColorPS"),
          .rasterizerDesc = RasterizerDescDefault,
@@ -363,7 +363,8 @@ void Renderer::InitPipelines()
          .depthStencilFormat = DX12::DepthStencilFormat,
          .numRenderTargets = 1,
          .sampleDesc = {.Count = 4, .Quality = 0},
-         .topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE});
+         .topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE},
+        mColoredCubePipeline);
 
     mObjectPipelines.Append({});
 
@@ -434,8 +435,8 @@ void Renderer::InitPipelines()
 
                         desc.topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 
-                        Graphics::Pipeline* pipeline =
-                            gGraphicsDevice.CreateGraphicsPipeline(desc);
+                        Graphics::Pipeline pipeline{};
+                        gGraphicsDevice.CreateGraphicsPipeline(desc, pipeline);
 
                         const PipelineKey key{
                             .bits = {.passType = passType,
@@ -460,24 +461,24 @@ void Renderer::BeginFrame()
 {
     gGraphicsDevice.BeginFrame();
     mConstantBufferOffset = 0;
-    mGraphicsContext->Reset();
-    mGraphicsContext->InsertBarrier(mMSAARenderTex,
-                                    D3D12_RESOURCE_STATE_RENDER_TARGET);
-    mGraphicsContext->InsertBarrier(mShadowMap,
-                                    D3D12_RESOURCE_STATE_DEPTH_WRITE);
-    mGraphicsContext->FlushBarriers();
+    mGraphicsContext.Reset();
+    mGraphicsContext.InsertBarrier(&mMSAARenderTex,
+                                   D3D12_RESOURCE_STATE_RENDER_TARGET);
+    mGraphicsContext.InsertBarrier(&mShadowMap,
+                                   D3D12_RESOURCE_STATE_DEPTH_WRITE);
+    mGraphicsContext.FlushBarriers();
 }
 
 void Renderer::DrawRenderWorld(const RenderWorld& world)
 {
-    GraphicsContext* ctx = mGraphicsContext;
-    ctx->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    GraphicsContext& ctx = mGraphicsContext;
+    ctx.SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
     SetFrameConstants(ctx, world);
     DrawShadowPass(world, ctx);
     DrawMainPass(world, ctx);
 
-    ctx->SetPipeline(mColoredCubePipeline);
+    ctx.SetPipeline(&mColoredCubePipeline);
     for (const auto& light : world.mLights)
     {
         if (light.type == LightType::Point)
@@ -493,24 +494,24 @@ void Renderer::DrawRenderWorld(const RenderWorld& world)
                     Math::Mat4::Translate(light.position.x, light.position.y,
                                           light.position.z),
                 .color = {light.color.x, light.color.y, light.color.z, 1.0f}};
-            ctx->SetPushConstants(constants);
-            ctx->DrawInstanced(36, 1, 0, 0);
+            ctx.SetPushConstants(constants);
+            ctx.DrawInstanced(36, 1, 0, 0);
         }
     }
 }
 
-void Renderer::DrawShadowPass(const RenderWorld& world, GraphicsContext* ctx)
+void Renderer::DrawShadowPass(const RenderWorld& world, GraphicsContext& ctx)
 {
     const Viewport viewport{.rect = {0.0f, 0.0f, 2048.0f, 2048.0f},
                             .minDepth = 0.0f,
                             .maxDepth = 1.0f};
-    ctx->SetViewports({&viewport, 1});
+    ctx.SetViewports({&viewport, 1});
     const RectInt scissors{.x = 0, .y = 0, .width = 2048, .height = 2048};
-    ctx->SetScissorRects({&scissors, 1});
+    ctx.SetScissorRects({&scissors, 1});
 
     for (const Descriptor& view : mShadowMapDSVS)
     {
-        ctx->ClearDepthStencil(view, 1.0f, 0);
+        ctx.ClearDepthStencil(view, 1.0f, 0);
     }
 
     static constexpr Array<Float3, 6> cubeDirs = {{{1.0f, 0.0f, 0.0f},
@@ -535,7 +536,7 @@ void Renderer::DrawShadowPass(const RenderWorld& world, GraphicsContext* ctx)
         {
             for (usize i = 0; i < 6; i++)
             {
-                ctx->SetRenderTargets({}, mShadowMapDSVS[i]);
+                ctx.SetRenderTargets({}, mShadowMapDSVS[i]);
                 const auto view = Math::Mat4::LookAt(
                     Math::Point3{light.position},
                     Math::Dir3{cubeDirs[i]} + Math::Point3{light.position},
@@ -544,11 +545,11 @@ void Renderer::DrawShadowPass(const RenderWorld& world, GraphicsContext* ctx)
                 CameraConstants constants{};
                 constants.viewProj = viewProj;
                 memcpy(mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()]
-                               ->mapped +
+                               .mapped +
                            mConstantBufferOffset,
                        &constants, sizeof(constants));
-                ctx->SetConstantBuffer(
-                    1, mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()],
+                ctx.SetConstantBuffer(
+                    1, &mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()],
                     mConstantBufferOffset);
                 mConstantBufferOffset += AlignUp(sizeof(constants), 256);
                 DrawMeshPass(world, world.mShadowPass, ctx);
@@ -557,57 +558,60 @@ void Renderer::DrawShadowPass(const RenderWorld& world, GraphicsContext* ctx)
     }
 }
 
-void Renderer::DrawMainPass(const RenderWorld& world, GraphicsContext* ctx)
+void Renderer::DrawMainPass(const RenderWorld& world, GraphicsContext& ctx)
 {
-    ctx->SetRenderTargets({&mMSAARenderTex, 1}, mDepthBuffer);
+    Texture* targets[] = {&mMSAARenderTex};
+    ctx.SetRenderTargets(targets, &mDepthBuffer);
     const Viewport viewport{
         .rect = {0.0f, 0.0f,
                  static_cast<float>(gGraphicsDevice.GetDisplayWidth()),
                  static_cast<float>(gGraphicsDevice.GetDisplayHeight())},
         .minDepth = 0.0f,
         .maxDepth = 1.0f};
-    ctx->SetViewports({&viewport, 1});
+    ctx.SetViewports({&viewport, 1});
     const RectInt scissors{
         .x = 0,
         .y = 0,
         .width = static_cast<int>(gGraphicsDevice.GetDisplayWidth()),
         .height = static_cast<int>(gGraphicsDevice.GetDisplayHeight())};
-    ctx->SetScissorRects({&scissors, 1});
-    ctx->ClearRenderTarget(
-        mMSAARenderTex, RGBA32F{.r = 0.05f, .g = 0.05f, .b = 0.05f, .a = 1.0f});
-    ctx->ClearDepthStencil(mDepthBuffer, 1.0f, 0);
-    ctx->InsertBarrier(mShadowMap, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-    ctx->FlushBarriers();
+    ctx.SetScissorRects({&scissors, 1});
+    ctx.ClearRenderTarget(
+        &mMSAARenderTex,
+        RGBA32F{.r = 0.05f, .g = 0.05f, .b = 0.05f, .a = 1.0f});
+    ctx.ClearDepthStencil(&mDepthBuffer, 1.0f, 0);
+    ctx.InsertBarrier(&mShadowMap, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    ctx.FlushBarriers();
 
     SetCameraConstants(ctx, world.mCamera);
     DrawMeshPass(world, world.mMainPass, ctx);
 }
 
 void Renderer::DrawMeshPass(const RenderWorld& world, const MeshPass& pass,
-                            Graphics::GraphicsContext* ctx)
+                            Graphics::GraphicsContext& ctx)
 {
-    ctx->SetIndexBuffer(mMegaBuffer, DXGI_FORMAT_R32_UINT);
+    ctx.SetIndexBuffer(&mMegaBuffer, DXGI_FORMAT_R32_UINT);
 
     for (const Multibatch& multibatch : pass.multibatches)
     {
         const Batch& first = pass.indirectBatches[multibatch.first];
-        Graphics::Pipeline* pipeline =
+        Graphics::Pipeline& pipeline =
             mObjectPipelines[GetPipeline(first.pipeline)];
-        ctx->SetPipeline(pipeline);
+        ctx.SetPipeline(&pipeline);
 
         for (usize i = multibatch.first;
              i < multibatch.first + multibatch.count; i++)
         {
             const Batch& batch = pass.indirectBatches[i];
-            const Mesh& mesh = world.mMeshes[batch.submesh.mesh];
+            const Mesh& mesh = *batch.submesh.mesh;
             const Submesh& submesh = mesh.submeshes[batch.submesh.submesh];
 
             const DrawArgs args{
                 .firstInstanceIndex = batch.first,
-                .materialIndex = static_cast<u32>(batch.material),
-                .instanceBufferIndex = pass.instanceBuffer->GetSRVIndex()};
-            ctx->SetPushConstants(args);
-            ctx->DrawIndexedInstanced(
+                .materialIndex =
+                    batch.material ? batch.material.index : static_cast<u32>(-1),
+                .instanceBufferIndex = pass.instanceBuffer.GetSRVIndex()};
+            ctx.SetPushConstants(args);
+            ctx.DrawIndexedInstanced(
                 submesh.indexCount, batch.count,
                 submesh.indexBegin + mesh.indexView.offset / sizeof(u32), 0, 0);
         }
@@ -616,23 +620,23 @@ void Renderer::DrawMeshPass(const RenderWorld& world, const MeshPass& pass,
 
 void Renderer::EndFrame()
 {
-    Graphics::Texture* backbuffer = gGraphicsDevice.GetBackbuffer();
+    Graphics::Texture& backbuffer = gGraphicsDevice.GetBackbuffer();
 
-    mGraphicsContext->InsertBarrier(mMSAARenderTex,
-                                    D3D12_RESOURCE_STATE_RESOLVE_SOURCE);
-    mGraphicsContext->InsertBarrier(backbuffer,
-                                    D3D12_RESOURCE_STATE_RESOLVE_DEST);
-    mGraphicsContext->FlushBarriers();
-    mGraphicsContext->ResolveImage(mMSAARenderTex, backbuffer);
+    mGraphicsContext.InsertBarrier(&mMSAARenderTex,
+                                   D3D12_RESOURCE_STATE_RESOLVE_SOURCE);
+    mGraphicsContext.InsertBarrier(&backbuffer,
+                                   D3D12_RESOURCE_STATE_RESOLVE_DEST);
+    mGraphicsContext.FlushBarriers();
+    mGraphicsContext.ResolveImage(&mMSAARenderTex, &backbuffer);
 
-    mGraphicsContext->InsertBarrier(backbuffer, D3D12_RESOURCE_STATE_PRESENT);
-    mGraphicsContext->FlushBarriers();
-    gGraphicsDevice.SubmitContext(mGraphicsContext);
+    mGraphicsContext.InsertBarrier(&backbuffer, D3D12_RESOURCE_STATE_PRESENT);
+    mGraphicsContext.FlushBarriers();
+    gGraphicsDevice.SubmitContext(&mGraphicsContext);
     gGraphicsDevice.EndFrame();
     gGraphicsDevice.Present();
 }
 
-void Renderer::SetFrameConstants(Graphics::GraphicsContext* ctx,
+void Renderer::SetFrameConstants(Graphics::GraphicsContext& ctx,
                                  const RenderWorld& world)
 {
     FrameConstants constants{};
@@ -640,23 +644,23 @@ void Renderer::SetFrameConstants(Graphics::GraphicsContext* ctx,
     constants.deltaTime = 0;
     constants.ambientLight = world.mAmbientLight;
     constants.numLights = static_cast<i32>(world.mLights.Size());
-    constants.materialBufferIndex = world.mMaterialBuffer->GetSRVIndex();
-    constants.objectBufferIndex = world.mObjectBuffer->GetSRVIndex();
-    constants.shadowMapIndex = mShadowMap->GetSRVIndex();
+    constants.materialBufferIndex = world.mMaterialBuffer.GetSRVIndex();
+    constants.objectBufferIndex = world.mObjectBuffer.GetSRVIndex();
+    constants.shadowMapIndex = mShadowMap.GetSRVIndex();
 
     memcpy(&constants.lights, world.mLights.Data(),
            world.mLights.Size() * sizeof(Light));
-    memcpy(mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()]->mapped +
+    memcpy(mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()].mapped +
                mConstantBufferOffset,
            &constants, sizeof(FrameConstants));
 
-    ctx->SetConstantBuffer(
-        2, mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()],
+    ctx.SetConstantBuffer(
+        2, &mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()],
         mConstantBufferOffset);
     mConstantBufferOffset += AlignUp<usize>(sizeof(constants), 256);
 }
 
-void Renderer::SetCameraConstants(Graphics::GraphicsContext* ctx,
+void Renderer::SetCameraConstants(Graphics::GraphicsContext& ctx,
                                   const Camera& camera)
 {
     auto view = camera.GetWorldToView();
@@ -683,12 +687,12 @@ void Renderer::SetCameraConstants(Graphics::GraphicsContext* ctx,
     constants.nearPlane = camera.GetNearPlane();
     constants.farPlane = camera.GetFarPlane();
 
-    memcpy(mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()]->mapped +
+    memcpy(mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()].mapped +
                mConstantBufferOffset,
            &constants, sizeof(constants));
 
-    ctx->SetConstantBuffer(
-        1, mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()],
+    ctx.SetConstantBuffer(
+        1, &mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()],
         mConstantBufferOffset);
     mConstantBufferOffset += AlignUp<usize>(sizeof(constants), 256);
 }

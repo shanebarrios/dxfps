@@ -34,6 +34,13 @@ void HRToStr(HRESULT hr, char* buf, usize bufSize);
 [[noreturn]] void FatalHR(HRESULT hr, const char* expr, const char* file,
                           int line);
 
+template <typename T> inline void SafeRelease(T*& ptr)
+{
+    if (ptr)
+        ptr->Release();
+    ptr = nullptr;
+}
+
 #define HR_CHECK(expr)                                                         \
     do                                                                         \
     {                                                                          \

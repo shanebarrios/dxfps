@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Lib/DynArray.h"
+#include "Lib/HashTable.h"
 #include "Lib/Span.h"
 #include "Lib/String.h"
 #include "Lib/Types.h"

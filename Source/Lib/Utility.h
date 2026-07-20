@@ -109,6 +109,12 @@ template <typename T> struct IsSame<T, T> : TrueType
 {
 };
 
+template <typename T, typename U>
+inline constexpr bool IsSameV = IsSame<T, U>::Value;
+
+template <typename T, typename U>
+concept SameAs = IsSameV<T, U>;
+
 template <typename T, typename... Ts> struct IsAnyOf : FalseType
 {
 };

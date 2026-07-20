@@ -118,7 +118,7 @@ void GraphicsContext::SetRenderTargets(Span<Texture* const> targets,
               D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT>
         targetDescriptors;
     ASSERT(targets.Size() < targetDescriptors.Capacity());
-
+    
     for (const Texture* tex : targets)
     {
         ASSERT(tex->rtvDescriptor.handleCpu.ptr);

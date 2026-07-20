@@ -1,15 +1,10 @@
-#include "Graphics/TextureHelpers.h"
+#include "Assets/AssetLib.h"
+#include "Core/AssetLoader.h"
 #include "Core/File.h"
 #include "Core/Logger.h"
 #include "Core/Memory.h"
-#include "Graphics/DX12Utils.h"
 #include "Graphics/GraphicsDevice.h"
-#include "Graphics/RenderCommon.h"
 #include "Lib/String.h"
-#include "Platform/Win32/Win32Common.h"
-
-namespace Graphics
-{
 
 struct DDS_PIXELFORMAT
 {
@@ -72,19 +67,22 @@ static constexpr DWORD DDSD_MIPMAPCOUNT = 0x20000;
 static constexpr DWORD DDSD_LINEARSIZE = 0x80000;
 static constexpr DWORD DDSD_DEPTH = 0x800000;
 
-Texture* LoadTextureFromDDS(const char* name)
+template <>
+bool AssetLoader<Gfx::Texture>::Load(StringView path, Gfx::Texture& asset)
 {
-    File* file = gFileSystem.OpenFileRead(name);
+
+    const char* name = path.Data();
+    File* file = gFileSystem.OpenFileRead(Assets::GetPath(path));
     if (!file)
     {
         LOG_ERROR("Failed to open texture file at %s", name);
-        return nullptr;
+        return false;
     }
 
     if (file->GetSize() < 128)
     {
         LOG_ERROR("DDS file %s is too small", name);
-        return nullptr;
+        return false;
     }
 
     alignas(4) u8 buf[sizeof(DDS_HEADER) + sizeof(DWORD)];
@@ -97,7 +95,7 @@ Texture* LoadTextureFromDDS(const char* name)
     {
         LOG_ERROR("Invalid DDS file at %s", name);
         gFileSystem.Close(file);
-        return nullptr;
+        return false;
     }
 
     const DDS_HEADER header =
@@ -121,21 +119,21 @@ Texture* LoadTextureFromDDS(const char* name)
     {
         LOG_ERROR("Missing required DDS flags");
         gFileSystem.Close(file);
-        return nullptr;
+        return false;
     }
 
     if (header.dwSize != 124)
     {
         LOG_ERROR("Invalid dwSize");
         gFileSystem.Close(file);
-        return nullptr;
+        return false;
     }
 
     if (!(header.ddspf.dwFlags & DDS_FOURCC))
     {
         LOG_ERROR("Expected texture to have DDS_FOURCC flag set");
         gFileSystem.Close(file);
-        return nullptr;
+        return false;
     }
 
     DXGI_FORMAT format;
@@ -190,7 +188,7 @@ Texture* LoadTextureFromDDS(const char* name)
         default:
             LOG_ERROR("Unsupported texture format %d", header.ddspf.dwFourCC);
             gFileSystem.Close(file);
-            return nullptr;
+            return false;
         }
     }
     const usize mipCount = header.dwMipMapCount == 0 ? 1 : header.dwMipMapCount;
@@ -217,10 +215,14 @@ Texture* LoadTextureFromDDS(const char* name)
     auto* textureData = arenaScope.AllocateArr<u8>(dataSize);
     file->Read(textureData, dataSize);
 
-    const TextureDesc desc = {.resourceDesc = resourceDesc,
-                              .viewFlags = TextureView_Srv};
-    Texture* ret = gGraphicsDevice.CreateTexture(desc, textureData);
+    const Gfx::TextureDesc desc = {.resourceDesc = resourceDesc,
+                                   .viewFlags = Gfx::TextureView_Srv};
+    const bool ret = gGraphicsDevice.CreateTexture(desc, textureData, asset);
     gFileSystem.Close(file);
     return ret;
-} // namespace DX12
-} // namespace Graphics
+}
+
+template <> void AssetLoader<Gfx::Texture>::Unload(Gfx::Texture& asset)
+{
+    gGraphicsDevice.DestroyTexture(asset);
+}

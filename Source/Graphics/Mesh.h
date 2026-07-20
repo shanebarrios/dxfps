@@ -2,6 +2,7 @@
 
 #include "Graphics/Graphics.h"
 #include "Graphics/Renderer.h"
+
 namespace Graphics
 {
 
@@ -52,7 +53,7 @@ struct Submesh
 {
     u32 indexBegin;
     u32 indexCount;
-    MaterialIndex material;
+    AssetHandle<Material> material;
 };
 
 struct Mesh

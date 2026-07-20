@@ -1,5 +1,6 @@
 #include "Core/Engine.h"
 #include "Assets/AssetLib.h"
+#include "Core/AssetManager.h"
 #include "Core/Events.h"
 #include "Core/Logger.h"
 #include "Core/Window.h"
@@ -41,9 +42,10 @@ void Init()
     gMainWindow.SetCursorMode(CursorMode::Hidden);
     gEventSystem.Init();
     gRenderer.Init();
+    gAssetManager.Init();
     gRenderWorld.Init();
-
-    gRenderWorld.LoadPrefab(Assets::GetPath("Models/Sponza/Sponza.pfab"));
+    gRenderWorld.InstantiatePrefab("Models/Sponza/Sponza.pfab",
+                                   Math::Mat4::Identity());
     gRenderWorld.Build();
     gGraphicsDevice.WaitIdle();
 
@@ -55,6 +57,7 @@ void Shutdown()
     LOG_INFO("Engine shutting down");
     gGraphicsDevice.WaitIdle();
     gRenderWorld.Shutdown();
+    gAssetManager.Shutdown();
     gRenderer.Shutdown();
     gEventSystem.Shutdown();
     gFileSystem.Shutdown();

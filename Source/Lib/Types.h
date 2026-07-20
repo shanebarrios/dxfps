@@ -92,3 +92,29 @@ template <typename T> struct Matrix4
 {
     T data[16];
 };
+
+template <typename T> struct AssetHandle
+{
+    u32 index;
+    u32 gen;
+
+    T* operator->();
+    const T* operator->() const;
+
+    T& operator*();
+    const T& operator*() const;
+
+    bool operator==(const AssetHandle<T>& other) const
+    {
+        return index == other.index && gen == other.gen;
+    }
+
+    bool operator!=(const AssetHandle<T>& other) const
+    {
+        return !(*this == other);
+    }
+
+    operator bool() const { return (*this).operator->() != nullptr; }
+
+    bool operator!() const { return (*this).operator->() == nullptr; }
+};

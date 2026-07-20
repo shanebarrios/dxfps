@@ -71,19 +71,24 @@ float3 CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, float3 vie
     const float3 lightDir = toLight / d;
     const float3 halfwayDir = normalize(lightDir + viewDir);
     const float3 F = Fresnel(viewDir, halfwayDir, f0);
-    const float3 kD = (1.0f - F) * (1.0f - metal);
+    const float3 kD = (1.0f - F);
 
     const float3 specularBRDF = F * GSchlick(normal, viewDir, lightDir, roughness) * NormalDistributionGGX(halfwayDir, normal, roughness) / (4.0f * max(dot(normal, lightDir), 0.0f) * max(dot(normal, viewDir), 0.0f) + 0.001f);
     
     const float3 brdf = kD * DiffuseBRDF(albedo) + specularBRDF;
     const float attenuation = 1.0f / (d * d + 0.1f);
     const float3 incidentRadiance = attenuation * light.color;
-    return incidentRadiance * brdf * max(dot(normal, lightDir), 0.0f);
+    return PI * incidentRadiance * brdf * max(dot(normal, lightDir), 0.0f);
 }
 
-float3 Reinhard(float3 radiance)
+float3 ACESFilm(float3 x)
 {
-    return radiance / (radiance + 1.0f);
+    float a = 2.51f;
+    float b = 0.03f;
+    float c = 2.43f;
+    float d = 0.59f;
+    float e = 0.14f;
+    return saturate((x * (a * x + b)) / (x * (c * x + d) + e));
 }
 
 float4 PS(VertexOut vout) : SV_TARGET
@@ -120,7 +125,7 @@ float4 PS(VertexOut vout) : SV_TARGET
     const float shadow = CalculateShadow(vout.posWorld);
     const float3 ambient = albedo.xyz * gFrame.ambientLight.xyz * occlusion;
 
-    const float3 color = Reinhard(radiance * shadow + ambient);
+    const float3 color = ACESFilm(radiance * shadow + ambient);
      
     return float4(color, albedo.a);
 }
