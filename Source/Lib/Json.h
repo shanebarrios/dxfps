@@ -27,10 +27,7 @@ class Json
         new (&mAsString) String{Move(str)};
     }
     Json(const Array& arr) : mType{Type::Array} { new (&mAsArray) Array{arr}; }
-    Json(Array&& arr) : mType{Type::Array}
-    {
-        new (&mAsArray) Array{std::move(arr)};
-    }
+    Json(Array&& arr) : mType{Type::Array} { new (&mAsArray) Array{Move(arr)}; }
     Json(const Object& obj) : mType{Type::Object}
     {
         new (&mAsObject) Object{obj};

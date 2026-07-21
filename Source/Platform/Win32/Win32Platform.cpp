@@ -2,7 +2,6 @@
 #include "Core/Logger.h"
 #include "Platform/Platform.h"
 #include "Platform/Win32/Win32Common.h"
-#include <cstdio>
 
 namespace Platform
 {
@@ -52,7 +51,7 @@ void PumpEvents()
 
 int Print(const char* str)
 {
-    DWORD written = StrLen(str);
+    DWORD written = static_cast<DWORD>(StrLen(str));
     OutputDebugStringA(str);
 
     if (gWin32.hConsole != INVALID_HANDLE_VALUE && gWin32.hConsole != nullptr)

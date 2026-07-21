@@ -93,11 +93,62 @@ constexpr char* WriteInt(char* buf, char* end, int64_t n)
     return buf;
 }
 
+constexpr char* WriteFloat(char* buf, char* end, float n, int digits)
+{
+    if (Math::IsNaN(n))
+        return WriteCStr(buf, end, "nan");
+
+    if (n < 0)
+    {
+        if (buf >= end)
+            return buf;
+        *buf++ = '-';
+        n = -n;
+    }
+
+    if (Math::IsInf(n))
+        return WriteCStr(buf, end, "inf");
+
+    float rounding = 0.5f;
+    for (int i = 0; i < digits; i++)
+        rounding *= 0.1f;
+    n += rounding;
+
+    const uint64_t intPart = static_cast<uint64_t>(n);
+    float decimalPart = n - intPart;
+
+    buf = WriteInt(buf, end, intPart);
+
+    if (buf >= end)
+        return buf;
+
+    if (digits > 0)
+        *buf++ = '.';
+
+    for (int i = 0; i < digits; i++)
+    {
+        decimalPart *= 10.0f;
+        uint64_t digit = static_cast<uint64_t>(decimalPart);
+        if (buf >= end)
+            return buf;
+        *buf++ = static_cast<char>('0' + digit);
+        decimalPart -= digit;
+    }
+    return buf;
+}
+
 template <typename T>
     requires(IsIntegralV<T> && !IsSameV<T, bool>)
-constexpr char* WriteTo(char* buf, char* end, T&& t)
+constexpr char* WriteTo(char* buf, char* end, T t)
 {
     return WriteInt(buf, end, static_cast<int64_t>(t));
+}
+
+template <typename T>
+    requires(IsFloatingPointV<T>)
+constexpr char* WriteTo(char* buf, char* end, T t)
+{
+    return WriteFloat(buf, end, static_cast<float>(t), 6);
 }
 
 constexpr char* WriteTo(char* buf, char* end, bool b)

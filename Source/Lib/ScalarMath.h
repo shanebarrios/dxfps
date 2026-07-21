@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Memory.h"
 #include "Lib/Types.h"
 #include <cmath>
 #include <intrin.h>
@@ -86,7 +87,7 @@ inline float Sqrt(float x)
     return std::sqrtf(x);
 }
 
-inline float Abs(float x) 
+inline float Abs(float x)
 {
     return std::fabsf(x);
 }
@@ -132,6 +133,35 @@ inline constexpr int CeilingDiv(int numer, int denom)
 inline float Gaussian(float x, float sigma)
 {
     return Exp(-x * x / (2.0f * sigma * sigma));
+}
+
+inline constexpr bool SignBit(float number)
+{
+    const u32 bits = __builtin_bit_cast(u32, number);
+    return bits >> 31;
+}
+
+inline constexpr u32 ExponentBits(float number)
+{
+    const u32 bits = __builtin_bit_cast(u32, number);
+    return (bits >> 23) & 0xFF;
+}
+
+inline constexpr u32 MantissaBits(float number)
+{
+    const u32 bits = __builtin_bit_cast(u32, number);
+    return bits & 0x7FFFFF;
+}
+
+// TODO: Maybe use compiler intrinsics for this instead
+inline constexpr bool IsNaN(float number)
+{
+    return ExponentBits(number) == 0xFF && MantissaBits(number) != 0;
+}
+
+inline constexpr bool IsInf(float number)
+{
+    return ExponentBits(number) == 0xFF && MantissaBits(number) == 0;
 }
 
 } // namespace Math

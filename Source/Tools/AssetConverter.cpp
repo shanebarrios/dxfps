@@ -524,7 +524,6 @@ static constexpr DirectX::TEX_FILTER_FLAGS GetFilterForTex(
 
 bool ConvertTex(StringView inFile, StringView outFile, TexType type)
 {
-    return true;
     using namespace DirectX;
 
     WString wInFile(static_cast<u32>(inFile.Size()), '\0');

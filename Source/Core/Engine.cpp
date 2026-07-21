@@ -18,10 +18,9 @@ static void DisplayFrameStats()
 {
     char buf[1024];
     const int fps = static_cast<int>(1000 / frameStats.frameTime);
-    snprintf(buf, 1024,
-             "Frame time: %.2f ms, FPS: %d, draw count: %d, triangle count: %d",
-             frameStats.frameTime, fps, frameStats.drawCallCount,
-             frameStats.triangleCount);
+    FormatTo<"Frame time: {} ms, FPS: {}, draw count: {}, triangle count: {}">(
+        buf, sizeof(buf), frameStats.frameTime, fps, frameStats.drawCallCount,
+        frameStats.triangleCount);
     gMainWindow.SetCaption(buf);
 }
 
