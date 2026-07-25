@@ -34,12 +34,18 @@ template <typename T> inline constexpr T Max(T x, T y)
 
 template <> inline float Min(float x, float y)
 {
-    return std::fminf(x, y);
+    const __m128 v1 = _mm_set_ss(x);
+    const __m128 v2 = _mm_set_ss(y);
+    const __m128 res = _mm_min_ss(v1, v2);
+    return _mm_cvtss_f32(res);
 }
 
 template <> inline float Max(float x, float y)
 {
-    return std::fmaxf(x, y);
+    const __m128 v1 = _mm_set_ss(x);
+    const __m128 v2 = _mm_set_ss(y);
+    const __m128 res = _mm_max_ss(v1, v2);
+    return _mm_cvtss_f32(res);
 }
 
 template <typename T> inline T Clamp(T val, T low, T high)
@@ -47,21 +53,43 @@ template <typename T> inline T Clamp(T val, T low, T high)
     return Min(Max(val, low), high);
 }
 
-inline float Cos(float x)
+inline float Trunc(float x)
 {
-    return std::cos(x);
+    const __m128 v = _mm_set_ss(x);
+    const __m128 t = _mm_round_ss(v, v, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC);
+    return _mm_cvtss_f32(t);
+}
+
+inline float FMod(float x, float y)
+{
+    return x - y * Trunc(x / y);
 }
 
 inline float Sin(float x)
 {
-    return std::sin(x);
+    float x1 = FMod(x + Pi, 2.0f * Pi) - Pi;
+    if (x1 > Pi * 0.5f)
+        x1 = Pi - x1;
+    if (x1 < -Pi * 0.5f)
+        x1 = -Pi - x1;
+    const float x2 = x1 * x1;
+    return x1 * (0.999999060898976336474926982596043563f +
+                 x2 * (-0.166655540927576933646197607200949732f +
+                       x2 * (0.00831189980138987918776159520367912155f -
+                             0.000184881402886071911033139680005197992f * x2)));
+}
+
+inline float Cos(float x)
+{
+    return Sin(x + Pi * 0.5f);
 }
 
 inline float Tan(float x)
 {
-    return std::tan(x);
+    return Sin(x) / Cos(x);
 }
 
+// TODO: Replace the rest of these with my own implementation
 inline float ACos(float x)
 {
     return std::acosf(x);
@@ -84,12 +112,16 @@ inline float ATan2(float y, float x)
 
 inline float Sqrt(float x)
 {
-    return std::sqrtf(x);
+    const __m128 v = _mm_set_ss(x);
+    const __m128 res = _mm_sqrt_ss(v);
+    return _mm_cvtss_f32(res);
 }
 
 inline float Abs(float x)
 {
-    return std::fabsf(x);
+    const u32 bits = __builtin_bit_cast(u32, x);
+    const u32 flipped = bits & (~(1u << 31));
+    return __builtin_bit_cast(float, flipped);
 }
 
 template <typename T> inline constexpr T Square(T val)
