@@ -153,27 +153,7 @@ void RenderWorld::Build()
             mRenderObjects[i].submesh.mesh->GetDescriptorIndices();
     }
 
-    ShaderMaterial* mappedMaterials =
-        reinterpret_cast<ShaderMaterial*>(mMaterialBuffer.mapped);
-    gAssetManager.GetPool<Material>().ForEach([&](u32 i, Material& mat) {
-        if (!mat.IsDirty())
-            return;
-        ShaderMaterial& shaderMat = mappedMaterials[i];
-        shaderMat.baseColorFactors = mat.baseColorFactors;
-        shaderMat.occRoughMetalNormalFactors = mat.occRoughMetalNormalFactors;
-        shaderMat.baseColorTex = mat.baseColorTex
-                                     ? mat.baseColorTex->GetSRVIndex()
-                                     : INVALID_TEX_INDEX;
-        shaderMat.occRoughMetalTex = mat.occRoughMetalTex
-                                         ? mat.occRoughMetalTex->GetSRVIndex()
-                                         : INVALID_TEX_INDEX;
-        shaderMat.normalTex =
-            mat.normalTex ? mat.normalTex->GetSRVIndex() : INVALID_TEX_INDEX;
-        shaderMat.uvScale = mat.uvScale;
-        shaderMat.uvTranslate = mat.uvTranslate;
-        shaderMat.alphaCompare = mat.alphaCompare;
-        mat.ClearDirty();
-    });
+    UpdateShaderMaterials();
 
     InitPass(mMainPass);
     InitPass(mShadowPass);
@@ -345,5 +325,32 @@ void RenderWorld::InitPass(MeshPass& pass)
         const PassObject& obj = pass.objects[pass.sortedObjects[i].objectIndex];
         mappedInstances[i].objectIndex = obj.renderObject;
     }
+}
+
+void RenderWorld::UpdateShaderMaterials() 
+{
+    ShaderMaterial* mappedMaterials =
+        reinterpret_cast<ShaderMaterial*>(mMaterialBuffer.mapped);
+    gAssetManager.GetPool<Material>().ForEach([&](u32 i, Material& mat) {
+        if (!mat.IsDirty())
+            return;
+        ShaderMaterial& shaderMat = mappedMaterials[i];
+        shaderMat.baseColorFactors = mat.baseColorFactors;
+        shaderMat.occRoughMetalNormalFactors = mat.occRoughMetalNormalFactors;
+        shaderMat.baseColorTex = mat.baseColorTex
+                                     ? mat.baseColorTex->GetSRVIndex()
+                                     : INVALID_TEX_INDEX;
+        shaderMat.occRoughMetalTex = mat.occRoughMetalTex
+                                         ? mat.occRoughMetalTex->GetSRVIndex()
+                                         : INVALID_TEX_INDEX;
+        shaderMat.normalTex =
+            mat.normalTex ? mat.normalTex->GetSRVIndex() : INVALID_TEX_INDEX;
+        shaderMat.uvScale = mat.uvScale;
+        shaderMat.uvTranslate = mat.uvTranslate;
+        shaderMat.alphaCompare = mat.alphaCompare;
+        const float r = (mat.ior - 1.0f) / (mat.ior + 1.0f);
+        shaderMat.f0 = r * r;
+        mat.ClearDirty();
+    });
 }
 } // namespace Graphics

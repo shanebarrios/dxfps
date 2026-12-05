@@ -163,6 +163,18 @@ template <typename T> AssetHandle<T> AssetPool<T>::LoadOrGet(StringID id)
     }
 }
 
+template <typename T> AssetHandle<T> AssetPool<T>::Get(StringID id)
+{
+    if (auto it = mIdToIndex.Find(id); it != mIdToIndex.end())
+    {
+        const u32 index = it->second;
+        mSlots[index].refCount++;
+        return AssetHandle<T>{.index = index, .gen = mSlots[index].gen};
+    }
+    LOG_ERROR("Failed to get {} with ID {}", GetNameForAssetType<T>(), id);
+    return {};
+}
+
 template struct AssetHandle<Gfx::Texture>;
 template struct AssetHandle<Gfx::Mesh>;
 template struct AssetHandle<Material>;

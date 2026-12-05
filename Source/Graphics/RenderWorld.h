@@ -89,6 +89,8 @@ class RenderWorld
   private:
     void InitPass(MeshPass& pass);
 
+    void UpdateShaderMaterials();
+
   private:
     MeshPass mMainPass{};
     MeshPass mShadowPass{};

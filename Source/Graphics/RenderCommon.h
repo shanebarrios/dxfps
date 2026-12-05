@@ -66,6 +66,7 @@ struct Material
     ShaderType shaderType = ShaderType::PBR;
     float alphaCompare = 1.0f;
     u32 flags = Flags::Dirty | Flags::CastsShadow;
+    float ior = 1.5f;
 
     constexpr bool IsAlphaTested() const { return alphaCompare < 1.0f; }
 

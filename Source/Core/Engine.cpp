@@ -29,6 +29,13 @@ static void ResetFrameStats()
     frameStats.drawCallCount = frameStats.triangleCount = 0;
 }
 
+static void PopulateScene()
+{
+    gRenderWorld.InstantiatePrefab("Models/LeePerrySmith/head.pfab",
+                                   Math::Mat4::Identity());
+    gAssetManager.SetMaterialIOR("Models/LeePerrySmith/skin_0.matl", 1.4f);
+}
+
 void Init()
 {
     LOG_INFO("Engine beginning initialization");
@@ -43,8 +50,7 @@ void Init()
     gRenderer.Init();
     gAssetManager.Init();
     gRenderWorld.Init();
-    gRenderWorld.InstantiatePrefab("Models/LeePerrySmith/head.pfab",
-                                   Math::Mat4::Identity());
+    PopulateScene();
     gRenderWorld.Build();
     gGraphicsDevice.WaitIdle();
 

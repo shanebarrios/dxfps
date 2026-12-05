@@ -19,6 +19,8 @@ template <typename T> class AssetPool
 
     AssetHandle<T> LoadOrGet(StringID id);
 
+    AssetHandle<T> Get(StringID id);
+
     template <typename... Args>
     AssetHandle<T> Create(StringID id, Args&&... args);
 

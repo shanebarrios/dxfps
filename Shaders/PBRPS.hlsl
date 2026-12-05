@@ -112,9 +112,9 @@ float CalculateShadow(float3 pos, float3 geomN)
     return sum / 20.0f;
 }
 
-float3 CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, float3 viewDir, float roughness, float metal)
+float3 CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, float3 viewDir, float roughness, float metal, float matF0)
 {
-    const float3 f0 = lerp(float3(0.04f, 0.04f, 0.04f), albedo.xyz, metal);
+    const float3 f0 = lerp(float3(matF0, matF0, matF0), albedo.xyz, metal);
     const Light light = gFrame.lights[0];
     const float3 toLight = light.position - pos;
     const float d = length(toLight);
@@ -175,7 +175,7 @@ float4 PS(VertexOut vout, bool isFront : SV_IsFrontFace) : SV_TARGET
     const float metal = material.occRoughMetalNormalFactors.z * occRoughMetalSample.z;
     const float3 viewDir = normalize(gCamera.eyePos.xyz - vout.posWorld);
     
-    const float3 radiance = CalculateOutRadiance(albedo.xyz, vout.posWorld, normal, viewDir, roughness, metal);
+    const float3 radiance = CalculateOutRadiance(albedo.xyz, vout.posWorld, normal, viewDir, roughness, metal, material.f0);
     const float shadow = CalculateShadow(vout.posWorld, geomNormal);
     const float3 ambient = albedo.xyz * gFrame.ambientLight.xyz * occlusion;
 

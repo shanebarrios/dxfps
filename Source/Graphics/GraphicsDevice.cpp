@@ -76,7 +76,7 @@ void Device::InitContext()
     HR_CHECK(D3D12GetDebugInterface(IID_PPV_ARGS(&dc)));
     HR_CHECK(dc->QueryInterface(IID_PPV_ARGS(&mDebugController)));
     mDebugController->EnableDebugLayer();
-    // mDebugController->SetEnableGPUBasedValidation(TRUE);
+    mDebugController->SetEnableGPUBasedValidation(TRUE);
     dc->Release();
     debugFlags = DXGI_CREATE_FACTORY_DEBUG;
 #endif
