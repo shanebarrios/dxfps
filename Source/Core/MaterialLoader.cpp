@@ -20,15 +20,19 @@ template <> bool AssetLoader<Material>::Load(StringView path, Material& asset)
     const StringID normalName = header.textures[Assets::TextureSlot::Normal];
 
     asset.baseColorFactors = header.baseColorFactor;
-    asset.baseColorTex = baseColorName ? gAssetManager.LoadOrGet<Gfx::Texture>(baseColorName)
+    asset.baseColorTex =
+        baseColorName ? gAssetManager.LoadOrGet<Gfx::Texture>(baseColorName)
                       : AssetHandle<Gfx::Texture>{};
     asset.occRoughMetalNormalFactors.x = header.occlusionStrength;
     asset.occRoughMetalNormalFactors.y = header.roughnessFactor;
     asset.occRoughMetalNormalFactors.z = header.metallicFactor;
     asset.occRoughMetalNormalFactors.w = header.normalScale;
-    asset.occRoughMetalTex = occRoughMetalName ? gAssetManager.LoadOrGet<Gfx::Texture>(occRoughMetalName)
+    asset.occRoughMetalTex =
+        occRoughMetalName
+            ? gAssetManager.LoadOrGet<Gfx::Texture>(occRoughMetalName)
             : AssetHandle<Gfx::Texture>{};
-    asset.normalTex = normalName ? gAssetManager.LoadOrGet<Gfx::Texture>(normalName)
+    asset.normalTex = normalName
+                          ? gAssetManager.LoadOrGet<Gfx::Texture>(normalName)
                           : AssetHandle<Gfx::Texture>{};
     asset.blendMode = header.blendMode;
     asset.alphaCompare = header.alphaCutoff;
@@ -36,6 +40,10 @@ template <> bool AssetLoader<Material>::Load(StringView path, Material& asset)
     if (asset.blendMode == BlendMode::Opaque)
         asset.flags |= Material::CastsShadow;
 
+    char name[256];
+    file->Read(name, header.nameLen);
+    asset.name = String{name, header.nameLen};
+    gFileSystem.Close(file);
     return true;
 }
 

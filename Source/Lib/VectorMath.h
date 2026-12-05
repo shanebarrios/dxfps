@@ -97,6 +97,8 @@ struct alignas(16) Point3
 
     static Point3 Zero() { return Point3(0.0f, 0.0f, 0.0f); }
 
+    static Point3 Repeat(float k) { return Point3{k, k, k}; }
+
     Point3() = default;
     Point3(__m128 _data) : data{_data} {}
     Point3(float x, float y, float z) : data{_mm_set_ps(1.0f, z, y, x)} {}
@@ -410,24 +412,34 @@ inline Vec4 VECTORCALL Dot(const Dir3 d1, const Dir3 d2)
     return _mm_dp_ps(d1, d2, 0x7F);
 }
 
-inline Vec4 VECTORCALL NormSq(const Vec4 v1) 
+inline Vec4 VECTORCALL NormSq(const Vec4 v1)
 {
     return _mm_dp_ps(v1, v1, 0xFF);
 }
 
-inline Vec4 VECTORCALL NormSq(const Dir3 d1) 
+inline Vec4 VECTORCALL NormSq(const Dir3 d1)
 {
     return _mm_dp_ps(d1, d1, 0x7F);
 }
 
-inline float VECTORCALL NormSqScalar(const Vec4 v1) 
+inline float VECTORCALL NormSqScalar(const Vec4 v1)
 {
     return NormSq(v1).GetX();
 }
 
-inline float VECTORCALL NormSqScalar(const Dir3 d1) 
+inline float VECTORCALL NormSqScalar(const Dir3 d1)
 {
     return NormSq(d1).GetX();
+}
+
+inline Vec4 VECTORCALL Distance(const Point3 p1, const Point3 p2)
+{
+    return Normalized(p2 - p1);
+}
+
+inline float VECTORCALL DistanceScalar(const Point3 p1, const Point3 p2)
+{
+    return Distance(p1, p2).GetX();
 }
 
 inline float VECTORCALL DotScalar(const Vec4 v1, const Vec4 v2)

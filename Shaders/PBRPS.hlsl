@@ -130,5 +130,6 @@ float4 PS(VertexOut vout, bool isFront : SV_IsFrontFace) : SV_TARGET
 
     const float3 color = ACESFilm(radiance * shadow + ambient);
      
+    //return float4(0.5*(normal + 1.0), 1.0);
     return float4(color, albedo.a);
 }

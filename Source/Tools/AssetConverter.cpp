@@ -5,6 +5,7 @@
 #include "Graphics/Mesh.h"
 #include "Lib/Array.h"
 #include "Lib/Assert.h"
+#include "Lib/Collision.h"
 #include "Lib/DynArray.h"
 #include "Lib/HashTable.h"
 #include "Lib/Timer.h"
@@ -160,10 +161,18 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
             tangents.Resize(tangents.Size() + posAccessor.count);
             uvs.Resize(uvs.Size() + posAccessor.count);
 
+            Math::AABB aabb{};
+
             GLTF::IterateAccessorWithIndex<Float3>(
                 asset, posAccessor, [&](Float3 pos, usize i) {
-                    positions[vertexBegin + i] = {pos.x, pos.y, pos.z};
+                    positions[vertexBegin + i] = {-pos.x, pos.y, pos.z};
+                    aabb.Expand(Math::Point3{-pos.x, pos.y, pos.z});
                 });
+
+            ASSERT(!aabb.IsDegenerate());
+
+            submesh.boundMin = aabb.min;
+            submesh.boundMax = aabb.max;
 
             if (primitive.normal != -1)
             {
@@ -173,7 +182,7 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
 
                 GLTF::IterateAccessorWithIndex<Float3>(
                     asset, normalAccessor, [&](Float3 n, usize i) {
-                        normals[vertexBegin + i] = {n.x, n.y, n.z};
+                        normals[vertexBegin + i] = {-n.x, n.y, n.z};
                     });
             }
             else
@@ -208,8 +217,8 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
                 ASSERT(tangentAccessor.count == posAccessor.count);
                 GLTF::IterateAccessorWithIndex<Float4>(
                     asset, tangentAccessor, [&](Float4 tangent, usize i) {
-                        tangents[vertexBegin + i] = {tangent.x, tangent.y,
-                                                     tangent.z, tangent.w};
+                        tangents[vertexBegin + i] = {-tangent.x, tangent.y,
+                                                     tangent.z, -tangent.w};
                     });
             }
             else
@@ -225,19 +234,6 @@ static void ConvertGLTFMeshes(const GLTF::Asset& asset,
         {
             // GLTF uses a different winding order than the engine
             Swap(indices[i + 1], indices[i + 2]);
-        }
-        for (auto& position : positions)
-        {
-            position.x *= -1.0f;
-        }
-        for (auto& normal : normals)
-        {
-            normal.x *= -1.0f;
-        }
-        for (auto& tangent : tangents)
-        {
-            tangent.x *= -1.0f;
-            tangent.w *= -1.0f;
         }
 
         MeshHeader header{};
@@ -461,6 +457,8 @@ static void ConvertGLTFMaterials(const GLTF::Asset& asset,
 
         if (gltfMat.doubleSided)
             header.flags |= Material::DoubleSided;
+        
+        header.nameLen = gltfMat.name.Size();
 
         const String matName = GetNameForGLTFMaterial(asset, index);
         const String outFile = Assets::GetPath(
@@ -469,6 +467,7 @@ static void ConvertGLTFMaterials(const GLTF::Asset& asset,
 
         File* file = gFileSystem.OpenFileWrite(outFile);
         file->Write(&header, sizeof(header));
+        file->Write(gltfMat.name.CStr(), header.nameLen);
         gFileSystem.Close(file);
 
         LOG_INFO("Created material {} at {}", matName, outFile);

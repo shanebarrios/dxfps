@@ -51,6 +51,7 @@ struct Material
         CastsShadow = 1 << 2
     };
 
+    String name{};
     Float4 baseColorFactors = {1.0f, 1.0f, 1.0f, 1.0f};
     Float4 occRoughMetalNormalFactors = {1.0f, 1.0f, 1.0f, 1.0f};
 

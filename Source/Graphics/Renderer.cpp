@@ -586,7 +586,7 @@ void Renderer::DrawMainPass(const RenderWorld& world, GraphicsContext& ctx)
     DrawMeshPass(world, world.mMainPass, ctx);
 }
 
-void Renderer::DrawMeshPass(const RenderWorld& world, const MeshPass& pass,
+void Renderer::DrawMeshPass([[maybe_unused]] const RenderWorld& world, const MeshPass& pass,
                             Graphics::GraphicsContext& ctx)
 {
     ctx.SetIndexBuffer(&mMegaBuffer, DXGI_FORMAT_R32_UINT);
@@ -609,7 +609,7 @@ void Renderer::DrawMeshPass(const RenderWorld& world, const MeshPass& pass,
                 .firstInstanceIndex = batch.first,
                 .materialIndex = batch.material ? batch.material.index
                                                 : static_cast<u32>(-1),
-                .instanceBufferIndex = pass.instanceBuffer.GetSRVIndex()};
+                .instanceBufferIndex = pass.instanceBuffer[gGraphicsDevice.GetFrameIndex()].GetSRVIndex()};
             ctx.SetPushConstants(args);
             ctx.DrawIndexedInstanced(
                 submesh.indexCount, batch.count,

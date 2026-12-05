@@ -65,7 +65,7 @@ struct MeshPass
     DynArray<ObjectSortKey> sortedObjects;
     DynArray<PassObject> objects;
 
-    Graphics::GPUBuffer instanceBuffer;
+    Array<Graphics::GPUBuffer, FramesInFlight> instanceBuffer;
 
     void Init();
     void Shutdown();

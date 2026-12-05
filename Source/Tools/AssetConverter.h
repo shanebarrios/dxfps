@@ -6,6 +6,14 @@
 namespace Assets
 {
 
+enum class Mode
+{
+    All,
+    Textures,
+    Prefabs,
+    SingleTarget
+};
+
 enum class TexType
 {
     Unknown,

@@ -1,0 +1,177 @@
+{
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5123,
+   "count": 53052,
+   "max": [
+    9278
+   ],
+   "min": [
+    0
+   ],
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 9279,
+   "max": [
+    4.276320934295654,
+    3.9725468158721924,
+    2.5903584957122803
+   ],
+   "min": [
+    -4.276320934295654,
+    -3.9725465774536133,
+    -2.5903775691986084
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 9279,
+   "max": [
+    0.999908447265625,
+    0.9993896484375,
+    0.999786376953125
+   ],
+   "min": [
+    -0.999603271484375,
+    -0.999847412109375,
+    -0.99993896484375
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 9279,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 9279,
+   "type": "VEC4"
+  }
+ ],
+ "asset": {
+  "generator": "Khronos Blender glTF 2.0 exporter",
+  "version": "2.0"
+ },
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 106104,
+   "byteOffset": 0,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 111348,
+   "byteOffset": 106104,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 111348,
+   "byteOffset": 217452,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 74232,
+   "byteOffset": 328800,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 403032,
+   "byteLength": 148464,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "head.bin",
+   "byteLength": 551496
+  }
+ ],
+ "materials": [
+  {
+   "name": "skin",
+   "pbrMetallicRoughness": {
+    "baseColorTexture": {
+     "index": 0
+    },
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.45
+   },
+   "normalTexture": {
+    "index": 1
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "LeePerrySmith",
+   "primitives": [
+    {
+     "attributes": {
+      "NORMAL": 2,
+      "POSITION": 1,
+      "TEXCOORD_0": 3,
+      "TANGENT": 4
+     },
+     "indices": 0,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "LeePerrySmith",
+   "scale": [
+    1.0,
+    1.0000001192092896,
+    1.0000001192092896
+   ]
+  }
+ ],
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "images": [
+  {
+   "uri": "Map-COL.jpg"
+  },
+  {
+   "uri": "Infinite-Level_02_Tangent_SmoothUV.jpg"
+  }
+ ],
+ "samplers": [
+  {
+   "magFilter": 9729,
+   "minFilter": 9987
+  }
+ ],
+ "textures": [
+  {
+   "source": 0,
+   "sampler": 0
+  },
+  {
+   "source": 1,
+   "sampler": 0
+  }
+ ]
+}

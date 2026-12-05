@@ -3,6 +3,7 @@
 #include "Core/File.h"
 #include "Core/Logger.h"
 #include "Core/Memory.h"
+#include "Lib/String.h"
 #include "Lib/Timer.h"
 
 static void Init()
@@ -13,7 +14,9 @@ static void Init()
     gLogger.Init();
 }
 
-int main()
+// --rebuild <all/textures/prefabs/prefab <name>>
+
+int main(int argc, char** argv)
 {
     Init();
 

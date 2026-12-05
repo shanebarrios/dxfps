@@ -11,6 +11,8 @@ inline constexpr float Pi = 3.14159265359f;
 inline constexpr float Pi2 = 2.0f * Pi;
 inline constexpr float InvPi = 1.0f / Pi;
 inline constexpr float InvPi2 = 1.0f / (2.0f * Pi);
+inline constexpr float Inf = INFINITY;
+inline constexpr float NegInf = -INFINITY;
 
 inline constexpr float DegsToRads(float degs)
 {
@@ -112,9 +114,12 @@ inline float ATan2(float y, float x)
 
 inline float Sqrt(float x)
 {
-    const __m128 v = _mm_set_ss(x);
-    const __m128 res = _mm_sqrt_ss(v);
-    return _mm_cvtss_f32(res);
+    return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x)));
+}
+
+inline float RSqrt(float x)
+{
+    return _mm_cvtss_f32(_mm_rsqrt_ss(_mm_set_ss(x)));
 }
 
 inline float Abs(float x)

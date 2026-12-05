@@ -34,6 +34,8 @@ struct SubmeshRecord
     StringID materialPath;
     u32 indexBegin;
     u32 indexCount;
+    Float3 boundMin;
+    Float3 boundMax;
 };
 
 struct MeshHeader
@@ -83,6 +85,7 @@ struct MatHeader
     ShaderType shaderType;
     BlendMode blendMode;
     u32 flags;
+    u32 nameLen;
 };
 
 inline constexpr u32 MeshMagic = 'MESH';

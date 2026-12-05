@@ -187,12 +187,12 @@ struct Texture
 
 struct Accessor
 {
+    AccessorType type;
+    ComponentType componentType;
     u32 bufferView;
     u32 byteOffset;
-    ComponentType componentType;
     bool normalized;
     u32 count;
-    AccessorType type;
 };
 
 struct Asset

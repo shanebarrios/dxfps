@@ -35,8 +35,9 @@ template <> bool AssetLoader<Gfx::Mesh>::Load(StringView path, Gfx::Mesh& asset)
         asset.submeshes.Append(Gfx::Submesh{
             .indexBegin = record.indexBegin,
             .indexCount = record.indexCount,
-            .material =
-                gAssetManager.LoadOrGet<Material>(record.materialPath)});
+            .material = gAssetManager.LoadOrGet<Material>(record.materialPath),
+            .aabb = {Math::Point3{record.boundMin},
+                     Math::Point3{record.boundMax}}});
     }
 
     const usize posSize = header.vertexCount * sizeof(Gfx::VertexPos32);
@@ -54,7 +55,6 @@ template <> bool AssetLoader<Gfx::Mesh>::Load(StringView path, Gfx::Mesh& asset)
     Graphics::GPUBuffer& megabuffer = gRenderer.GetMegaMeshBuffer();
 
     usize relOffset = 0;
-    usize globalOffset = asset.suballocation.offset;
     usize fileOffset = 0;
 
     auto readAndCreateView = [&](usize size, Gfx::BufferView& outView,

@@ -43,13 +43,8 @@ void Init()
     gRenderer.Init();
     gAssetManager.Init();
     gRenderWorld.Init();
-    gRenderWorld.InstantiatePrefab("Models/Sponza/Sponza.pfab",
+    gRenderWorld.InstantiatePrefab("Models/LeePerrySmith/head.pfab",
                                    Math::Mat4::Identity());
-    gRenderWorld.InstantiatePrefab(
-        "Models/Sponza/Sponza.pfab",
-        Math::Mat4::Translate(20.0f, 2.0f, 20.0f) *
-            Math::Mat4::RotateAxis({1.0f, 1.0f, 1.0f},
-                                   Math::DegsToRads(45.0f)));
     gRenderWorld.Build();
     gGraphicsDevice.WaitIdle();
 
@@ -92,6 +87,7 @@ void MainLoop()
         gRenderWorld.Update(deltaTimer);
 
         gRenderer.BeginFrame();
+        gRenderWorld.Build();
         gRenderer.DrawRenderWorld(gRenderWorld);
         gRenderer.EndFrame();
 

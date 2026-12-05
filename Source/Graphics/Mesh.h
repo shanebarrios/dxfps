@@ -2,6 +2,7 @@
 
 #include "Graphics/Graphics.h"
 #include "Graphics/Renderer.h"
+#include "Lib/Collision.h"
 
 namespace Graphics
 {
@@ -54,6 +55,7 @@ struct Submesh
     u32 indexBegin;
     u32 indexCount;
     AssetHandle<Material> material;
+    Math::AABB aabb;
 };
 
 struct Mesh

@@ -14,16 +14,23 @@ static constexpr usize MaxMaterials = 1000;
 
 void MeshPass::Init()
 {
-    gGraphicsDevice.CreateBuffer({.size = sizeof(InstanceData) * MaxObjects,
-                                  .stride = sizeof(InstanceData),
-                                  .viewFlags = Graphics::BufferView_Srv,
-                                  .access = Graphics::BufferAccess::GPUUpload},
-                                 instanceBuffer);
+    for (Graphics::GPUBuffer& buf : instanceBuffer)
+    {
+        gGraphicsDevice.CreateBuffer(
+            {.size = sizeof(InstanceData) * MaxObjects,
+             .stride = sizeof(InstanceData),
+             .viewFlags = Graphics::BufferView_Srv,
+             .access = Graphics::BufferAccess::GPUUpload},
+            buf);
+    }
 }
 
 void MeshPass::Shutdown()
 {
-    gGraphicsDevice.DestroyBuffer(instanceBuffer);
+    for (Graphics::GPUBuffer& buf : instanceBuffer)
+    {
+        gGraphicsDevice.DestroyBuffer(buf);
+    }
 }
 
 void RenderWorld::Init()
@@ -53,7 +60,7 @@ void RenderWorld::Init()
     //  .direction = dir});
     mLights.Append(Light{.type = LightType::Point,
                          .color = {10.0f, 10.0f, 10.0f},
-                         .position = {1.0f, 6.0f, 0.0f}});
+                         .position = {-3.0f, 6.0f, 10.0f}});
 }
 void RenderWorld::Shutdown()
 {
@@ -74,7 +81,6 @@ void RenderWorld::Update(const Timer& timer)
     constexpr float speed = 5.0f;
     const float dYaw = -Input::GetDeltaMouseX() * sens;
     const float dPitch = -Input::GetDeltaMouseY() * sens;
-    mCamera.Rotate(dYaw, dPitch);
 
     float input[3]{};
     if (Input::IsPressed(KeyCode::W))
@@ -107,6 +113,7 @@ void RenderWorld::Update(const Timer& timer)
         (input[2] * factor * basis.z);
 
     mCamera.SetPos(mCamera.GetPos() + translate);
+    mCamera.Rotate(dYaw, dPitch);
 
     // mLights[0].position = {0.0f, 5.0f + 4.0f *
     // Math::Cos(timer.GetTotalTime()), 0.0f};
@@ -117,10 +124,20 @@ void RenderWorld::Build()
     mMainPass.objects.Clear();
     mShadowPass.objects.Clear();
 
+    const auto frustum = Math::Frustum::FromViewProj(mCamera.GetWorldToProj());
+
     for (RenderObjectIndex i = 0; i < mRenderObjects.Size(); i++)
     {
-        RenderObject& ro = mRenderObjects[i];
-        mMainPass.objects.Append({ro.submesh, ro.material, i});
+        const RenderObject& ro = mRenderObjects[i];
+
+        const Math::AABB aabb = Math::TransformAABB(
+            ro.submesh.mesh->submeshes[ro.submesh.submesh].aabb, ro.transform);
+
+        if (Math::Intersects(frustum, aabb))
+        {
+            mMainPass.objects.Append({ro.submesh, ro.material, i});
+        }
+
         if (ro.material->flags & Material::CastsShadow)
         {
             mShadowPass.objects.Append({ro.submesh, ro.material, i});
@@ -320,8 +337,8 @@ void RenderWorld::InitPass(MeshPass& pass)
         i++;
     }
 
-    auto* mappedInstances =
-        reinterpret_cast<InstanceData*>(pass.instanceBuffer.mapped);
+    auto* mappedInstances = reinterpret_cast<InstanceData*>(
+        pass.instanceBuffer[gGraphicsDevice.GetFrameIndex()].mapped);
 
     for (i = 0; i < pass.sortedObjects.Size(); i++)
     {
