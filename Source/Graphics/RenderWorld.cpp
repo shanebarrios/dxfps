@@ -60,7 +60,7 @@ void RenderWorld::Init()
     //  .direction = dir});
     mLights.Append(Light{.type = LightType::Point,
                          .color = {10.0f, 10.0f, 10.0f},
-                         .position = {-3.0f, 6.0f, 10.0f}});
+                         .position = {0.0f, 6.0f, 10.0f}});
 }
 void RenderWorld::Shutdown()
 {

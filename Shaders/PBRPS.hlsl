@@ -44,7 +44,7 @@ float3 Fresnel(float3 viewDir, float3 halfwayDir, float3 f0)
     return f0 + (1 - f0) * pow(2.0f, (-5.55473f * cosTheta - 6.98316f) * cosTheta);
 }
 
-float CalculateShadow(float3 pos)
+/*float CalculateShadow(float3 pos, float3 geomN)
 {
     TextureCube<float> tex = ResourceDescriptorHeap[gFrame.shadowMapIndex];
     
@@ -60,6 +60,56 @@ float CalculateShadow(float3 pos)
     const float depthCompare = t - (t * near) / viewZ;
     
     return tex.SampleCmpLevelZero(gSamplerComparisonLinear, lightToFrag, depthCompare);
+}*/
+
+static const float3 kShadowOffsets[20] =
+{
+    { 1, 1, 1 },
+    { 1, -1, 1 },
+    { -1, -1, 1 },
+    { -1, 1, 1 },
+    { 1, 1, -1 },
+    { 1, -1, -1 },
+    { -1, -1, -1 },
+    { -1, 1, -1 },
+    { 1, 1, 0 },
+    { 1, -1, 0 },
+    { -1, -1, 0 },
+    { -1, 1, 0 },
+    { 1, 0, 1 },
+    { -1, 0, 1 },
+    { 1, 0, -1 },
+    { -1, 0, -1 },
+    { 0, 1, 1 },
+    { 0, -1, 1 },
+    { 0, -1, -1 },
+    { 0, 1, -1 }
+};
+
+float CalculateShadow(float3 pos, float3 geomN)
+{
+    TextureCube<float> tex = ResourceDescriptorHeap[gFrame.shadowMapIndex];
+    float w, h;
+    tex.GetDimensions(w, h);
+
+    float3 v = pos - gFrame.lights[0].position;
+    const float3 a0 = abs(v);
+    const float texelWorld = 2.0f * max(a0.x, max(a0.y, a0.z)) / w;
+    v += geomN * texelWorld * 1.5f; // normal offset bias
+
+    const float3 a = abs(v);
+    const float viewZ = max(a.x, max(a.y, a.z));
+    const float nearZ = 1.0f, farZ = 100.0f; // must match shadow projection
+    const float t = farZ / (farZ - nearZ);
+    const float ref = t - t * nearZ / viewZ;
+
+    const float diskRadius = texelWorld * 2.0f; // softness, tune
+
+    float sum = 0.0f;
+    for (int i = 0; i < 20; ++i)
+        sum += tex.SampleCmpLevelZero(gSamplerComparisonLinear,
+                   v + kShadowOffsets[i] * diskRadius, ref);
+    return sum / 20.0f;
 }
 
 float3 CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, float3 viewDir, float roughness, float metal)
@@ -104,7 +154,8 @@ float4 PS(VertexOut vout, bool isFront : SV_IsFrontFace) : SV_TARGET
     
     // This is already transposed because this will put them as column vectors
     const float3x3 tbn = float3x3(normalize(vout.tangent), normalize(vout.bittangent), normalize(vout.normal));
-    float3 normal = normalize(vout.normal);
+    float3 geomNormal = normalize(vout.normal);
+    float3 normal = geomNormal;
  
     if (material.normalTex != INVALID_TEX_INDEX)
     {
@@ -125,7 +176,7 @@ float4 PS(VertexOut vout, bool isFront : SV_IsFrontFace) : SV_TARGET
     const float3 viewDir = normalize(gCamera.eyePos.xyz - vout.posWorld);
     
     const float3 radiance = CalculateOutRadiance(albedo.xyz, vout.posWorld, normal, viewDir, roughness, metal);
-    const float shadow = CalculateShadow(vout.posWorld);
+    const float shadow = CalculateShadow(vout.posWorld, geomNormal);
     const float3 ambient = albedo.xyz * gFrame.ambientLight.xyz * occlusion;
 
     const float3 color = ACESFilm(radiance * shadow + ambient);
