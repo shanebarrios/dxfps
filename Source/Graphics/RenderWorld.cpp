@@ -73,6 +73,7 @@ void RenderWorld::Shutdown()
     {
         gAssetManager.Release(handle);
     }
+    gAssetManager.Release(mRadianceCubemap);
 }
 
 void RenderWorld::Update(const Timer& timer)
@@ -195,6 +196,12 @@ void RenderWorld::InstantiatePrefab(StringID name,
     }
 
     mPrefabInstances.Append(prefab);
+}
+
+void RenderWorld::SetRadianceCubemap(StringID name) 
+{
+    gAssetManager.Release(mRadianceCubemap);
+    mRadianceCubemap = gAssetManager.LoadOrGet<Texture>(name);
 }
 
 void RenderWorld::InitPass(MeshPass& pass)
@@ -352,11 +359,5 @@ void RenderWorld::UpdateShaderMaterials()
         shaderMat.f0 = r * r;
         mat.ClearDirty();
     });
-}
-
-void RenderWorld::SetIrradianceCubemap(StringID name)
-{
-    AssetHandle<Texture> tex = gAssetManager.LoadOrGet<Texture>(name);
-    
 }
 } // namespace Graphics

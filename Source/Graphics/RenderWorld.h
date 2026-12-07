@@ -84,7 +84,7 @@ class RenderWorld
 
     void InstantiatePrefab(StringID name, const Math::Mat4& rootTransform);
 
-    void SetIrradianceCubemap(StringID name);
+    void SetRadianceCubemap(StringID name);
 
     friend class Renderer;
 
@@ -107,6 +107,7 @@ class RenderWorld
     Graphics::GPUBuffer mMaterialBuffer{};
 
     DynArray<AssetHandle<Prefab>> mPrefabInstances{};
+    AssetHandle<Texture> mRadianceCubemap{};
 };
 
 } // namespace Graphics

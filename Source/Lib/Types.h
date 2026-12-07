@@ -104,6 +104,9 @@ template <typename T> struct AssetHandle
     T& operator*();
     const T& operator*() const;
 
+    T* Get() { return operator->(); }
+    const T* Get() const { return operator->(); }
+
     bool operator==(const AssetHandle<T>& other) const
     {
         return index == other.index && gen == other.gen;

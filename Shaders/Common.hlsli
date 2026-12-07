@@ -47,3 +47,17 @@ float Square(float x)
     return x * x;
 }
 
+static const int SH_BASIS_COUNT = 9;
+// https://graphics.stanford.edu/papers/envmap/envmap.pdf
+void SHBasis(float3 d, out float Y[SH_BASIS_COUNT])
+{
+    Y[0] = 0.282095;
+    Y[1] = 0.488603 * d.y;
+    Y[2] = 0.488603 * d.z;
+    Y[3] = 0.488603 * d.x;
+    Y[4] = 1.092548 * d.x * d.y;
+    Y[5] = 1.092548 * d.y * d.z;
+    Y[6] = 0.315392 * (3 * d.z * d.z - 1);
+    Y[7] = 1.092548 * d.x * d.z;
+    Y[8] = 0.546274 * (d.x * d.x - d.y * d.y);
+}

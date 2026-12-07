@@ -236,6 +236,8 @@ struct Context
 {
     ContextType type;
     const Pipeline* activePipeline = nullptr;
+    ID3D12RootSignature* activeGraphicsRootSig = nullptr;
+    ID3D12RootSignature* activeComputeRootSig = nullptr;
     ID3D12GraphicsCommandList* cmdList = nullptr;
     Array<ID3D12CommandAllocator*, FramesInFlight> cmdAllocators{};
     StaticArr<D3D12_RESOURCE_BARRIER, 16> pendingBarriers{};

@@ -110,6 +110,7 @@ struct FrameConstants
     Light lights[MAX_LIGHTS];
     uint objectBufferIndex;
     uint shadowMapIndex;
+    uint shIndex;
 };
 
 #ifdef __cplusplus

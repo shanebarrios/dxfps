@@ -22,12 +22,19 @@ void Context::Reset()
     ID3D12DescriptorHeap* heaps[] = {
         gGraphicsDevice.GetPassDescriptorHeap().GetNativeHeap()};
     cmdList->SetDescriptorHeaps(1, heaps);
+
+    ID3D12RootSignature* root = gGraphicsDevice.GetDefaultRootSignature();
+    cmdList->SetComputeRootSignature(root);
+    activeComputeRootSig = root;
     if (type == ContextType::Graphics)
-        cmdList->SetGraphicsRootSignature(
-            gGraphicsDevice.GetDefaultRootSignature());
+    {
+        cmdList->SetGraphicsRootSignature(root);
+        activeGraphicsRootSig = root;
+    }
     else
-        cmdList->SetComputeRootSignature(
-            gGraphicsDevice.GetDefaultRootSignature());
+    {
+        activeGraphicsRootSig = nullptr;
+    }
     activePipeline = nullptr;
 }
 
@@ -136,12 +143,22 @@ void GraphicsContext::SetPipeline(const Pipeline* pipeline)
         return;
 
     cmdList->SetPipelineState(pipeline->pipeline);
-    if (activePipeline && activePipeline->type != pipeline->type)
+    if (pipeline->type == PipelineType::Graphics)
     {
-        if (pipeline->type == PipelineType::Graphics)
-            cmdList->SetGraphicsRootSignature(pipeline->rootSignature);
-        else if (pipeline->type == PipelineType::Compute)
+        if (activeGraphicsRootSig != pipeline->rootSignature)
+        {
+            if (pipeline->type == PipelineType::Graphics)
+                cmdList->SetGraphicsRootSignature(pipeline->rootSignature);
+            activeGraphicsRootSig = pipeline->rootSignature;
+        }
+    }
+    else
+    {
+        if (activeComputeRootSig != pipeline->rootSignature)
+        {
             cmdList->SetComputeRootSignature(pipeline->rootSignature);
+            activeComputeRootSig = pipeline->rootSignature;
+        }
     }
     activePipeline = pipeline;
 }

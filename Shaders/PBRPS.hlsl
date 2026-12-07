@@ -44,6 +44,22 @@ float3 Fresnel(float3 viewDir, float3 halfwayDir, float3 f0)
     return f0 + (1 - f0) * pow(2.0f, (-5.55473f * cosTheta - 6.98316f) * cosTheta);
 }
 
+float3 CalculateIrradiance(float3 n)
+{
+    float Y[9];
+    SHBasis(n, Y);
+    
+    StructuredBuffer<float4> sh = ResourceDescriptorHeap[gFrame.shIndex];
+    
+    float3 result = 0;
+    for (uint i = 0; i < 9; i++)
+    {
+        result += sh[i].rgb * Y[i];
+    }
+    
+    return max(result, 0.0f);
+}
+
 /*float CalculateShadow(float3 pos, float3 geomN)
 {
     TextureCube<float> tex = ResourceDescriptorHeap[gFrame.shadowMapIndex];
@@ -114,7 +130,7 @@ float CalculateShadow(float3 pos, float3 geomN)
 
 float3 CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, float3 viewDir, float roughness, float metal, float matF0)
 {
-    const float3 f0 = lerp(float3(matF0, matF0, matF0), albedo.xyz, metal);
+    const float3 f0 = lerp(matF0.xxx, albedo.xyz, metal);
     const Light light = gFrame.lights[0];
     const float3 toLight = light.position - pos;
     const float d = length(toLight);
@@ -151,6 +167,7 @@ float4 PS(VertexOut vout, bool isFront : SV_IsFrontFace) : SV_TARGET
 #ifdef ALPHA_TEST
      clip(albedo.w - material.alphaCompare);
 #endif
+
     
     // This is already transposed because this will put them as column vectors
     const float3x3 tbn = float3x3(normalize(vout.tangent), normalize(vout.bittangent), normalize(vout.normal));
@@ -177,10 +194,14 @@ float4 PS(VertexOut vout, bool isFront : SV_IsFrontFace) : SV_TARGET
     
     const float3 radiance = CalculateOutRadiance(albedo.xyz, vout.posWorld, normal, viewDir, roughness, metal, material.f0);
     const float shadow = CalculateShadow(vout.posWorld, geomNormal);
-    const float3 ambient = albedo.xyz * gFrame.ambientLight.xyz * occlusion;
+    
+    const float3 f0 = lerp(material.f0.xxx, albedo.rgb, metal);
+    const float NdotV = saturate(dot(normal, viewDir));
+    const float3 F = f0 + (max((1.0f - roughness).xxx, f0) - f0) * pow(1.0f - NdotV, 5.0f);
+    const float3 kD = (1.0f - F) * (1.0f - metal);
+    const float3 irradiance = CalculateIrradiance(normal);
+    const float3 ambient = kD * DiffuseBRDF(albedo.rgb) * irradiance * occlusion;
 
-    const float3 color = ACESFilm(radiance * shadow + ambient);
-     
-    //return float4(0.5*(normal + 1.0), 1.0);
+    const float3 color = ACESFilm(ambient + radiance * shadow);
     return float4(color, albedo.a);
 }

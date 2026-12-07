@@ -234,7 +234,7 @@ bool AssetLoader<Gfx::Texture>::Load(StringView path, Gfx::Texture& asset)
     file->Read(textureData, dataSize);
 
     const Gfx::TextureDesc desc = {.resourceDesc = resourceDesc,
-                                   .viewFlags = Gfx::TextureView_Srv};
+                                   .viewFlags = Gfx::TextureView_Srv, .cubeMap = isCube};
     const bool ret = gGraphicsDevice.CreateTexture(desc, textureData, asset);
     gFileSystem.Close(file);
     return ret;

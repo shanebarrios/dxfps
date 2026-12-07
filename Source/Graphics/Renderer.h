@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/ShaderStore.h"
 #include "Graphics/RenderCommon.h"
 #include "Lib/D3D12MemAlloc.h"
 
@@ -38,11 +39,15 @@ class Renderer
     void DrawMeshPass(const RenderWorld& world, const MeshPass& pass,
                       Graphics::GraphicsContext& ctx);
 
+    void LoadWorld(const RenderWorld& world);
+
     MeshSuballocation SuballocateMesh(usize size);
 
     void FreeMeshSuballocation(MeshSuballocation& alloc);
 
     Graphics::GPUBuffer& GetMegaMeshBuffer() { return mMegaBuffer; }
+
+    Graphics::ShaderStore& GetShaderStore() { return mShaderStore; }
 
   private:
     void InitPipelines();
@@ -58,6 +63,7 @@ class Renderer
         mFrameConstantBuffers{};
     usize mConstantBufferOffset = 0;
 
+    Graphics::ShaderStore mShaderStore{};
     Graphics::GraphicsContext mGraphicsContext{};
 
     Graphics::Texture mMSAARenderTex{};
@@ -74,7 +80,19 @@ class Renderer
     HashTable<PipelineKey, PipelineIndex> mPipelineMap{};
     DynArray<Graphics::Pipeline> mObjectPipelines{};
     Graphics::Pipeline mColoredCubePipeline{};
+    Graphics::Pipeline mIrradiancePrefilterPipeline{};
+
+    Graphics::GPUBuffer mSHBuffer{};
 };
+
 } // namespace Graphics
   //
 inline Graphics::Renderer gRenderer;
+
+namespace Graphics
+{
+inline Graphics::ShaderStore& GetShaderStore()
+{
+    return gRenderer.GetShaderStore();
+}
+} // namespace Graphics

@@ -5,6 +5,7 @@
 #include "Graphics/GraphicsDevice.h"
 #include "Graphics/RenderWorld.h"
 #include "Lib/EnumMap.h"
+#include "Core/AssetManager.h"
 
 namespace Graphics
 {
@@ -12,6 +13,7 @@ void Renderer::Init()
 {
     gGraphicsDevice.Init();
 
+    mShaderStore.Init();
     InitPipelines();
 
     for (GPUBuffer& buf : mFrameConstantBuffers)
@@ -110,6 +112,12 @@ void Renderer::Init()
         .optimizedClear = {}};
 
     gGraphicsDevice.CreateGraphicsContext(mGraphicsContext);
+    gGraphicsDevice.CreateComputePipeline(
+        {.computeShader = GetShaderStore().GetShader("IrradiancePrefilterCS")},
+        mIrradiancePrefilterPipeline);
+    const Gfx::BufferDesc shBufferDesc{.size = sizeof(Float4) * 9,
+                                 .stride = sizeof(Float4), .viewFlags = static_cast<BufferViewFlags>(BufferView_Srv | BufferView_Uav), .access = BufferAccess::GPULocal};
+    gGraphicsDevice.CreateBuffer(shBufferDesc, mSHBuffer);
 }
 
 void Renderer::Shutdown()
@@ -121,6 +129,7 @@ void Renderer::Shutdown()
         gGraphicsDevice.DestroyPipeline(pipeline);
     }
     gGraphicsDevice.DestroyPipeline(mColoredCubePipeline);
+    gGraphicsDevice.DestroyPipeline(mIrradiancePrefilterPipeline);
 
     for (GPUBuffer& buf : mFrameConstantBuffers)
     {
@@ -134,6 +143,7 @@ void Renderer::Shutdown()
     gGraphicsDevice.DestroyTexture(mShadowMap);
 
     gGraphicsDevice.DestroyTexture(mMSAARenderTex);
+    gGraphicsDevice.DestroyBuffer(mSHBuffer);
 
     gGraphicsDevice.Shutdown();
 }
@@ -293,22 +303,8 @@ static constexpr D3D12_DEPTH_STENCIL_DESC DepthStencilDescDefault{
 
 void Renderer::InitPipelines()
 {
-    const ArenaScope scope{gMemorySystem.GetScratch()};
-
-    auto loadShader = [&](StringView name) -> Shader {
-        auto path = String{"Shaders/"}.AppendPath(name).AppendExtension("cso");
-        const FileData fileData =
-            gFileSystem.ReadBinaryEntire(path, scope.GetArena());
-        return {.code = fileData.mem, .codeSize = fileData.size};
-    };
-
-    HashTable<String, Shader> shaders{};
-
-    auto getShader = [&](StringView name) -> Shader {
-        if (auto it = shaders.Find(name); it != shaders.end())
-            return it->second;
-        LOG_ERROR("Failed to load shader {}", name);
-        return {};
+    auto getShader = [&](StringID name) -> Shader {
+        return mShaderStore.GetShader(name);
     };
 
     auto getVSForPass = [&](PassType type, bool alphaTested) -> Shader {
@@ -342,15 +338,6 @@ void Renderer::InitPipelines()
         default: ASSERT(false); return {};
         }
     };
-
-    for (const auto& entry : gFileSystem.IterateDir("Shaders"))
-    {
-        if (entry.GetPath().GetExtension() != "cso")
-            continue;
-
-        const String name = String{entry.GetPath()}.StripFileExtension();
-        shaders.Insert(name, loadShader(name)); //
-    }
 
     gGraphicsDevice.CreateGraphicsPipeline(
         {.vertexShader = getShader("CubeVS"),
@@ -586,7 +573,8 @@ void Renderer::DrawMainPass(const RenderWorld& world, GraphicsContext& ctx)
     DrawMeshPass(world, world.mMainPass, ctx);
 }
 
-void Renderer::DrawMeshPass([[maybe_unused]] const RenderWorld& world, const MeshPass& pass,
+void Renderer::DrawMeshPass([[maybe_unused]] const RenderWorld& world,
+                            const MeshPass& pass,
                             Graphics::GraphicsContext& ctx)
 {
     ctx.SetIndexBuffer(&mMegaBuffer, DXGI_FORMAT_R32_UINT);
@@ -609,13 +597,45 @@ void Renderer::DrawMeshPass([[maybe_unused]] const RenderWorld& world, const Mes
                 .firstInstanceIndex = batch.first,
                 .materialIndex = batch.material ? batch.material.index
                                                 : static_cast<u32>(-1),
-                .instanceBufferIndex = pass.instanceBuffer[gGraphicsDevice.GetFrameIndex()].GetSRVIndex()};
+                .instanceBufferIndex =
+                    pass.instanceBuffer[gGraphicsDevice.GetFrameIndex()]
+                        .GetSRVIndex()};
             ctx.SetPushConstants(args);
             ctx.DrawIndexedInstanced(
                 submesh.indexCount, batch.count,
                 submesh.indexBegin + mesh.indexView.offset / sizeof(u32), 0, 0);
         }
     }
+}
+
+void Renderer::LoadWorld(const RenderWorld& world) 
+{
+    mGraphicsContext.Reset();
+    mGraphicsContext.SetPipeline(&mIrradiancePrefilterPipeline);
+
+    struct Constants
+    {
+        u32 resolution;
+        u32 cubeTex;
+        u32 outSH;
+    };
+
+    AssetHandle<Texture> cubeTex = world.mRadianceCubemap;
+    const Constants constants{.resolution = static_cast<u32>(world.mRadianceCubemap->desc.Width),
+                              .cubeTex = cubeTex->GetSRVIndex(),
+                              .outSH = mSHBuffer.GetUAVIndex()};
+
+    mGraphicsContext.SetPushConstants(&constants, sizeof(constants), 0);
+    mGraphicsContext.InsertBarrier(cubeTex.Get(),
+                             D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+    mGraphicsContext.InsertBarrier(&mSHBuffer, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    mGraphicsContext.FlushBarriers();
+    mGraphicsContext.Dispatch(1, 1, 1);
+    mGraphicsContext.InsertBarrier(
+        &mSHBuffer, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE |
+                        D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+    mGraphicsContext.FlushBarriers();
+    gGraphicsDevice.SubmitContext(&mGraphicsContext);
 }
 
 void Renderer::EndFrame()
@@ -647,6 +667,7 @@ void Renderer::SetFrameConstants(Graphics::GraphicsContext& ctx,
     constants.materialBufferIndex = world.mMaterialBuffer.GetSRVIndex();
     constants.objectBufferIndex = world.mObjectBuffer.GetSRVIndex();
     constants.shadowMapIndex = mShadowMap.GetSRVIndex();
+    constants.shIndex = mSHBuffer.GetSRVIndex();
 
     memcpy(&constants.lights, world.mLights.Data(),
            world.mLights.Size() * sizeof(Light));

@@ -304,7 +304,7 @@ void Device::InitRootSignature()
                                     .MaxLOD = D3D12_FLOAT32_MAX,
                                     .ShaderRegister = 0,
                                     .ShaderVisibility =
-                                        D3D12_SHADER_VISIBILITY_PIXEL},
+                                        D3D12_SHADER_VISIBILITY_ALL},
          {.Filter = D3D12_FILTER_ANISOTROPIC,
           .AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
           .AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
@@ -313,7 +313,7 @@ void Device::InitRootSignature()
           .MinLOD = 0.0f,
           .MaxLOD = D3D12_FLOAT32_MAX,
           .ShaderRegister = 1,
-          .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL},
+          .ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL},
          {.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR,
           .AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
           .AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
@@ -321,7 +321,7 @@ void Device::InitRootSignature()
           .MinLOD = 0.0f,
           .MaxLOD = D3D12_FLOAT32_MAX,
           .ShaderRegister = 2,
-          .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL},
+          .ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL},
          {.Filter = D3D12_FILTER_MIN_MAG_MIP_POINT,
           .AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
           .AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
@@ -329,7 +329,7 @@ void Device::InitRootSignature()
           .MinLOD = 0.0f,
           .MaxLOD = D3D12_FLOAT32_MAX,
           .ShaderRegister = 3,
-          .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL},
+          .ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL},
          {.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR,
           .AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
           .AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
@@ -337,7 +337,7 @@ void Device::InitRootSignature()
           .MinLOD = 0.0f,
           .MaxLOD = D3D12_FLOAT32_MAX,
           .ShaderRegister = 4,
-          .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL},
+          .ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL},
          {.Filter = D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR,
           .AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
           .AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
@@ -346,7 +346,7 @@ void Device::InitRootSignature()
           .MinLOD = 0.0f,
           .MaxLOD = D3D12_FLOAT32_MAX,
           .ShaderRegister = 5,
-          .ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL}}};
+          .ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL}}};
 
     static constexpr Array<D3D12_ROOT_PARAMETER1, RootSigParamCount>
         rootParams = []() {
