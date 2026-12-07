@@ -41,6 +41,8 @@ class Renderer
 
     void DrawSkybox(const RenderWorld& world, Graphics::GraphicsContext& ctx);
 
+    void Postprocess(Graphics::GraphicsContext& ctx);
+
     void LoadWorld(const RenderWorld& world);
 
     MeshSuballocation SuballocateMesh(usize size);
@@ -69,6 +71,7 @@ class Renderer
     Graphics::GraphicsContext mGraphicsContext{};
 
     Graphics::Texture mMSAARenderTex{};
+    Graphics::Texture mLDRRenderTex{};
     Graphics::Texture mShadowMap{};
     Array<Descriptor, 6> mShadowMapDSVS{};
 
@@ -84,6 +87,7 @@ class Renderer
     Graphics::Pipeline mColoredCubePipeline{};
     Graphics::Pipeline mIrradiancePrefilterPipeline{};
     Graphics::Pipeline mSkyboxPipeline{};
+    Graphics::Pipeline mToneMapPipeline{};
 
     Graphics::GPUBuffer mSHBuffer{};
 };

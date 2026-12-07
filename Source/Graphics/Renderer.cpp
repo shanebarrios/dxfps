@@ -61,14 +61,14 @@ void Renderer::Init()
                          .Height = gGraphicsDevice.GetDisplayHeight(),
                          .DepthOrArraySize = 1,
                          .MipLevels = 1,
-                         .Format = DX12::BackBufferFormat,
+                         .Format = DX12::HDRFormat,
                          .SampleDesc = {.Count = 4, .Quality = 0},
                          .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
                          .Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET},
-        .viewFlags = TextureView_Rtv,
+        .viewFlags = TextureView_Rtv | TextureView_Srv,
         .optimizedClear = {
             ClearValue{.type = ClearValue::Color,
-                       .format = DX12::BackBufferFormat,
+                       .format = DX12::HDRFormat,
                        .color = {.value = {0.05f, 0.05f, 0.05f, 1.0f}}}}};
     gGraphicsDevice.CreateTexture(backMSAADesc, nullptr, mMSAARenderTex);
 
@@ -96,20 +96,21 @@ void Renderer::Init()
             mShadowMap, 0, i, 1, DXGI_FORMAT_D32_FLOAT);
     }
 
-    const TextureDesc tmpDesc{
+    const TextureDesc ldrDesc{
         .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
                          .Alignment = 0,
                          .Width = gGraphicsDevice.GetDisplayWidth(),
                          .Height = gGraphicsDevice.GetDisplayHeight(),
                          .DepthOrArraySize = 1,
                          .MipLevels = 1,
-                         .Format = DX12::BackBufferFormat,
+                         .Format = DXGI_FORMAT_R8G8B8A8_UNORM,
                          .SampleDesc = {.Count = 1, .Quality = 0},
                          .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
                          .Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS},
         .viewFlags =
             static_cast<TextureViewFlags>(TextureView_Uav | TextureView_Srv),
         .optimizedClear = {}};
+    gGraphicsDevice.CreateTexture(ldrDesc, nullptr, mLDRRenderTex);
 
     gGraphicsDevice.CreateGraphicsContext(mGraphicsContext);
     const Gfx::BufferDesc shBufferDesc{.size = sizeof(Float4) * 9,
@@ -129,6 +130,7 @@ void Renderer::Shutdown()
     gGraphicsDevice.DestroyPipeline(mColoredCubePipeline);
     gGraphicsDevice.DestroyPipeline(mIrradiancePrefilterPipeline);
     gGraphicsDevice.DestroyPipeline(mSkyboxPipeline);
+    gGraphicsDevice.DestroyPipeline(mToneMapPipeline);
 
     for (GPUBuffer& buf : mFrameConstantBuffers)
     {
@@ -142,6 +144,7 @@ void Renderer::Shutdown()
     gGraphicsDevice.DestroyTexture(mShadowMap);
 
     gGraphicsDevice.DestroyTexture(mMSAARenderTex);
+    gGraphicsDevice.DestroyTexture(mLDRRenderTex);
     gGraphicsDevice.DestroyBuffer(mSHBuffer);
 
     gGraphicsDevice.Shutdown();
@@ -152,6 +155,7 @@ void Renderer::OnResize(int width, int height)
     gGraphicsDevice.ResizeDrawWindow(width, height);
 
     gGraphicsDevice.DestroyTexture(mDepthBuffer);
+    gGraphicsDevice.DestroyTexture(mLDRRenderTex);
     gGraphicsDevice.DestroyTexture(mMSAARenderTex);
 
     const TextureDesc depthDesc{
@@ -167,7 +171,7 @@ void Renderer::OnResize(int width, int height)
                          .Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL},
         .viewFlags = TextureView_Dsv,
         .optimizedClear = {
-            ClearValue{.type = ClearValue::DepthStencil,
+            ClearValue{.type = ClearValue::DepthStencil, .format = DX12::DepthStencilFormat, 
                        .depthStencil = {.depth = 1.0f, .stencil = 0}}}};
     gGraphicsDevice.CreateTexture(depthDesc, nullptr, mDepthBuffer);
 
@@ -178,16 +182,32 @@ void Renderer::OnResize(int width, int height)
                          .Height = gGraphicsDevice.GetDisplayHeight(),
                          .DepthOrArraySize = 1,
                          .MipLevels = 1,
-                         .Format = DX12::BackBufferFormat,
+                         .Format = DX12::HDRFormat,
                          .SampleDesc = {.Count = 4, .Quality = 0},
                          .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
                          .Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET},
-        .viewFlags = TextureView_Rtv,
+        .viewFlags = TextureView_Rtv | TextureView_Srv,
         .optimizedClear = {
-            ClearValue{.type = ClearValue::Color,
+            ClearValue{.type = ClearValue::Color, .format = DX12::HDRFormat, 
                        .color = {.value = {0.05f, 0.05f, 0.05f, 1.0f}}}}};
 
     gGraphicsDevice.CreateTexture(backDescMSAA, nullptr, mMSAARenderTex);
+
+    const TextureDesc ldrDesc{
+        .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+                         .Alignment = 0,
+                         .Width = gGraphicsDevice.GetDisplayWidth(),
+                         .Height = gGraphicsDevice.GetDisplayHeight(),
+                         .DepthOrArraySize = 1,
+                         .MipLevels = 1,
+                         .Format = DXGI_FORMAT_R8G8B8A8_UNORM,
+                         .SampleDesc = {.Count = 1, .Quality = 0},
+                         .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
+                         .Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS},
+        .viewFlags =
+            static_cast<TextureViewFlags>(TextureView_Uav | TextureView_Srv),
+        .optimizedClear = {}};
+    gGraphicsDevice.CreateTexture(ldrDesc, nullptr, mLDRRenderTex);
 }
 
 PipelineIndex Renderer::GetPipeline(PipelineKey key)
@@ -303,7 +323,7 @@ static constexpr D3D12_RASTERIZER_DESC RasterizerDescNoCull{
     .ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF};
 
 static constexpr D3D12_BLEND_DESC BlendDescOpaque{
-    .AlphaToCoverageEnable = TRUE,
+    .AlphaToCoverageEnable = FALSE,
     .IndependentBlendEnable = FALSE,
     .RenderTarget = {{BlendModeMap[BlendMode::Opaque]}}};
 
@@ -358,7 +378,7 @@ void Renderer::InitPipelines()
          .blendDesc = BlendDescOpaque,
 
          .depthStencilDesc = DepthStencilDescDefault,
-         .renderTargetFormats = {DX12::BackBufferFormat},
+         .renderTargetFormats = {DX12::HDRFormat},
          .depthStencilFormat = DX12::DepthStencilFormat,
          .numRenderTargets = 1,
          .sampleDesc = {.Count = 4, .Quality = 0},
@@ -377,7 +397,7 @@ void Renderer::InitPipelines()
         .DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL,
         .StencilEnable = FALSE};
     skyPipelineDesc.sampleDesc = {.Count = 4, .Quality = 0};
-    skyPipelineDesc.renderTargetFormats[0] = DX12::BackBufferFormat;
+    skyPipelineDesc.renderTargetFormats[0] = DX12::HDRFormat;
     skyPipelineDesc.depthStencilFormat = DX12::DepthStencilFormat;
     skyPipelineDesc.numRenderTargets = 1;
     skyPipelineDesc.topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
@@ -385,8 +405,9 @@ void Renderer::InitPipelines()
     gGraphicsDevice.CreateGraphicsPipeline(skyPipelineDesc, mSkyboxPipeline);
 
     gGraphicsDevice.CreateComputePipeline(
-        {.computeShader = GetShaderStore().GetShader("IrradiancePrefilterCS")},
+        {.computeShader = getShader("IrradiancePrefilterCS")},
         mIrradiancePrefilterPipeline);
+    gGraphicsDevice.CreateComputePipeline({.computeShader = getShader("ToneMapCS")}, mToneMapPipeline);
 
     mObjectPipelines.Append({});
 
@@ -404,7 +425,7 @@ void Renderer::InitPipelines()
                         const Shader ps =
                             getPSForPass(passType, shaderType, alphaTested);
                         const D3D12_BLEND_DESC blendDesc{
-                            .AlphaToCoverageEnable = TRUE,
+                            .AlphaToCoverageEnable = alphaTested && passType == PassType::Main,
                             .IndependentBlendEnable = FALSE,
                             .RenderTarget = {{BlendModeMap[blendMode]}}};
                         GraphicsPipelineDesc desc{};
@@ -450,7 +471,7 @@ void Renderer::InitPipelines()
                         {
                             desc.sampleDesc = {.Count = 4, .Quality = 0};
                             desc.renderTargetFormats[0] =
-                                DX12::BackBufferFormat;
+                                DX12::HDRFormat;
                             desc.depthStencilFormat = DX12::DepthStencilFormat;
                             desc.numRenderTargets = 1;
                         }
@@ -664,6 +685,26 @@ void Renderer::DrawSkybox(const RenderWorld& world,
     ctx.DrawInstanced(4, 1, 0, 0);
 }
 
+void Renderer::Postprocess(Graphics::GraphicsContext& ctx) 
+{
+    ctx.SetPipeline(&mToneMapPipeline);
+    ctx.InsertBarrier(&mMSAARenderTex,
+                      D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+    ctx.InsertBarrier(&mLDRRenderTex, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    ctx.FlushBarriers();
+
+    struct Constants
+    {
+        u32 inTex;
+        u32 outTex;
+    };
+    const Constants constants{.inTex = mMSAARenderTex.GetSRVIndex(),
+                              .outTex = mLDRRenderTex.GetUAVIndex()};
+    ctx.SetPushConstants(&constants, sizeof(constants), 0);
+    ctx.Dispatch(Math::CeilingDiv(gGraphicsDevice.GetDisplayWidth(), 16),
+                 Math::CeilingDiv(gGraphicsDevice.GetDisplayHeight(), 16), 1);
+}
+
 void Renderer::LoadWorld(const RenderWorld& world) 
 {
     mGraphicsContext.Reset();
@@ -696,13 +737,14 @@ void Renderer::LoadWorld(const RenderWorld& world)
 void Renderer::EndFrame()
 {
     Graphics::Texture& backbuffer = gGraphicsDevice.GetBackbuffer();
+    Postprocess(mGraphicsContext);
 
-    mGraphicsContext.InsertBarrier(&mMSAARenderTex,
-                                   D3D12_RESOURCE_STATE_RESOLVE_SOURCE);
+    mGraphicsContext.InsertBarrier(&mLDRRenderTex,
+                                   D3D12_RESOURCE_STATE_COPY_SOURCE);
     mGraphicsContext.InsertBarrier(&backbuffer,
-                                   D3D12_RESOURCE_STATE_RESOLVE_DEST);
+                                   D3D12_RESOURCE_STATE_COPY_DEST);
     mGraphicsContext.FlushBarriers();
-    mGraphicsContext.ResolveImage(&mMSAARenderTex, &backbuffer);
+    mGraphicsContext.CopyResource(&backbuffer, &mLDRRenderTex);
 
     mGraphicsContext.InsertBarrier(&backbuffer, D3D12_RESOURCE_STATE_PRESENT);
     mGraphicsContext.FlushBarriers();

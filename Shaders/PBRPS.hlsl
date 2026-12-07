@@ -153,16 +153,6 @@ float3 CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, float3 vie
     return PI * incidentRadiance * brdf * max(dot(normal, lightDir), 0.0f);
 }
 
-float3 ACESFilm(float3 x)
-{
-    float a = 2.51f;
-    float b = 0.03f;
-    float c = 2.43f;
-    float d = 0.59f;
-    float e = 0.14f;
-    return saturate((x * (a * x + b)) / (x * (c * x + d) + e));
-}
-
 float4 PS(VertexOut vout, bool isFront : SV_IsFrontFace) : SV_TARGET
 {
     StructuredBuffer<ShaderMaterial> materials = ResourceDescriptorHeap[gFrame.materialBufferIndex];
@@ -208,7 +198,5 @@ float4 PS(VertexOut vout, bool isFront : SV_IsFrontFace) : SV_TARGET
     const float3 kD = (1.0f - kS) * (1.0f - metal);
     const float3 irradiance = CalculateIrradiance(normal);
     const float3 ambient = kD * DiffuseBRDF(albedo.rgb) * irradiance * occlusion;
-
-    const float3 color = ACESFilm(ambient + radiance * shadow);
-    return float4(color, albedo.a);
+    return float4(ambient + radiance * shadow, albedo.a);
 }

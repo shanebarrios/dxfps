@@ -116,7 +116,7 @@ void RenderWorld::Update(const Timer& timer)
     mCamera.SetPos(mCamera.GetPos() + translate);
     mCamera.Rotate(dYaw, dPitch);
 
-    mLights[0].position = {4.0f * Math::Sin(timer.GetTotalTime()), 5.0f, 4.0f * Math::Cos(timer.GetTotalTime())};
+    //mLights[0].position = {4.0f * Math::Sin(timer.GetTotalTime()), 5.0f, 4.0f * Math::Cos(timer.GetTotalTime())};
 }
 
 void RenderWorld::Build()
