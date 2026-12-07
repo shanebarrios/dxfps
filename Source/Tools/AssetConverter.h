@@ -20,7 +20,8 @@ enum class TexType
     BaseColor,
     MetalRoughOcclusion,
     Normal,
-    Emissive
+    Emissive,
+    HDR
 };
 
 struct GLTFConvertArgs
@@ -32,4 +33,8 @@ struct GLTFConvertArgs
 bool ConvertGLTF(const GLTFConvertArgs& args);
 
 bool ConvertTex(StringView inFile, StringView outFile, TexType type);
+
+bool IsCubemapFaceTexture(StringView name);
+
+bool ConvertCubemap(StringView inFolder, StringView outFile);
 } // namespace Assets

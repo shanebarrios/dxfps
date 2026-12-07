@@ -457,7 +457,7 @@ static void ConvertGLTFMaterials(const GLTF::Asset& asset,
 
         if (gltfMat.doubleSided)
             header.flags |= Material::DoubleSided;
-        
+
         header.nameLen = gltfMat.name.Size();
 
         const String matName = GetNameForGLTFMaterial(asset, index);
@@ -511,6 +511,7 @@ static constexpr DXGI_FORMAT GetFormatForTex(TexType type)
     case TexType::BaseColor:
     case TexType::Emissive: return DXGI_FORMAT_BC3_UNORM_SRGB;
     case TexType::Normal: return DXGI_FORMAT_BC5_UNORM;
+    case TexType::HDR: return DXGI_FORMAT_BC6H_UF16;
     default: return DXGI_FORMAT_BC3_UNORM;
     }
 }
@@ -533,8 +534,18 @@ bool ConvertTex(StringView inFile, StringView outFile, TexType type)
     char err[256];
 
     ScratchImage image;
-    HRESULT hr =
-        LoadFromWICFile(wInFile.Data(), WIC_FLAGS_NONE, nullptr, image);
+    HRESULT hr;
+
+    if (type != TexType::HDR)
+    {
+        hr =
+            LoadFromWICFile(wInFile.Data(), WIC_FLAGS_NONE, nullptr, image);
+    }
+    else
+    {
+        TexMetadata metadata;
+        hr = LoadFromHDRFile(wInFile.Data(), &metadata, image);
+    }
 
     if (FAILED(hr))
     {
@@ -542,7 +553,7 @@ bool ConvertTex(StringView inFile, StringView outFile, TexType type)
         LOG_ERROR("Failed to load file: {}", err);
         return false;
     }
-
+ 
     ScratchImage tImage;
     hr = GenerateMipMaps(*image.GetImage(0, 0, 0), GetFilterForTex(type), 0,
                          tImage);
@@ -577,4 +588,121 @@ bool ConvertTex(StringView inFile, StringView outFile, TexType type)
 
     return true;
 }
+
+static constexpr u32 CubemapFaceCount = 6;
+static constexpr Array<StringView, CubemapFaceCount> CubemapFaceNames{
+    "px", "nx", "py", "ny", "pz", "nz"};
+
+bool IsCubemapFaceTexture(StringView name)
+{
+    return Find(CubemapFaceNames.begin(), CubemapFaceNames.end(), name) !=
+           CubemapFaceNames.end();
+}
+
+bool ConvertCubemap(StringView inFolder, StringView outFile)
+{
+    using namespace DirectX;
+
+    char err[256];
+    HRESULT hr;
+
+    ScratchImage cube;
+    TexMetadata faceMeta{};
+
+    for (u32 face = 0; face < CubemapFaceCount; face++)
+    {
+        // TODO: Maybe other formats other than hdr?
+        const String src =
+            Assets::GetRawPath(String{inFolder}
+                                   .AppendPath(CubemapFaceNames[face])
+                                   .AppendExtension("hdr"));
+        WString wSrc(static_cast<u32>(src.Size()), '\0');
+        Platform::ToWide(src.CStr(), wSrc.Data(), wSrc.Size());
+
+        TexMetadata metadata;
+        ScratchImage faceImage;
+        hr = LoadFromHDRFile(wSrc.Data(), &metadata, faceImage);
+        if (FAILED(hr))
+        {
+            HRToStr(hr, err, 256);
+            LOG_ERROR("Failed to load cubemap face {}: {}", src, err);
+            return false;
+        }
+
+        if (face == 0)
+        {
+            if (metadata.width != metadata.height)
+            {
+                LOG_ERROR("Cubemap faces must be square");
+                return false;
+            }
+
+            faceMeta = metadata;
+            hr = cube.InitializeCube(metadata.format, metadata.width,
+                                     metadata.height, 1, 1);
+            if (FAILED(hr))
+            {
+                HRToStr(hr, err, 256);
+                LOG_ERROR("Failed to initialize cubemap: {}", err);
+                return false;
+            }
+        }
+        else if (metadata.width != faceMeta.width ||
+                 metadata.height != faceMeta.height ||
+                 metadata.format != faceMeta.format)
+        {
+            LOG_ERROR("Cubemap face {} does not match the first face", src);
+            return false;
+        }
+
+        const Image& srcImage = *faceImage.GetImage(0, 0, 0);
+        const Image& dstImage = *cube.GetImage(0, face, 0);
+        const usize rowBytes =
+            metadata.width * BitsPerPixel(metadata.format) / 8;
+        for (usize y = 0; y < metadata.height; y++)
+        {
+            memcpy(dstImage.pixels + y * dstImage.rowPitch,
+                   srcImage.pixels + y * srcImage.rowPitch, rowBytes);
+        }
+    }
+
+    ScratchImage mipped;
+    hr = GenerateMipMaps(cube.GetImages(), cube.GetImageCount(),
+                         cube.GetMetadata(), TEX_FILTER_LINEAR, 0, mipped);
+    if (FAILED(hr))
+    {
+        HRToStr(hr, err, 256);
+        LOG_ERROR("Failed to generate mipmaps: {}", err);
+        return false;
+    }
+
+    ScratchImage compressed;
+    hr = Compress(mipped.GetImages(), mipped.GetImageCount(),
+                  mipped.GetMetadata(), DXGI_FORMAT_BC6H_UF16,
+                  TEX_COMPRESS_PARALLEL, TEX_THRESHOLD_DEFAULT, compressed);
+    if (FAILED(hr))
+    {
+        HRToStr(hr, err, 256);
+        LOG_ERROR("Failed to compress cubemap: {}", err);
+        return false;
+    }
+
+    WString wOutFile(static_cast<u32>(outFile.Size()), '\0');
+    Platform::ToWide(outFile.Data(), wOutFile.Data(), wOutFile.Size());
+
+    hr = SaveToDDSFile(compressed.GetImages(), compressed.GetImageCount(),
+                       compressed.GetMetadata(), DDS_FLAGS_NONE,
+                       wOutFile.CStr());
+    if (FAILED(hr))
+    {
+        HRToStr(hr, err, 256);
+        LOG_ERROR("Failed to save as DDS: {}", err);
+        return false;
+    }
+
+    LOG_INFO("Created cubemap at {}", outFile);
+
+    return true;
+}
+
 } // namespace Assets

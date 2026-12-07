@@ -96,6 +96,8 @@ class Device
                          DXGI_FORMAT format);
     Descriptor CreateArrayDSV(Texture& texture, usize mip, usize firstIndex,
                               usize count, DXGI_FORMAT format);
+    Descriptor CreateArrayUAV(Texture& texture, usize mip, usize firstIndex,
+                              usize count, DXGI_FORMAT format);
 
     // TODO
     void DestroyPipeline(Pipeline& pipeline);

@@ -127,7 +127,7 @@ void Queue::Init(QueueType type_)
 {
     ID3D12Device* device = GetNativeDevice();
     D3D12_COMMAND_LIST_TYPE nativeType;
-    switch (type)
+    switch (type_)
     {
     case QueueType::Graphics:
         nativeType = D3D12_COMMAND_LIST_TYPE_DIRECT;
@@ -723,7 +723,7 @@ bool Device::CreateTexture(const TextureDesc& desc, const void* data,
         {
             srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURECUBE;
             srvDesc.TextureCube = {.MostDetailedMip = 0,
-                                   .MipLevels = 1,
+                                   .MipLevels = desc.resourceDesc.MipLevels,
                                    .ResourceMinLODClamp = 0.0f};
         }
         else
@@ -936,6 +936,21 @@ Descriptor Device::CreateArrayDSV(Texture& texture, usize mip, usize firstIndex,
     Descriptor descriptor = mDsvStagingHeap.AllocDescriptor();
     mDevice->CreateDepthStencilView(texture.resource, &viewDesc,
                                     descriptor.handleCpu);
+    return descriptor;
+}
+
+Descriptor Device::CreateArrayUAV(Texture& texture, usize mip, usize firstIndex,
+                                  usize count, DXGI_FORMAT format)
+{
+    const D3D12_UNORDERED_ACCESS_VIEW_DESC viewDesc{
+        .Format = format,
+        .ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2DARRAY,
+        .Texture2DArray = {.MipSlice = static_cast<UINT>(mip),
+                           .FirstArraySlice = static_cast<UINT>(firstIndex),
+                           .ArraySize = static_cast<UINT>(count)}};
+    Descriptor descriptor = mPassDescriptorHeap.AllocReservedDescriptor();
+    mDevice->CreateUnorderedAccessView(texture.resource, nullptr, &viewDesc,
+                                       descriptor.handleCpu);
     return descriptor;
 }
 
