@@ -84,6 +84,8 @@ class RenderWorld
 
     void InstantiatePrefab(StringID name, const Math::Mat4& rootTransform);
 
+    void SetIrradianceCubemap(StringID name);
+
     friend class Renderer;
 
   private:

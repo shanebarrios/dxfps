@@ -67,6 +67,9 @@ static constexpr DWORD DDSD_MIPMAPCOUNT = 0x20000;
 static constexpr DWORD DDSD_LINEARSIZE = 0x80000;
 static constexpr DWORD DDSD_DEPTH = 0x800000;
 
+static constexpr DWORD DDSCAPS2_CUBEMAP = 0x200;
+static constexpr UINT DDS_RESOURCE_MISC_TEXTURECUBE = 0x4;
+
 template <>
 bool AssetLoader<Gfx::Texture>::Load(StringView path, Gfx::Texture& asset)
 {
@@ -81,6 +84,7 @@ bool AssetLoader<Gfx::Texture>::Load(StringView path, Gfx::Texture& asset)
     if (file->GetSize() < 128)
     {
         LOG_ERROR("DDS file {} is too small", path);
+        gFileSystem.Close(file);
         return false;
     }
 
@@ -138,11 +142,13 @@ bool AssetLoader<Gfx::Texture>::Load(StringView path, Gfx::Texture& asset)
     DXGI_FORMAT format;
     D3D12_RESOURCE_DIMENSION resourceDim = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
     usize arrayCount = 1;
+    bool isCube = false;
     if (hasHeader10)
     {
         arrayCount = header10.arraySize;
         format = header10.dxgiFormat;
         resourceDim = header10.resourceDimension;
+        isCube = (header10.miscFlag & DDS_RESOURCE_MISC_TEXTURECUBE) != 0;
     }
     else
     {
@@ -189,6 +195,19 @@ bool AssetLoader<Gfx::Texture>::Load(StringView path, Gfx::Texture& asset)
             gFileSystem.Close(file);
             return false;
         }
+        
+        isCube = (header.dwCaps2 & DDSCAPS2_CUBEMAP) != 0;
+    }
+
+    if (isCube)
+    {
+        if (resourceDim != D3D12_RESOURCE_DIMENSION_TEXTURE2D)
+        {
+            LOG_ERROR("Cubemap must be 2D");
+            gFileSystem.Close(file);
+            return false;
+        }
+        arrayCount *= 6;
     }
     const usize mipCount = header.dwMipMapCount == 0 ? 1 : header.dwMipMapCount;
 

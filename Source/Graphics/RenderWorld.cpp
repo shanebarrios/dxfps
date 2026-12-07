@@ -353,4 +353,10 @@ void RenderWorld::UpdateShaderMaterials()
         mat.ClearDirty();
     });
 }
+
+void RenderWorld::SetIrradianceCubemap(StringID name)
+{
+    AssetHandle<Texture> tex = gAssetManager.LoadOrGet<Texture>(name);
+    
+}
 } // namespace Graphics
