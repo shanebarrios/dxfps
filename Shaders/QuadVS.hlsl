@@ -25,7 +25,7 @@ struct VertexOut
 VertexOut VS(uint vertexID : SV_VertexID)
 {
     VertexOut vout;
-    vout.position = float4(POSITIONS[vertexID], 0.0f, 1.0f);
+    vout.position = float4(POSITIONS[vertexID], 1.0f, 1.0f);
     vout.uv = UVS[vertexID];
     return vout;
 }

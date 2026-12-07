@@ -33,7 +33,7 @@ static void PopulateScene()
 {
     gRenderWorld.InstantiatePrefab("Models/LeePerrySmith/head.pfab",
                                    Math::Mat4::Identity());
-    gRenderWorld.SetRadianceCubemap("Textures/room/cubemap.dds");
+    gRenderWorld.SetRadianceCubemap("Textures/room2/cubemap.dds");
     gAssetManager.SetMaterialIOR("Models/LeePerrySmith/skin_0.matl", 1.4f);
     gRenderer.LoadWorld(gRenderWorld);
 }

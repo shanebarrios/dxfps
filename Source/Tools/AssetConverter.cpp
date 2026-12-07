@@ -677,9 +677,10 @@ bool ConvertCubemap(StringView inFolder, StringView outFile)
     }
 
     ScratchImage compressed;
-    hr = Compress(mipped.GetImages(), mipped.GetImageCount(),
-                  mipped.GetMetadata(), DXGI_FORMAT_BC6H_UF16,
-                  TEX_COMPRESS_PARALLEL, TEX_THRESHOLD_DEFAULT, compressed);
+    // Not ideal format, but the ideal compression format takes ages
+    hr = Convert(mipped.GetImages(), mipped.GetImageCount(),
+                  mipped.GetMetadata(), DXGI_FORMAT_R11G11B10_FLOAT,
+                  TEX_FILTER_DEFAULT, TEX_THRESHOLD_DEFAULT, compressed);
     if (FAILED(hr))
     {
         HRToStr(hr, err, 256);

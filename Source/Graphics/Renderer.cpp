@@ -112,12 +112,10 @@ void Renderer::Init()
         .optimizedClear = {}};
 
     gGraphicsDevice.CreateGraphicsContext(mGraphicsContext);
-    gGraphicsDevice.CreateComputePipeline(
-        {.computeShader = GetShaderStore().GetShader("IrradiancePrefilterCS")},
-        mIrradiancePrefilterPipeline);
     const Gfx::BufferDesc shBufferDesc{.size = sizeof(Float4) * 9,
                                  .stride = sizeof(Float4), .viewFlags = static_cast<BufferViewFlags>(BufferView_Srv | BufferView_Uav), .access = BufferAccess::GPULocal};
     gGraphicsDevice.CreateBuffer(shBufferDesc, mSHBuffer);
+
 }
 
 void Renderer::Shutdown()
@@ -130,6 +128,7 @@ void Renderer::Shutdown()
     }
     gGraphicsDevice.DestroyPipeline(mColoredCubePipeline);
     gGraphicsDevice.DestroyPipeline(mIrradiancePrefilterPipeline);
+    gGraphicsDevice.DestroyPipeline(mSkyboxPipeline);
 
     for (GPUBuffer& buf : mFrameConstantBuffers)
     {
@@ -290,6 +289,19 @@ static constexpr D3D12_RASTERIZER_DESC RasterizerDescDefault{
     .ForcedSampleCount = 0,
     .ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF};
 
+static constexpr D3D12_RASTERIZER_DESC RasterizerDescNoCull{
+    .FillMode = D3D12_FILL_MODE_SOLID,
+    .CullMode = D3D12_CULL_MODE_NONE,
+    .FrontCounterClockwise = FALSE,
+    .DepthBias = 100,
+    .DepthBiasClamp = 0.0f,
+    .SlopeScaledDepthBias = 1.5f,
+    .DepthClipEnable = TRUE,
+    .MultisampleEnable = FALSE,
+    .AntialiasedLineEnable = FALSE,
+    .ForcedSampleCount = 0,
+    .ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF};
+
 static constexpr D3D12_BLEND_DESC BlendDescOpaque{
     .AlphaToCoverageEnable = TRUE,
     .IndependentBlendEnable = FALSE,
@@ -352,6 +364,29 @@ void Renderer::InitPipelines()
          .sampleDesc = {.Count = 4, .Quality = 0},
          .topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE},
         mColoredCubePipeline);
+
+    
+    Graphics::GraphicsPipelineDesc skyPipelineDesc{};
+    skyPipelineDesc.vertexShader = getShader("QuadVS");
+    skyPipelineDesc.pixelShader = getShader("SkyboxPS");
+    skyPipelineDesc.rasterizerDesc = RasterizerDescNoCull;
+    skyPipelineDesc.blendDesc = BlendDescOpaque;
+    skyPipelineDesc.depthStencilDesc = {
+        .DepthEnable = TRUE,
+        .DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO,
+        .DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL,
+        .StencilEnable = FALSE};
+    skyPipelineDesc.sampleDesc = {.Count = 4, .Quality = 0};
+    skyPipelineDesc.renderTargetFormats[0] = DX12::BackBufferFormat;
+    skyPipelineDesc.depthStencilFormat = DX12::DepthStencilFormat;
+    skyPipelineDesc.numRenderTargets = 1;
+    skyPipelineDesc.topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+
+    gGraphicsDevice.CreateGraphicsPipeline(skyPipelineDesc, mSkyboxPipeline);
+
+    gGraphicsDevice.CreateComputePipeline(
+        {.computeShader = GetShaderStore().GetShader("IrradiancePrefilterCS")},
+        mIrradiancePrefilterPipeline);
 
     mObjectPipelines.Append({});
 
@@ -485,6 +520,8 @@ void Renderer::DrawRenderWorld(const RenderWorld& world)
             ctx.DrawInstanced(36, 1, 0, 0);
         }
     }
+
+    DrawSkybox(world, ctx);
 }
 
 void Renderer::DrawShadowPass(const RenderWorld& world, GraphicsContext& ctx)
@@ -608,6 +645,25 @@ void Renderer::DrawMeshPass([[maybe_unused]] const RenderWorld& world,
     }
 }
 
+void Renderer::DrawSkybox(const RenderWorld& world,
+                          Graphics::GraphicsContext& ctx)
+{
+    ctx.SetPipeline(&mSkyboxPipeline);
+    struct Constants
+    {
+        u32 skyboxTex;
+    };
+    AssetHandle<Texture> cubeTex = world.mRadianceCubemap;
+    const Constants constants{.skyboxTex = cubeTex->GetSRVIndex()};
+
+    ctx.SetPushConstants(constants);
+    ctx.SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+    ctx.InsertBarrier(cubeTex.Get(),
+                      D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    ctx.FlushBarriers();
+    ctx.DrawInstanced(4, 1, 0, 0);
+}
+
 void Renderer::LoadWorld(const RenderWorld& world) 
 {
     mGraphicsContext.Reset();
@@ -615,13 +671,12 @@ void Renderer::LoadWorld(const RenderWorld& world)
 
     struct Constants
     {
-        u32 resolution;
         u32 cubeTex;
         u32 outSH;
     };
 
     AssetHandle<Texture> cubeTex = world.mRadianceCubemap;
-    const Constants constants{.resolution = static_cast<u32>(world.mRadianceCubemap->desc.Width),
+    const Constants constants{
                               .cubeTex = cubeTex->GetSRVIndex(),
                               .outSH = mSHBuffer.GetUAVIndex()};
 

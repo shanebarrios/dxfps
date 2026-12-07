@@ -70,9 +70,12 @@ void Context::InsertBarrier(GPUResource* resource,
 
 void Context::FlushBarriers()
 {
-    cmdList->ResourceBarrier(static_cast<UINT>(pendingBarriers.Size()),
-                             pendingBarriers.Data());
-    pendingBarriers.Clear();
+    if (!pendingBarriers.Empty())
+    {
+        cmdList->ResourceBarrier(static_cast<UINT>(pendingBarriers.Size()),
+                                 pendingBarriers.Data());
+        pendingBarriers.Clear();
+    }
 }
 
 void GraphicsContext::SetViewports(Span<const Viewport> viewports)

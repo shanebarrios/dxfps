@@ -44,6 +44,12 @@ float3 Fresnel(float3 viewDir, float3 halfwayDir, float3 f0)
     return f0 + (1 - f0) * pow(2.0f, (-5.55473f * cosTheta - 6.98316f) * cosTheta);
 }
 
+float3 FresnelSchlickRoughness(float cosTheta, float3 f0, float roughness)
+{
+    return f0 + (max((1.0f - roughness).xxx, f0) - f0) * pow(1.0f - cosTheta, 5.0f);
+
+}
+
 float3 CalculateIrradiance(float3 n)
 {
     float Y[9];
@@ -196,9 +202,10 @@ float4 PS(VertexOut vout, bool isFront : SV_IsFrontFace) : SV_TARGET
     const float shadow = CalculateShadow(vout.posWorld, geomNormal);
     
     const float3 f0 = lerp(material.f0.xxx, albedo.rgb, metal);
-    const float NdotV = saturate(dot(normal, viewDir));
-    const float3 F = f0 + (max((1.0f - roughness).xxx, f0) - f0) * pow(1.0f - NdotV, 5.0f);
-    const float3 kD = (1.0f - F) * (1.0f - metal);
+    const float nDotV = saturate(dot(normal, viewDir));
+    
+    const float kS = FresnelSchlickRoughness(nDotV, f0, roughness);
+    const float3 kD = (1.0f - kS) * (1.0f - metal);
     const float3 irradiance = CalculateIrradiance(normal);
     const float3 ambient = kD * DiffuseBRDF(albedo.rgb) * irradiance * occlusion;
 

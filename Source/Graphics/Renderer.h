@@ -39,6 +39,8 @@ class Renderer
     void DrawMeshPass(const RenderWorld& world, const MeshPass& pass,
                       Graphics::GraphicsContext& ctx);
 
+    void DrawSkybox(const RenderWorld& world, Graphics::GraphicsContext& ctx);
+
     void LoadWorld(const RenderWorld& world);
 
     MeshSuballocation SuballocateMesh(usize size);
@@ -81,6 +83,7 @@ class Renderer
     DynArray<Graphics::Pipeline> mObjectPipelines{};
     Graphics::Pipeline mColoredCubePipeline{};
     Graphics::Pipeline mIrradiancePrefilterPipeline{};
+    Graphics::Pipeline mSkyboxPipeline{};
 
     Graphics::GPUBuffer mSHBuffer{};
 };

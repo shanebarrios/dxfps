@@ -1,13 +1,13 @@
 #include "Common.hlsli"
 
 static const int THREAD_COUNT = 256;
+static const uint SH_SAMPLE_RESOLUTION = 32;
 groupshared float3 gCache[THREAD_COUNT][SH_BASIS_COUNT];
 
 static const float As[] = { 3.141593f, 2.094395f, 2.094395f, 2.094395f, 0.785398f, 0.785398f, 0.785398f, 0.785398f, 0.785398f };
 
 cbuffer IrradiancePrefilterConstants : register(b0)
 {
-	uint resolution;
 	uint cubeTex;
 	uint outSH;
 };
@@ -63,17 +63,23 @@ void CS(uint groupIndex : SV_GroupIndex)
 		sum[i] = 0;
 	}
 
-	const uint faceTexelCount = resolution * resolution;
-	const uint texelCount = faceTexelCount * 6;
-	const float invResolution = 1.0f / resolution;
-	
 	TextureCube<float4> tex = ResourceDescriptorHeap[cubeTex];
+    uint width, height, mipCount;
+    tex.GetDimensions(0, width, height, mipCount);
+
+    const uint sampleResolution = min(SH_SAMPLE_RESOLUTION, width);
+    const uint mipLevel = clamp(firstbithigh(width / sampleResolution), 0, mipCount - 1);
+
+    const uint faceTexelCount = sampleResolution * sampleResolution;
+    const uint texelCount = faceTexelCount * 6;
+    const float invResolution = 1.0f / sampleResolution;
+	
 	for (uint i = groupIndex; i < texelCount; i += THREAD_COUNT)
 	{
 		const uint face = i / faceTexelCount;
 		const uint index = i % faceTexelCount;
-		const uint x = index % resolution;
-		const uint y = index / resolution;
+		const uint x = index % sampleResolution;
+		const uint y = index / sampleResolution;
 		
 		const float u = 2.0f * (x + 0.5f) * invResolution - 1.0f;
 		const float v = 2.0f * (y + 0.5f) * invResolution - 1.0f;
@@ -81,8 +87,7 @@ void CS(uint groupIndex : SV_GroupIndex)
 		const float dw = CalculateSubtendedAngle(u, v, invResolution);
 		const float3 dir = GetNormalizedFaceDir(face, u, v);
 		
-		// TODO: Change the mip level to something else if I make the environment map larger
-		const float3 L = tex.SampleLevel(gSamplerPointClamp, dir, 0).rgb;
+		const float3 L = tex.SampleLevel(gSamplerPointClamp, dir, mipLevel).rgb;
 
         float Y[SH_BASIS_COUNT];
 		SHBasis(dir, Y);

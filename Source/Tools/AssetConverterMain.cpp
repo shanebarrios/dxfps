@@ -56,6 +56,7 @@ int main(int argc, char** argv)
 
             if (extension == "gltf")
             {
+                continue;
                 Assets::GLTFConvertArgs args{inFilePath, outPath};
                 Assets::ConvertGLTF(args);
             }
