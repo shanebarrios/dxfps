@@ -3,6 +3,7 @@
 #include "Core/ShaderStore.h"
 #include "Graphics/RenderCommon.h"
 #include "Lib/D3D12MemAlloc.h"
+#include "Lib/Utility.h"
 
 class Camera;
 namespace Graphics
@@ -41,7 +42,9 @@ class Renderer
 
     void DrawSkybox(const RenderWorld& world, Graphics::GraphicsContext& ctx);
 
-    void Postprocess(Graphics::GraphicsContext& ctx);
+    Graphics::Texture& Composite(Graphics::GraphicsContext& ctx);
+
+    Graphics::Texture& Postprocess(Graphics::GraphicsContext& ctx, Graphics::Texture& image);
 
     void LoadWorld(const RenderWorld& world);
 
@@ -56,11 +59,26 @@ class Renderer
   private:
     void InitPipelines();
 
+    void RecreateScreenTextures();
+
     void SetFrameConstants(Graphics::GraphicsContext& ctx,
                            const RenderWorld& scene);
 
     void SetCameraConstants(Graphics::GraphicsContext& ctx,
                             const Camera& camera);
+
+    template <SameAs<Graphics::Texture>... Ts>
+    Graphics::Texture& GetTmpScreenTex(const Ts&... conflicts)
+    {
+        for (auto& tex : mTmpScreenTextures)
+        {
+            if (((&tex != &conflicts) && ...))
+            {
+                return tex;
+            }
+        }
+        ASSERT(false);
+    }
 
   private:
     Array<Graphics::GPUBuffer, Graphics::FramesInFlight>
@@ -70,12 +88,27 @@ class Renderer
     Graphics::ShaderStore mShaderStore{};
     Graphics::GraphicsContext mGraphicsContext{};
 
-    Graphics::Texture mMSAARenderTex{};
-    Graphics::Texture mLDRRenderTex{};
+    struct GBufferSlot
+    {
+        enum Type : usize
+        {
+            Diffuse = 0,
+            Specular,
+            Albedo,
+            Count
+        };
+    };
+
+    Array<Graphics::Texture, GBufferSlot::Count> mGBuffer{};
+    Array<Graphics::Texture, 2> mTmpScreenTextures{};
+    Graphics::Texture mLDRTex{};
+
     Graphics::Texture mShadowMap{};
     Array<Descriptor, 6> mShadowMapDSVS{};
 
     Graphics::Texture mDepthBuffer{};
+
+    Graphics::Texture* mColorTex{};
 
     Graphics::GPUBuffer mMegaBuffer{};
     D3D12MA::VirtualBlock* mMegaBlock = nullptr;
@@ -88,6 +121,8 @@ class Renderer
     Graphics::Pipeline mIrradiancePrefilterPipeline{};
     Graphics::Pipeline mSkyboxPipeline{};
     Graphics::Pipeline mToneMapPipeline{};
+    Graphics::Pipeline mCompositePipeline{};
+
 
     Graphics::GPUBuffer mSHBuffer{};
 };

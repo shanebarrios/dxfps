@@ -28,7 +28,7 @@ float3 LinearToSRGB(float3 color)
 [numthreads(N, N, 1)]
 void CS(uint3 dispatchID : SV_DispatchThreadID)
 {
-    Texture2DMS<float4> input = ResourceDescriptorHeap[gInTex];
+    Texture2D<float4> input = ResourceDescriptorHeap[gInTex];
     RWTexture2D<float4> output = ResourceDescriptorHeap[gOutTex];
     
     uint width, height;
@@ -37,16 +37,8 @@ void CS(uint3 dispatchID : SV_DispatchThreadID)
     if (dispatchID.x >= width || dispatchID.y >= height)
         return;
     
-    uint inWidth, inHeight, sampleCount;
-    input.GetDimensions(inWidth, inHeight, sampleCount);
+    const float4 hdrColor = input.Load(int3(dispatchID.xy, 0));
+    const float4 result = float4(ACESFilm(hdrColor.xyz), hdrColor.a);
     
-    float4 sum = 0.0f;
-    for (uint i = 0; i < sampleCount; i++)
-    {
-        float4 hdrColor = input.Load(int2(dispatchID.xy), i);
-        sum += float4(ACESFilm(hdrColor.rgb), hdrColor.a);
-    }
-    float4 result = sum / sampleCount;
-    result.rgb = LinearToSRGB(result.rgb);
     output[dispatchID.xy] = result;
 }

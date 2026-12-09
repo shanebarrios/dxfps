@@ -32,7 +32,7 @@ static void ResetFrameStats()
 static void PopulateScene()
 {
     gRenderWorld.InstantiatePrefab("Models/LeePerrySmith/head.pfab",
-                              Math::Mat4::RotateY(Math::DegsToRads(180.0f)));    
+                              Math::Mat4::RotateY(Math::DegsToRads(360.0f)));    
     gRenderWorld.SetRadianceCubemap("Textures/room2/cubemap.dds");
     gAssetManager.SetMaterialIOR("Models/LeePerrySmith/skin_0.matl", 1.4f);
     gRenderer.LoadWorld(gRenderWorld);

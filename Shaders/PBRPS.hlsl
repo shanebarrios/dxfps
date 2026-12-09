@@ -10,6 +10,13 @@ struct VertexOut
     float2 uv : TEXCOORD;
 };
 
+struct PixelOut
+{
+    float4 diffuse : SV_TARGET0; // .w encodes the sss strength
+    float4 specular : SV_TARGET1;
+    float4 albedo : SV_TARGET2;
+};
+
 ConstantBuffer<DrawArgs> gDrawArgs : register(b0);
 
 float3 DiffuseBRDF(float3 cDiff)
@@ -117,15 +124,15 @@ float CalculateShadow(float3 pos, float3 geomN)
     float3 v = pos - gFrame.lights[0].position;
     const float3 a0 = abs(v);
     const float texelWorld = 2.0f * max(a0.x, max(a0.y, a0.z)) / w;
-    v += geomN * texelWorld * 1.5f; // normal offset bias
+    v += geomN * texelWorld * 1.5f; 
 
     const float3 a = abs(v);
     const float viewZ = max(a.x, max(a.y, a.z));
-    const float nearZ = 1.0f, farZ = 100.0f; // must match shadow projection
+    const float nearZ = 1.0f, farZ = 100.0f; // hard coded shadow projection for now
     const float t = farZ / (farZ - nearZ);
     const float ref = t - t * nearZ / viewZ;
 
-    const float diskRadius = texelWorld * 2.0f; // softness, tune
+    const float diskRadius = texelWorld * 2.0f;
 
     float sum = 0.0f;
     for (int i = 0; i < 20; ++i)
@@ -134,7 +141,13 @@ float CalculateShadow(float3 pos, float3 geomN)
     return sum / 20.0f;
 }
 
-float3 CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, float3 viewDir, float roughness, float metal, float matF0)
+struct RadiancePair
+{
+    float3 diffuse;
+    float3 specular;
+};
+
+RadiancePair CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, float3 viewDir, float roughness, float metal, float matF0)
 {
     const float3 f0 = lerp(matF0.xxx, albedo.xyz, metal);
     const Light light = gFrame.lights[0];
@@ -143,17 +156,23 @@ float3 CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, float3 vie
     const float3 lightDir = toLight / d;
     const float3 halfwayDir = normalize(lightDir + viewDir);
     const float3 F = Fresnel(viewDir, halfwayDir, f0);
-    const float3 kD = (1.0f - F);
+    const float3 kD = (1.0f - F) * (1.0f - metal);
 
     const float3 specularBRDF = F * GSchlick(normal, viewDir, lightDir, roughness) * NormalDistributionGGX(halfwayDir, normal, roughness) / (4.0f * max(dot(normal, lightDir), 0.0f) * max(dot(normal, viewDir), 0.0f) + 0.001f);
+    const float3 diffuseBRDF = kD * DiffuseBRDF(1.0f); // Use 1.0f instead of actual albedo because we multiply in separate shader
     
-    const float3 brdf = kD * DiffuseBRDF(albedo) + specularBRDF;
     const float attenuation = 1.0f / (d * d + 0.1f);
-    const float3 incidentRadiance = attenuation * light.color;
-    return PI * incidentRadiance * brdf * max(dot(normal, lightDir), 0.0f);
+    const float3 incidentRadiance = attenuation * light.color * PI;
+    
+    const float3 factor = incidentRadiance * max(dot(normal, lightDir), 0.0f);
+    
+    RadiancePair result;
+    result.diffuse = diffuseBRDF * factor;
+    result.specular = specularBRDF * factor;
+    return result;
 }
 
-float4 PS(VertexOut vout, bool isFront : SV_IsFrontFace) : SV_TARGET
+PixelOut PS(VertexOut vout, bool isFront : SV_IsFrontFace)
 {
     StructuredBuffer<ShaderMaterial> materials = ResourceDescriptorHeap[gFrame.materialBufferIndex];
     const ShaderMaterial material = materials[gDrawArgs.materialIndex];
@@ -188,15 +207,22 @@ float4 PS(VertexOut vout, bool isFront : SV_IsFrontFace) : SV_TARGET
     const float metal = material.occRoughMetalNormalFactors.z * occRoughMetalSample.z;
     const float3 viewDir = normalize(gCamera.eyePos.xyz - vout.posWorld);
     
-    const float3 radiance = CalculateOutRadiance(albedo.xyz, vout.posWorld, normal, viewDir, roughness, metal, material.f0);
+    const RadiancePair radiance = CalculateOutRadiance(albedo.xyz, vout.posWorld, normal, viewDir, roughness, metal, material.f0);
     const float shadow = CalculateShadow(vout.posWorld, geomNormal);
     
     const float3 f0 = lerp(material.f0.xxx, albedo.rgb, metal);
     const float nDotV = saturate(dot(normal, viewDir));
     
-    const float kS = FresnelSchlickRoughness(nDotV, f0, roughness);
+    const float3 kS = FresnelSchlickRoughness(nDotV, f0, roughness);
     const float3 kD = (1.0f - kS) * (1.0f - metal);
     const float3 irradiance = CalculateIrradiance(normal);
-    const float3 ambient = kD * DiffuseBRDF(albedo.rgb) * irradiance * occlusion;
-    return float4(ambient + radiance * shadow, albedo.a);
+    const float3 ambient = kD * DiffuseBRDF(1.0f) * irradiance * occlusion;
+    
+    PixelOut pout;
+    const float sssStrength = 1.0f;
+    pout.diffuse = float4(radiance.diffuse * shadow + ambient, sssStrength);
+    pout.specular = float4(radiance.specular * shadow, 1.0f);
+    pout.albedo = albedo;
+    
+    return pout;
 }
