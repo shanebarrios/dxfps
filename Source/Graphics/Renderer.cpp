@@ -463,7 +463,7 @@ void Renderer::DrawRenderWorld(const RenderWorld& world)
 
     Texture* specular[] = {&mGBuffer[GBufferSlot::Specular]};
     ctx.SetRenderTargets(specular, &mDepthBuffer);
-    //DrawSkybox(world, ctx);
+    DrawSkybox(world, ctx);
     Texture& diffuse = mSSSPass.Record(ctx, mGBuffer[GBufferSlot::Diffuse],
                                        mDepthBuffer, GetTmpScreenTex());
     mColorTex =

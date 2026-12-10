@@ -5,3 +5,6 @@
 5. Specular IBL
 6. ImGUI to tweak params for project in real time (was trying not to use third party libraries, but I'm under time constraints)
 7. Exposure
+
+For demo:
+Should be able to tweak camera pos/orientation, head pos/orientation/scale, SSSS parameters, point light position/color, head selection, environment selection (or off), shadows enabled/disabled 
