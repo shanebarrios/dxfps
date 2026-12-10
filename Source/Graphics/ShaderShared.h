@@ -72,6 +72,7 @@ struct ShaderMaterial
     uint normalTex;
     float alphaCompare;
     float f0;
+    float sssStrength;
 };
 
 struct Light

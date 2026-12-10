@@ -33,13 +33,3 @@ Optional<String> AssetManager::ResolveHashedPath(StringID hashed)
     auto it = mInternedPaths.Find(hashed);
     return it == mInternedPaths.end() ? NullOpt : Optional{it->second};
 }
-
-void AssetManager::SetMaterialIOR(StringID id, float ior)
-{
-    auto mat = mMaterials.Get(id);
-    if (!mat)
-        return;
-    mat->ior = ior;
-    mat->flags |= Material::Dirty;
-    mMaterials.Release(mat);
-}

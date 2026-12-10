@@ -43,8 +43,6 @@ class AssetManager
 
     Optional<String> ResolveHashedPath(StringID hashed);
 
-    void SetMaterialIOR(StringID id, float ior);
-
   private:
     AssetPool<Gfx::Texture> mTextures;
     AssetPool<Gfx::Mesh> mMeshes;

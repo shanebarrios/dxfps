@@ -356,6 +356,7 @@ void RenderWorld::UpdateShaderMaterials()
         shaderMat.alphaCompare = mat.alphaCompare;
         const float r = (mat.ior - 1.0f) / (mat.ior + 1.0f);
         shaderMat.f0 = r * r;
+        shaderMat.sssStrength = mat.sssStrength;
         mat.ClearDirty();
     });
 }

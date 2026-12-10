@@ -9,7 +9,7 @@ struct VertexOut
     float3 normal : NORMAL;
     float2 uv : TEXCOORD;
 };
-//
+
 ConstantBuffer<DrawArgs> gDrawArgs : register(b0);
 
 VertexOut VS(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)

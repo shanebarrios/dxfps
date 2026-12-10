@@ -67,11 +67,24 @@ struct Material
     float alphaCompare = 1.0f;
     u32 flags = Flags::Dirty | Flags::CastsShadow;
     float ior = 1.5f;
+    float sssStrength = 0.0f;
 
     constexpr bool IsAlphaTested() const { return alphaCompare < 1.0f; }
 
     constexpr bool IsDirty() const { return flags & Flags::Dirty; }
     constexpr void ClearDirty() { flags &= ~Flags::Dirty; }
+
+    void SetIOR(float val) 
+    { 
+        ior = val;
+        flags |= Flags::Dirty;
+    }
+
+    void SetSSSStrength(float val) 
+    { 
+        sssStrength = val;
+        flags |= Flags::Dirty;
+    }
 };
 
 union PipelineKey {
