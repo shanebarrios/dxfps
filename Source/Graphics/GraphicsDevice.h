@@ -7,6 +7,8 @@
 #include "Lib/String.h"
 #include <dxgi1_6.h>
 
+struct ImGui_ImplDX12_InitInfo;
+
 namespace D3D12MA
 {
 class Allocator;
@@ -73,6 +75,7 @@ class Device
     ID3D12Device* GetNativeDevice() { return mDevice; }
     UploadBuffer& GetUploadBuffer() { return mUploadBuffer; }
     PassDescriptorHeap& GetPassDescriptorHeap() { return mPassDescriptorHeap; }
+    Queue& GetQueue(QueueType type);
 
     void WaitIdle();
 
@@ -111,6 +114,14 @@ class Device
 
     ID3D12RootSignature* GetDefaultRootSignature() { return mRootSignature; }
 
+    void ImGuiAllocSrv(ImGui_ImplDX12_InitInfo* info,
+                              D3D12_CPU_DESCRIPTOR_HANDLE* outCpu,
+                              D3D12_GPU_DESCRIPTOR_HANDLE* outGpu);
+
+    void ImGuiFreeSrv(ImGui_ImplDX12_InitInfo* info,
+                             D3D12_CPU_DESCRIPTOR_HANDLE cpu,
+                             D3D12_GPU_DESCRIPTOR_HANDLE gpu);
+
   private:
     void InitContext();
     void InitQueues();
@@ -119,8 +130,6 @@ class Device
     void InitBackbuffers();
     void InitDataBuffers();
     void InitRootSignature();
-
-    Queue& GetQueue(QueueType type);
 
   private:
 #ifdef _DEBUG

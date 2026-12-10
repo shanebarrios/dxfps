@@ -7,6 +7,8 @@
 #include "Platform/Platform.h"
 #include "Platform/Win32/Win32Common.h"
 #include <Windowsx.h>
+#include "imgui.h"
+#include "imgui_impl_win32.h"
 
 struct PlatformWindow
 {
@@ -29,6 +31,13 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     LRESULT result = 0;
     PlatformWindow* window = reinterpret_cast<PlatformWindow*>(
         GetWindowLongPtrA(hwnd, GWLP_USERDATA));
+
+    extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(
+        HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+    if (ImGui_ImplWin32_WndProcHandler(hwnd, uMsg, wParam, lParam))
+        return true;
+
     switch (uMsg)
     {
     case WM_CREATE: {

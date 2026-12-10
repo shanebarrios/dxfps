@@ -26,6 +26,9 @@ add_library(Engine STATIC ${ENGINE_FILES})
 target_include_directories(Engine PUBLIC "${CMAKE_SOURCE_DIR}/Source")
 target_link_libraries(Engine PUBLIC d3d12 dxgi D3DCompiler)
 
+find_package(imgui CONFIG REQUIRED)
+target_link_libraries(Engine PRIVATE imgui::imgui)
+
 if (WIN32)
     add_executable(App WIN32 "${CMAKE_SOURCE_DIR}/Source/Platform/Win32/Win32Main.cpp")
 endif()

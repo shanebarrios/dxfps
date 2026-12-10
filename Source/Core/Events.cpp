@@ -1,6 +1,11 @@
 #include "Core/Events.h"
 #include "Core/Engine.h"
 #include "Core/Logger.h"
+#include "Core/Window.h"
+#include "Graphics/Renderer.h"
+
+#include "imgui.h"
+#include "imgui_impl_win32.h"
 
 void EventSystem::Init() {}
 
@@ -11,14 +16,43 @@ void EventSystem::HandleEvents()
     Platform::PumpEvents();
 
     Event event;
+
+    bool mouseIntercept = false;
+    bool keyIntercept = false;
+    if (ImGui::GetCurrentContext() != nullptr)
+    {
+        ImGuiIO& imguiIO = ImGui::GetIO();
+        mouseIntercept = mDebugUIEnabled && imguiIO.WantCaptureMouse;
+        keyIntercept = mDebugUIEnabled && imguiIO.WantCaptureKeyboard;
+    }
+
     while ((event = GetEvent()).type != EventType::Empty)
     {
         switch (event.type)
         {
         case EventType::Key: {
-            Input::UpdateKeyState(event.key.code, event.key.state);
             if (event.key.code == KeyCode::Esc)
+            {
                 Engine::Quit();
+            }
+            else if (event.key.state == KeyState::Pressed && event.key.code == KeyCode::T)
+            {
+                if (mDebugUIEnabled)
+                {
+                    gMainWindow.SetCursorMode(CursorMode::Hidden);
+                    gRenderer.ToggleDebugUI(false);
+                }
+                else
+                {
+                    gMainWindow.SetCursorMode(CursorMode::Visible);
+                    gRenderer.ToggleDebugUI(true);
+                }
+                mDebugUIEnabled = !mDebugUIEnabled;
+            }
+            else if (!keyIntercept)
+            {
+                Input::UpdateKeyState(event.key.code, event.key.state);
+            }
         }
         break;
         case EventType::Quit: {
@@ -26,7 +60,8 @@ void EventSystem::HandleEvents()
         }
         break;
         case EventType::MouseMove: {
-            Input::UpdateMouseDelta(event.mouseMove.dx, event.mouseMove.dy);
+            if (!mouseIntercept)
+                Input::UpdateMouseDelta(event.mouseMove.dx, event.mouseMove.dy);
         }
         break;
         case EventType::Resize: {

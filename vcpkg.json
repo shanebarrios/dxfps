@@ -1,3 +1,9 @@
 {
-    "dependencies": ["directxtex"]
+  "dependencies": [
+    "directxtex",
+    {
+      "name": "imgui",
+      "features": ["win32-binding", "dx12-binding"]
+    }
+  ]
 }

@@ -62,6 +62,8 @@ class PassDescriptorHeap : public DescriptorHeap
 
     Descriptor AllocReservedDescriptor();
     void FreeReservedDescriptor(Descriptor descriptor);
+    void FreeReservedDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE cpu,
+                                D3D12_GPU_DESCRIPTOR_HANDLE gpu);
 
   private:
     DescriptorIndex mCurIndex;

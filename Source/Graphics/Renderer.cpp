@@ -68,6 +68,7 @@ void Renderer::Init()
     gGraphicsDevice.CreateBuffer(shBufferDesc, mSHBuffer);
 
     mSSSPass.Init();
+    mDebugUI.Init();
 }
 
 void Renderer::Shutdown()
@@ -75,6 +76,7 @@ void Renderer::Shutdown()
     gGraphicsDevice.WaitIdle();
 
     mSSSPass.Shutdown();
+    mDebugUI.Shutdown();
     for (Pipeline& pipeline : mObjectPipelines)
     {
         gGraphicsDevice.DestroyPipeline(pipeline);
@@ -418,8 +420,13 @@ void Renderer::InitPipelines()
 void Renderer::BeginFrame()
 {
     gGraphicsDevice.BeginFrame();
+
     mConstantBufferOffset = 0;
     mGraphicsContext.Reset();
+ 
+    if (mDebugUIEnabled)
+        mDebugUI.BeginFrame(mGraphicsContext);
+
     for (auto& tex : mGBuffer)
     {
         mGraphicsContext.InsertBarrier(&tex, D3D12_RESOURCE_STATE_RENDER_TARGET);
@@ -715,6 +722,17 @@ void Renderer::EndFrame()
     mGraphicsContext.FlushBarriers();
     mGraphicsContext.CopyResource(&backbuffer, &image);
 
+    if (mDebugUIEnabled)
+    {
+        mGraphicsContext.InsertBarrier(&backbuffer,
+                                       D3D12_RESOURCE_STATE_RENDER_TARGET);
+        mGraphicsContext.FlushBarriers();
+
+        Texture* targets[] = {&backbuffer};
+        mGraphicsContext.SetRenderTargets(targets, nullptr);
+        mDebugUI.EndFrame(mGraphicsContext);
+    }
+
     mGraphicsContext.InsertBarrier(&backbuffer, D3D12_RESOURCE_STATE_PRESENT);
     mGraphicsContext.FlushBarriers();
     gGraphicsDevice.SubmitContext(&mGraphicsContext);
@@ -858,6 +876,11 @@ void Renderer::RecreateScreenTextures()
         gGraphicsDevice.CreateTexture(tmpScreenTexDesc, nullptr, tex);
     }
     gGraphicsDevice.CreateTexture(ldrTexDesc, nullptr, mLDRTex);
+}
+
+void Renderer::ToggleDebugUI(bool enabled) 
+{
+    mDebugUIEnabled = enabled;
 }
 
 } // namespace Graphics

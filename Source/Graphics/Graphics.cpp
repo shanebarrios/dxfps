@@ -118,7 +118,7 @@ void GraphicsContext::SetScissorRects(Span<const RectInt> rects)
 void GraphicsContext::SetRenderTargets(Span<Texture* const> targets,
                                        const Texture* depthStencil)
 {
-    SetRenderTargets(targets, depthStencil->dsvDescriptor);
+    SetRenderTargets(targets, depthStencil ? depthStencil->dsvDescriptor : Descriptor{});
 }
 
 void GraphicsContext::SetRenderTargets(Span<Texture* const> targets,

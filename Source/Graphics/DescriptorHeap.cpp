@@ -129,4 +129,21 @@ void PassDescriptorHeap::FreeReservedDescriptor(Descriptor descriptor)
     mFreeList[mFreeCount++] = descriptor.index;
 }
 
+void PassDescriptorHeap::FreeReservedDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE cpu,
+                            D3D12_GPU_DESCRIPTOR_HANDLE gpu)
+{
+    ASSERT(cpu.ptr >= mHeapStart.handleCpu.ptr);
+
+    const usize offset = cpu.ptr - mHeapStart.handleCpu.ptr;
+    ASSERT(offset % mIncrementSize == 0);
+    const DescriptorIndex idx =
+        offset / mIncrementSize;
+    ASSERT(idx < mReserveCount);
+
+    const Descriptor descriptor = GetDescriptorForIndex(idx);
+    ASSERT(descriptor.handleGpu.ptr == gpu.ptr);
+    
+    FreeReservedDescriptor(descriptor);
+}
+
 } // namespace Graphics

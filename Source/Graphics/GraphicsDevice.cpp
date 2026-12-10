@@ -6,6 +6,9 @@
 #include "Lib/D3D12MemAlloc.h"
 #include "Platform/Win32/Win32Common.h"
 #include <cwchar>
+#include "imgui.h"
+#include "imgui_impl_win32.h"
+#include "imgui_impl_dx12.h"
 
 namespace Graphics
 {
@@ -1081,6 +1084,23 @@ Queue& Device::GetQueue(QueueType type)
     case QueueType::Compute: return mComputeQueue;
     default: __assume(false);
     }
+}
+
+void Device::ImGuiAllocSrv(struct ImGui_ImplDX12_InitInfo* info,
+                   D3D12_CPU_DESCRIPTOR_HANDLE* outCpu,
+                   D3D12_GPU_DESCRIPTOR_HANDLE* outGpu)
+{
+    const Descriptor descriptor =
+        mPassDescriptorHeap.AllocReservedDescriptor();
+    *outCpu = descriptor.handleCpu;
+    *outGpu = descriptor.handleGpu;
+}
+
+void Device::ImGuiFreeSrv(struct ImGui_ImplDX12_InitInfo* info,
+                  D3D12_CPU_DESCRIPTOR_HANDLE cpu,
+                  D3D12_GPU_DESCRIPTOR_HANDLE gpu)
+{
+    mPassDescriptorHeap.FreeReservedDescriptor(cpu, gpu);
 }
 
 } // namespace Graphics

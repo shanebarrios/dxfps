@@ -5,6 +5,7 @@
 #include "Lib/D3D12MemAlloc.h"
 #include "Lib/Utility.h"
 #include "Graphics/SSSPass.h"
+#include "Graphics/DebugUI.h"
 
 class Camera;
 namespace Graphics
@@ -56,6 +57,8 @@ class Renderer
     Graphics::GPUBuffer& GetMegaMeshBuffer() { return mMegaBuffer; }
 
     Graphics::ShaderStore& GetShaderStore() { return mShaderStore; }
+
+    void ToggleDebugUI(bool enabled);
 
   private:
     void InitPipelines();
@@ -127,6 +130,9 @@ class Renderer
     Graphics::GPUBuffer mSHBuffer{};
 
     SSSPass mSSSPass{};
+    DebugUI mDebugUI{};
+
+    bool mDebugUIEnabled = false;
 };
 
 } // namespace Graphics
