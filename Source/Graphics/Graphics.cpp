@@ -184,12 +184,9 @@ void GraphicsContext::SetIndexBuffer(const GPUBuffer* buffer,
 void GraphicsContext::SetConstantBuffer(u32 slot, const GPUBuffer* buf,
                                         usize offset)
 {
-    if (!activePipeline || activePipeline->type == PipelineType::Graphics)
-        cmdList->SetGraphicsRootConstantBufferView(slot,
-                                                   buf->gpuAddress + offset);
-    else
-        cmdList->SetComputeRootConstantBufferView(slot,
-                                                  buf->gpuAddress + offset);
+    if (type == ContextType::Graphics)
+        cmdList->SetGraphicsRootConstantBufferView(slot, buf->gpuAddress + offset);
+    cmdList->SetComputeRootConstantBufferView(slot, buf->gpuAddress + offset);
 }
 
 void GraphicsContext::SetPushConstants(const void* data, usize size,

@@ -4,6 +4,7 @@
 #include "Graphics/RenderCommon.h"
 #include "Lib/D3D12MemAlloc.h"
 #include "Lib/Utility.h"
+#include "Graphics/SSSPass.h"
 
 class Camera;
 namespace Graphics
@@ -42,7 +43,7 @@ class Renderer
 
     void DrawSkybox(const RenderWorld& world, Graphics::GraphicsContext& ctx);
 
-    Graphics::Texture& Composite(Graphics::GraphicsContext& ctx);
+    Graphics::Texture& Composite(Graphics::GraphicsContext& ctx, Graphics::Texture& diffuse, Graphics::Texture& specular, Graphics::Texture& albedo, Graphics::Texture& out);
 
     Graphics::Texture& Postprocess(Graphics::GraphicsContext& ctx, Graphics::Texture& image);
 
@@ -123,8 +124,9 @@ class Renderer
     Graphics::Pipeline mToneMapPipeline{};
     Graphics::Pipeline mCompositePipeline{};
 
-
     Graphics::GPUBuffer mSHBuffer{};
+
+    SSSPass mSSSPass{};
 };
 
 } // namespace Graphics

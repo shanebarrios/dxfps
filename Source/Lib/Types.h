@@ -44,7 +44,20 @@ template <typename T> struct Tuple<T, 2>
     T y;
 
     bool operator==(const Tuple<T, 2>& other) const = default;
+
+    constexpr T& operator[](usize i)
+    {
+        constexpr T Tuple::* members[] = {&Tuple::x, &Tuple::y};
+        return this->*members[i];
+    }
+
+    constexpr const T& operator[](usize i) const
+    {
+        constexpr T Tuple::* members[] = {&Tuple::x, &Tuple::y};
+        return this->*members[i];
+    }
 };
+
 
 template <typename T> struct Tuple<T, 3>
 {
@@ -54,6 +67,17 @@ template <typename T> struct Tuple<T, 3>
     T z;
 
     bool operator==(const Tuple<T, 3>& other) const = default;
+    constexpr T& operator[](usize i)
+    {
+        constexpr T Tuple::* members[] = {&Tuple::x, &Tuple::y, &Tuple::z};
+        return this->*members[i];
+    }
+
+    constexpr const T& operator[](usize i) const
+    {
+        constexpr T Tuple::* members[] = {&Tuple::x, &Tuple::y, &Tuple::z};
+        return this->*members[i];
+    }
 };
 
 template <typename T> struct Tuple<T, 4>
@@ -65,14 +89,28 @@ template <typename T> struct Tuple<T, 4>
     T w;
 
     bool operator==(const Tuple<T, 4>& other) const = default;
+
+    constexpr T& operator[](usize i)
+    {
+        constexpr T Tuple::* members[] = {&Tuple::x, &Tuple::y, &Tuple::z,
+                                          &Tuple::w};
+        return this->*members[i];
+    }
+
+    constexpr const T& operator[](usize i) const
+    {
+        constexpr T Tuple::* members[] = {&Tuple::x, &Tuple::y, &Tuple::z, &Tuple::w};
+        return this->*members[i];
+    }
 };
+
 
 template <typename T> using Tuple2 = Tuple<T, 2>;
 template <typename T> using Tuple3 = Tuple<T, 3>;
 template <typename T> using Tuple4 = Tuple<T, 4>;
 
 using Float2 = Tuple2<float>;
-using Float3 = Tuple3<float>;
+using Float3 = Tuple3<float>; 
 using Float4 = Tuple4<float>;
 
 using Int2 = Tuple2<int>;

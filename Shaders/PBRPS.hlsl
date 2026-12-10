@@ -219,10 +219,9 @@ PixelOut PS(VertexOut vout, bool isFront : SV_IsFrontFace)
     const float3 ambient = kD * DiffuseBRDF(1.0f) * irradiance * occlusion;
     
     PixelOut pout;
-    const float sssStrength = 1.0f;
-    pout.diffuse = float4(radiance.diffuse * shadow + ambient, sssStrength);
+    const float sssStrength = 0.0f;
+    pout.diffuse = float4(radiance.diffuse * shadow, sssStrength);
     pout.specular = float4(radiance.specular * shadow, 1.0f);
     pout.albedo = albedo;
-    
     return pout;
 }

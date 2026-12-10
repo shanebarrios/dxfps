@@ -13,6 +13,7 @@ inline constexpr float InvPi = 1.0f / Pi;
 inline constexpr float InvPi2 = 1.0f / (2.0f * Pi);
 inline constexpr float Inf = INFINITY;
 inline constexpr float NegInf = -INFINITY;
+inline constexpr float Sqrt2 = 1.4142135f;
 
 inline constexpr float DegsToRads(float degs)
 {

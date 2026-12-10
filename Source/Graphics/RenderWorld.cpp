@@ -59,8 +59,8 @@ void RenderWorld::Init()
     //  .color = {1.0f, 1.0f, 1.0f},
     //  .direction = dir});
     mLights.Append(Light{.type = LightType::Point,
-                         .color = {20.0f, 20.0f, 20.0f},
-                         .position = {2.0f, 6.0f, 10.0f}});
+              .color = {30.0f, 23.2f, 16.8f},
+                         .position = {0.0f, 6.0f, 10.0f}});
 }
 void RenderWorld::Shutdown()
 {
@@ -116,7 +116,7 @@ void RenderWorld::Update(const Timer& timer)
     mCamera.SetPos(mCamera.GetPos() + translate);
     mCamera.Rotate(dYaw, dPitch);
 
-    //mLights[0].position = {4.0f * Math::Sin(timer.GetTotalTime()), 5.0f, 4.0f * Math::Cos(timer.GetTotalTime())};
+    //mLights[0].position = {4.0f * Math::Sin(timer.GetTotalTime() * 0.5f), 5.0f, 4.0f * Math::Cos(timer.GetTotalTime() * 0.5f)};
 }
 
 void RenderWorld::Build()
