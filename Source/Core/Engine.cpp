@@ -13,6 +13,8 @@
 namespace Engine
 {
 static bool32 sShouldQuit = false;
+static bool32 sIsPaused = false;
+static Timer sDeltaTimer{};
 
 static void DisplayFrameStats()
 {
@@ -79,13 +81,12 @@ void Shutdown()
 
 void MainLoop()
 {
-    Timer deltaTimer{};
     float secondAccumulate = 0.0f;
 
     while (!sShouldQuit)
     {
-        deltaTimer.Tick();
-        const float deltaTime = deltaTimer.GetDeltaTime();
+        sDeltaTimer.Tick();
+        const float deltaTime = sDeltaTimer.GetDeltaTime();
         secondAccumulate += deltaTime;
 
         ResetFrameStats();
@@ -95,7 +96,8 @@ void MainLoop()
         Input::Frame();
 
         gEventSystem.HandleEvents();
-        gRenderWorld.Update(deltaTimer);
+
+        gRenderWorld.Update(sDeltaTimer);
 
         gRenderer.BeginFrame();
         gRenderWorld.Build();
@@ -121,5 +123,28 @@ void Resize(int width, int height)
 {
     gRenderer.OnResize(width, height);
 }
+
+void Unpause() 
+{
+    sIsPaused = false;
+    gRenderer.ToggleDebugUI(false);
+    gMainWindow.SetCursorMode(CursorMode::Hidden);
+    sDeltaTimer.Resume();
+}
+
+void Pause() 
+{
+    sIsPaused = true;
+    gRenderer.ToggleDebugUI(true);
+    gMainWindow.SetCursorMode(CursorMode::Visible);
+    sDeltaTimer.Pause();
+    Input::Reset();
+}
+
+bool32 IsPaused()
+{
+    return sIsPaused;
+}
+
 
 } // namespace Engine

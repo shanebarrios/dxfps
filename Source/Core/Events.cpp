@@ -4,9 +4,6 @@
 #include "Core/Window.h"
 #include "Graphics/Renderer.h"
 
-#include "imgui.h"
-#include "imgui_impl_win32.h"
-
 void EventSystem::Init() {}
 
 void EventSystem::Shutdown() {}
@@ -17,14 +14,7 @@ void EventSystem::HandleEvents()
 
     Event event;
 
-    bool mouseIntercept = false;
-    bool keyIntercept = false;
-    if (ImGui::GetCurrentContext() != nullptr)
-    {
-        ImGuiIO& imguiIO = ImGui::GetIO();
-        mouseIntercept = mDebugUIEnabled && imguiIO.WantCaptureMouse;
-        keyIntercept = mDebugUIEnabled && imguiIO.WantCaptureKeyboard;
-    }
+    // TODO: Hacky and bad architecture (debug UI integration), but works for now
 
     while ((event = GetEvent()).type != EventType::Empty)
     {
@@ -35,24 +25,15 @@ void EventSystem::HandleEvents()
             {
                 Engine::Quit();
             }
-            else if (event.key.state == KeyState::Pressed && event.key.code == KeyCode::T)
+            if (event.key.state == KeyState::Pressed && event.key.code == KeyCode::T)
             {
-                if (mDebugUIEnabled)
-                {
-                    gMainWindow.SetCursorMode(CursorMode::Hidden);
-                    gRenderer.ToggleDebugUI(false);
-                }
+                if (Engine::IsPaused())
+                    Engine::Unpause();
                 else
-                {
-                    gMainWindow.SetCursorMode(CursorMode::Visible);
-                    gRenderer.ToggleDebugUI(true);
-                }
-                mDebugUIEnabled = !mDebugUIEnabled;
+                    Engine::Pause();
             }
-            else if (!keyIntercept)
-            {
+            if (!Engine::IsPaused())
                 Input::UpdateKeyState(event.key.code, event.key.state);
-            }
         }
         break;
         case EventType::Quit: {
@@ -60,7 +41,7 @@ void EventSystem::HandleEvents()
         }
         break;
         case EventType::MouseMove: {
-            if (!mouseIntercept)
+            if (!Engine::IsPaused())
                 Input::UpdateMouseDelta(event.mouseMove.dx, event.mouseMove.dy);
         }
         break;

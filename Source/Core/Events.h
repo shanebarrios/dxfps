@@ -98,7 +98,6 @@ class EventSystem
     Event mEventQueue[MAX_EVENTS];
     u32 mHead;
     u32 mTail;
-    bool mDebugUIEnabled = false;
 };
 
 inline EventSystem gEventSystem;

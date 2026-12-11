@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Lib/Types.h"
+
 namespace Engine
 {
 struct FrameStats
@@ -19,4 +21,10 @@ void MainLoop();
 void Quit();
 
 void Resize(int width, int height);
+
+void Unpause();
+
+void Pause();
+
+bool32 IsPaused();
 } // namespace Engine
