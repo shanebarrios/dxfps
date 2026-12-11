@@ -85,6 +85,23 @@ struct Material
         sssStrength = val;
         flags |= Flags::Dirty;
     }
+
+    void SetMetalFactor(float val) 
+    {
+        occRoughMetalNormalFactors.z = val;
+        flags |= Flags::Dirty;
+    } 
+};
+
+struct Light
+{
+    LightType type;
+    Float3 color;
+    Float3 position;
+    Float3 direction;
+    float cosInner; // Used for spot light only
+    float cosOuter; // Used for spot light only
+    Gfx::Texture depthTex;
 };
 
 union PipelineKey {

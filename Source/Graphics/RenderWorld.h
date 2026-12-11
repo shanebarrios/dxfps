@@ -60,15 +60,20 @@ struct Multibatch
 struct MeshPass
 {
     PassType type;
+
     DynArray<Multibatch> multibatches;
     DynArray<Batch> indirectBatches;
     DynArray<ObjectSortKey> sortedObjects;
     DynArray<PassObject> objects;
+};
 
-    Array<Graphics::GPUBuffer, FramesInFlight> instanceBuffer;
-
-    void Init();
-    void Shutdown();
+struct ShadowPass : public MeshPass
+{
+    Math::Mat4 viewProj;
+    Math::Frustum frustum;
+    u32 lightIndex; 
+    u32 faceIndex;  
+    Descriptor depthTex;
 };
 
 class RenderWorld
@@ -86,6 +91,8 @@ class RenderWorld
 
     void SetRadianceCubemap(StringID name);
 
+    void AddPointLight(Float3 color, Float3 position);
+
     friend class Renderer;
 
   private:
@@ -94,8 +101,8 @@ class RenderWorld
     void UpdateShaderMaterials();
 
   private:
-    MeshPass mMainPass{};
-    MeshPass mShadowPass{};
+    MeshPass mMainPass{}; 
+    DynArray<ShadowPass> mShadowPasses{};
 
     DynArray<RenderObject> mRenderObjects{};
 
@@ -105,6 +112,8 @@ class RenderWorld
 
     Graphics::GPUBuffer mObjectBuffer{};
     Graphics::GPUBuffer mMaterialBuffer{};
+    Array<Graphics::GPUBuffer, FramesInFlight> mInstanceBuffer{};
+    usize mTotalInstanceCount = 0;
 
     DynArray<AssetHandle<Prefab>> mPrefabInstances{};
     AssetHandle<Texture> mRadianceCubemap{};

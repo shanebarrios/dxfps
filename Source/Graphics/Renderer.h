@@ -32,17 +32,17 @@ class Renderer
 
     PipelineIndex GetPipeline(PipelineKey key);
 
-    void DrawRenderWorld(const RenderWorld& world);
+    void DrawRenderWorld(RenderWorld& world);
 
-    void DrawMainPass(const RenderWorld& world, Graphics::GraphicsContext& ctx);
+    void DrawMainPass(RenderWorld& world, Graphics::GraphicsContext& ctx);
 
-    void DrawShadowPass(const RenderWorld& world,
+    void DrawShadowPass(RenderWorld& world,
                         Graphics::GraphicsContext& ctx);
 
-    void DrawMeshPass(const RenderWorld& world, const MeshPass& pass,
+    void DrawMeshPass(RenderWorld& world, const MeshPass& pass,
                       Graphics::GraphicsContext& ctx);
 
-    void DrawSkybox(const RenderWorld& world, Graphics::GraphicsContext& ctx);
+    void DrawSkybox(RenderWorld& world, Graphics::GraphicsContext& ctx);
 
     Graphics::Texture& Composite(Graphics::GraphicsContext& ctx, Graphics::Texture& diffuse, Graphics::Texture& specular, Graphics::Texture& albedo, Graphics::Texture& out);
 
@@ -106,9 +106,6 @@ class Renderer
     Array<Graphics::Texture, GBufferSlot::Count> mGBuffer{};
     Array<Graphics::Texture, 2> mTmpScreenTextures{};
     Graphics::Texture mLDRTex{};
-
-    Graphics::Texture mShadowMap{};
-    Array<Descriptor, 6> mShadowMapDSVS{};
 
     Graphics::Texture mDepthBuffer{};
 

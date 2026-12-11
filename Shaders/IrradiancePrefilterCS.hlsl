@@ -87,7 +87,7 @@ void CS(uint groupIndex : SV_GroupIndex)
 		const float dw = CalculateSubtendedAngle(u, v, invResolution);
 		const float3 dir = GetNormalizedFaceDir(face, u, v);
 		
-		const float3 L = tex.SampleLevel(gSamplerPointClamp, dir, mipLevel).rgb;
+		const float3 L = tex.SampleLevel(gSamplerPointClamp, dir, mipLevel).rgb * 0.5f;
 
         float Y[SH_BASIS_COUNT];
 		SHBasis(dir, Y);

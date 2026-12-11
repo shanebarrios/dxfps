@@ -33,13 +33,29 @@ static void ResetFrameStats()
 
 static void PopulateScene()
 {
-    gRenderWorld.InstantiatePrefab("Models/LeePerrySmith/head.pfab",
-                              Math::Mat4::Scale(1.0f, 1.0f, 1.0f));    
+   // gRenderWorld.InstantiatePrefab("Models/LeePerrySmith/head.pfab",
+            //                  Math::Mat4::Scale(0.1f, 0.1f, 0.1f) * Math::Mat4::RotateY(Math::DegsToRads(180.0f)));    
+    gRenderWorld.InstantiatePrefab("Models/man_head_model/scene.pfab", Math::Mat4::Scale(-0.01f, 0.01f, 0.01f) * Math::Mat4::Translate(0.0f, -1.6f, 0.0f));
     gRenderWorld.SetRadianceCubemap("Textures/room2/cubemap.dds");
 
-    auto mat = gAssetManager.LoadOrGet<Material>("Models/LeePerrySmith/skin_0.matl");
-    mat->SetIOR(1.4f);
-    mat->SetSSSStrength(10.0f);
+    // TODO: This should return some sort of handle that can be modified later
+    gRenderWorld.AddPointLight(
+                         {0.5f, 0.475f, 0.44f},
+                         {0.6f, 0.5f, -0.6f});
+
+   // auto mat = gAssetManager.LoadOrGet<Material>("Models/LeePerrySmith/skin_0.matl");
+    auto skinMat = gAssetManager.LoadOrGet<Material>(
+        "Models/man_head_model/Std_Skin_Head_1.matl");
+    skinMat->SetIOR(1.4f);
+    skinMat->SetSSSStrength(0.0f);
+
+    auto eyeMat = gAssetManager.LoadOrGet<Material>(
+        "Models/man_head_model/Std_Tongue_0.matl");
+    eyeMat->SetMetalFactor(0.0f);
+
+    gAssetManager.Release(skinMat);
+    gAssetManager.Release(skinMat);
+
     gRenderer.LoadWorld(gRenderWorld);
 }
 
