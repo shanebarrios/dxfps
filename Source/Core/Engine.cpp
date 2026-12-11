@@ -51,7 +51,7 @@ void Init()
     gMemorySystem.Init();
     gFileSystem.Init();
     gLogger.Init();
-    gMainWindow.Init("Stuff", 1920, 1080);
+    gMainWindow.Init("Demo", 0, 0, DisplayMode::BorderlessFullscreen);
     gMainWindow.SetCursorMode(CursorMode::Hidden);
     gEventSystem.Init();
     gRenderer.Init();

@@ -123,4 +123,6 @@ bool DirIterateEq(const DirIterator& it1, const DirIterator& it2);
 
 void ToWide(const char* src, wchar_t* dst, usize dstSize);
 
+RectInt GetPreferredDisplayRect();
+
 } // namespace Platform

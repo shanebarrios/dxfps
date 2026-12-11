@@ -318,4 +318,20 @@ void ToWide(const char* src, wchar_t* dst, usize dstSize)
     MultiByteToWideChar(CP_UTF8, 0, src, -1, dst, static_cast<int>(dstSize));
 }
 
+RectInt GetPreferredDisplayRect() 
+{
+    HMONITOR monitor = MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY);
+    MONITORINFO monitorInfo
+    {
+        sizeof(MONITORINFO)
+    };
+    GetMonitorInfo(monitor, &monitorInfo);
+    const RECT& r = monitorInfo.rcMonitor;
+
+    return RectInt{.x = r.left,
+                   .y = r.top,
+                   .width = r.right - r.left,
+                   .height = r.bottom - r.top};
+}
+
 } // namespace Platform
