@@ -135,6 +135,8 @@ template <typename T> static constexpr const char* GetNameForAssetType()
 
 template <typename T> AssetHandle<T> AssetPool<T>::LoadOrGet(StringID id)
 {
+    if (!id)
+        return {};
     if (auto it = mIdToIndex.Find(id); it != mIdToIndex.end())
     {
         const u32 index = it->second;

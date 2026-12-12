@@ -12,7 +12,7 @@ Camera::Camera(const CameraSpec& spec)
         forward.GetY(), Math::Sqrt(forward.GetZ() * forward.GetZ() +
                                    forward.GetX() * forward.GetX())));
     mWorldToView = Math::Mat4::LookAt(mPos, spec.focus, worldUp);
-    mViewToProj = Math::Mat4::Projection(mVerticalFov, mNear, mFar, mAspect);
+    mViewToProj = Math::Mat4::Projection(Math::DegsToRads(mVerticalFov), mNear, mFar, mAspect);
     mWorldToProj = mWorldToView * mViewToProj;
 }
 

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Lib/Types.h"
 #include "Core/Input.h"
+#include "Lib/Types.h"
 
 enum class EventType
 {

@@ -34,6 +34,7 @@ struct PassObject
     SubmeshIndex submesh;
     AssetHandle<Material> material;
     RenderObjectIndex renderObject;
+    float depth;
 };
 
 struct ObjectSortKey
@@ -60,15 +61,20 @@ struct Multibatch
 struct MeshPass
 {
     PassType type;
+
     DynArray<Multibatch> multibatches;
     DynArray<Batch> indirectBatches;
     DynArray<ObjectSortKey> sortedObjects;
     DynArray<PassObject> objects;
+};
 
-    Array<Graphics::GPUBuffer, FramesInFlight> instanceBuffer;
-
-    void Init();
-    void Shutdown();
+struct ShadowPass : public MeshPass
+{
+    Math::Mat4 viewProj;
+    Math::Frustum frustum;
+    u32 lightIndex;
+    u32 faceIndex;
+    Descriptor depthTex;
 };
 
 class RenderWorld
@@ -82,9 +88,17 @@ class RenderWorld
 
     void Build();
 
+    void SetRadianceCubemap(StringID name, float exposure);
+
+    // TODO: Return handle, allowing ability to update these at run time. Maybe
+    // integration with ECS.
     void InstantiatePrefab(StringID name, const Math::Mat4& rootTransform);
 
-    void SetRadianceCubemap(StringID name);
+    void AddPointLight(Float3 color, Float3 position);
+
+    // Radians
+    void AddSpotLight(Float3 color, Float3 position, Float3 dir,
+                      float innerTheta, float outerTheta);
 
     friend class Renderer;
 
@@ -95,7 +109,8 @@ class RenderWorld
 
   private:
     MeshPass mMainPass{};
-    MeshPass mShadowPass{};
+    MeshPass mTransparentPass{};
+    DynArray<ShadowPass> mShadowPasses{};
 
     DynArray<RenderObject> mRenderObjects{};
 
@@ -105,9 +120,12 @@ class RenderWorld
 
     Graphics::GPUBuffer mObjectBuffer{};
     Graphics::GPUBuffer mMaterialBuffer{};
+    Array<Graphics::GPUBuffer, FramesInFlight> mInstanceBuffer{};
+    usize mTotalInstanceCount = 0;
 
     DynArray<AssetHandle<Prefab>> mPrefabInstances{};
     AssetHandle<Texture> mRadianceCubemap{};
+    float mEnvironmentExposure = 0.0f;
 };
 
 } // namespace Graphics

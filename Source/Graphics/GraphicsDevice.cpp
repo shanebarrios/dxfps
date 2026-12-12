@@ -5,6 +5,9 @@
 #include "Graphics/RenderCommon.h"
 #include "Lib/D3D12MemAlloc.h"
 #include "Platform/Win32/Win32Common.h"
+#include "imgui.h"
+#include "imgui_impl_dx12.h"
+#include "imgui_impl_win32.h"
 #include <cwchar>
 
 namespace Graphics
@@ -577,8 +580,7 @@ static DXGI_FORMAT DepthToSrvFormat(DXGI_FORMAT format)
     case DXGI_FORMAT_D32_FLOAT: return DXGI_FORMAT_R32_FLOAT;
     case DXGI_FORMAT_D16_UNORM: return DXGI_FORMAT_R16_UNORM;
     case DXGI_FORMAT_D24_UNORM_S8_UINT:
-    case DXGI_FORMAT_R24G8_TYPELESS:
-        return DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
+    case DXGI_FORMAT_R24G8_TYPELESS: return DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
     case DXGI_FORMAT_D32_FLOAT_S8X24_UINT:
         return DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS;
     default: return DXGI_FORMAT_UNKNOWN;
@@ -1081,6 +1083,22 @@ Queue& Device::GetQueue(QueueType type)
     case QueueType::Compute: return mComputeQueue;
     default: __assume(false);
     }
+}
+
+void Device::ImGuiAllocSrv([[maybe_unused]] struct ImGui_ImplDX12_InitInfo* info,
+                           D3D12_CPU_DESCRIPTOR_HANDLE* outCpu,
+                           D3D12_GPU_DESCRIPTOR_HANDLE* outGpu)
+{
+    const Descriptor descriptor = mPassDescriptorHeap.AllocReservedDescriptor();
+    *outCpu = descriptor.handleCpu;
+    *outGpu = descriptor.handleGpu;
+}
+
+void Device::ImGuiFreeSrv([[maybe_unused]] struct ImGui_ImplDX12_InitInfo* info,
+                          D3D12_CPU_DESCRIPTOR_HANDLE cpu,
+                          D3D12_GPU_DESCRIPTOR_HANDLE gpu)
+{
+    mPassDescriptorHeap.FreeReservedDescriptor(cpu, gpu);
 }
 
 } // namespace Graphics

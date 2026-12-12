@@ -38,7 +38,7 @@ void CS(uint3 dispatchID : SV_DispatchThreadID)
         return;
     
     const float4 hdrColor = input.Load(int3(dispatchID.xy, 0));
-    const float4 result = float4(ACESFilm(hdrColor.xyz), hdrColor.a);
+    const float4 result = float4(LinearToSRGB(ACESFilm(hdrColor.xyz)), hdrColor.a);
     
     output[dispatchID.xy] = result;
 }

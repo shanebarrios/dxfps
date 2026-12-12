@@ -1,5 +1,5 @@
-#include "Lib/Types.h"
 #include "Lib/Timer.h"
+#include "Lib/Types.h"
 #include "Platform/Platform.h"
 
 Timer::Timer()

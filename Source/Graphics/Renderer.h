@@ -1,10 +1,11 @@
 #pragma once
 
 #include "Core/ShaderStore.h"
+#include "Graphics/DebugUI.h"
 #include "Graphics/RenderCommon.h"
+#include "Graphics/SSSPass.h"
 #include "Lib/D3D12MemAlloc.h"
 #include "Lib/Utility.h"
-#include "Graphics/SSSPass.h"
 
 class Camera;
 namespace Graphics
@@ -31,21 +32,31 @@ class Renderer
 
     PipelineIndex GetPipeline(PipelineKey key);
 
-    void DrawRenderWorld(const RenderWorld& world);
+    void DrawRenderWorld(RenderWorld& world);
 
-    void DrawMainPass(const RenderWorld& world, Graphics::GraphicsContext& ctx);
+    void DrawMainPass(RenderWorld& world, Graphics::GraphicsContext& ctx);
 
-    void DrawShadowPass(const RenderWorld& world,
-                        Graphics::GraphicsContext& ctx);
+    void DrawShadowPass(RenderWorld& world, Graphics::GraphicsContext& ctx);
 
-    void DrawMeshPass(const RenderWorld& world, const MeshPass& pass,
+    void DrawTransparentPass(RenderWorld& world,
+                             Graphics::GraphicsContext& ctx);
+
+    void DrawMeshPass(RenderWorld& world, const MeshPass& pass,
                       Graphics::GraphicsContext& ctx);
 
-    void DrawSkybox(const RenderWorld& world, Graphics::GraphicsContext& ctx);
+    void DrawSkybox(RenderWorld& world, Graphics::GraphicsContext& ctx);
 
-    Graphics::Texture& Composite(Graphics::GraphicsContext& ctx, Graphics::Texture& diffuse, Graphics::Texture& specular, Graphics::Texture& albedo, Graphics::Texture& out);
+    void DrawColoredCube(Graphics::GraphicsContext& ctx, Float3 color,
+                         const Math::Mat4& transform);
 
-    Graphics::Texture& Postprocess(Graphics::GraphicsContext& ctx, Graphics::Texture& image);
+    Graphics::Texture& Composite(Graphics::GraphicsContext& ctx,
+                                 Graphics::Texture& diffuse,
+                                 Graphics::Texture& specular,
+                                 Graphics::Texture& albedo,
+                                 Graphics::Texture& out);
+
+    Graphics::Texture& Postprocess(Graphics::GraphicsContext& ctx,
+                                   Graphics::Texture& image);
 
     void LoadWorld(const RenderWorld& world);
 
@@ -56,6 +67,8 @@ class Renderer
     Graphics::GPUBuffer& GetMegaMeshBuffer() { return mMegaBuffer; }
 
     Graphics::ShaderStore& GetShaderStore() { return mShaderStore; }
+
+    void ToggleDebugUI(bool enabled);
 
   private:
     void InitPipelines();
@@ -104,9 +117,6 @@ class Renderer
     Array<Graphics::Texture, 2> mTmpScreenTextures{};
     Graphics::Texture mLDRTex{};
 
-    Graphics::Texture mShadowMap{};
-    Array<Descriptor, 6> mShadowMapDSVS{};
-
     Graphics::Texture mDepthBuffer{};
 
     Graphics::Texture* mColorTex{};
@@ -127,6 +137,9 @@ class Renderer
     Graphics::GPUBuffer mSHBuffer{};
 
     SSSPass mSSSPass{};
+    DebugUI mDebugUI{};
+
+    bool mDebugUIEnabled = false;
 };
 
 } // namespace Graphics

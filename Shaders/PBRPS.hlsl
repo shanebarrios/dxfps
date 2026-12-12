@@ -1,4 +1,4 @@
-#include "Common.hlsli"
+#include "Common.hlsli" //
 
 struct VertexOut
 {
@@ -10,14 +10,27 @@ struct VertexOut
     float2 uv : TEXCOORD;
 };
 
+#ifdef FORWARD_PASS
+struct PixelOut
+{
+    float4 color : SV_TARGET0;
+};
+#else
 struct PixelOut
 {
     float4 diffuse : SV_TARGET0; // .w encodes the sss strength
     float4 specular : SV_TARGET1;
     float4 albedo : SV_TARGET2;
 };
+#endif
 
 ConstantBuffer<DrawArgs> gDrawArgs : register(b0);
+
+float SpotlightFalloff(float cosInner, float cosOuter, float cosDir)
+{
+    const float t = saturate((cosDir - cosOuter) / (cosInner - cosOuter));
+    return t * t;
+}
 
 float3 DiffuseBRDF(float3 cDiff)
 {
@@ -54,7 +67,6 @@ float3 Fresnel(float3 viewDir, float3 halfwayDir, float3 f0)
 float3 FresnelSchlickRoughness(float cosTheta, float3 f0, float roughness)
 {
     return f0 + (max((1.0f - roughness).xxx, f0) - f0) * pow(1.0f - cosTheta, 5.0f);
-
 }
 
 float3 CalculateIrradiance(float3 n)
@@ -73,72 +85,37 @@ float3 CalculateIrradiance(float3 n)
     return max(result, 0.0f);
 }
 
-/*float CalculateShadow(float3 pos, float3 geomN)
+float CalculateShadow(float3 pos, ShaderLight light)
 {
-    TextureCube<float> tex = ResourceDescriptorHeap[gFrame.shadowMapIndex];
-    
-    const float3 lightToFrag = pos - gFrame.lights[0].position;
-    const float dist = length(lightToFrag);
-    
-    const float3 absDir = abs(lightToFrag);
-    const float viewZ = max(absDir.x, max(absDir.y, absDir.z));
-
-    const float near = 1.0f;
-    const float far = 100.0f;
-    const float t = far / (far - near);
-    const float depthCompare = t - (t * near) / viewZ;
-    
-    return tex.SampleCmpLevelZero(gSamplerComparisonLinear, lightToFrag, depthCompare);
-}*/
-
-static const float3 kShadowOffsets[20] =
-{
-    { 1, 1, 1 },
-    { 1, -1, 1 },
-    { -1, -1, 1 },
-    { -1, 1, 1 },
-    { 1, 1, -1 },
-    { 1, -1, -1 },
-    { -1, -1, -1 },
-    { -1, 1, -1 },
-    { 1, 1, 0 },
-    { 1, -1, 0 },
-    { -1, -1, 0 },
-    { -1, 1, 0 },
-    { 1, 0, 1 },
-    { -1, 0, 1 },
-    { 1, 0, -1 },
-    { -1, 0, -1 },
-    { 0, 1, 1 },
-    { 0, -1, 1 },
-    { 0, -1, -1 },
-    { 0, 1, -1 }
-};
-
-float CalculateShadow(float3 pos, float3 geomN)
-{
-    TextureCube<float> tex = ResourceDescriptorHeap[gFrame.shadowMapIndex];
-    float w, h;
-    tex.GetDimensions(w, h);
-
-    float3 v = pos - gFrame.lights[0].position;
-    const float3 a0 = abs(v);
-    const float texelWorld = 2.0f * max(a0.x, max(a0.y, a0.z)) / w;
-    v += geomN * texelWorld * 1.5f; 
-
+    const float3 v = pos - light.position;
     const float3 a = abs(v);
-    const float viewZ = max(a.x, max(a.y, a.z));
-    const float nearZ = 1.0f, farZ = 100.0f; // hard coded shadow projection for now
-    const float t = farZ / (farZ - nearZ);
-    const float ref = t - t * nearZ / viewZ;
+    const float nearZ = 0.1f, farZ = 100.0f; // hard coded shadow projection for now
+    
+    switch (light.type)
+    {
+        case LightType_Point:
+        {
+            TextureCube<float> tex = ResourceDescriptorHeap[light.depthTex];
 
-    const float diskRadius = texelWorld * 2.0f;
+            const float viewZ = max(a.x, max(a.y, a.z));
+            const float t = farZ / (farZ - nearZ);
+            const float ref = t - t * nearZ / viewZ;
 
-    float sum = 0.0f;
-    for (int i = 0; i < 20; ++i)
-        sum += tex.SampleCmpLevelZero(gSamplerComparisonLinear,
-                   v + kShadowOffsets[i] * diskRadius, ref);
-    return sum / 20.0f;
+            return tex.SampleCmpLevelZero(gSamplerComparisonLinear, v, ref);
+        }
+        case LightType_Spot:
+        {
+            Texture2D<float> tex = ResourceDescriptorHeap[light.depthTex];
+            
+            const float4 transformed = mul(float4(pos, 1.0f), light.matrix);
+            const float3 ndc = transformed.xyz / transformed.w;
+            const float2 uv = float2(0.5f, -0.5f) * ndc.xy + 0.5f;
+            
+            return tex.SampleCmpLevelZero(gSamplerComparisonLinear, uv, ndc.z);
+        }
+        default:
+            return 1.0f;
+    }
 }
 
 struct RadiancePair
@@ -150,25 +127,41 @@ struct RadiancePair
 RadiancePair CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, float3 viewDir, float roughness, float metal, float matF0)
 {
     const float3 f0 = lerp(matF0.xxx, albedo.xyz, metal);
-    const Light light = gFrame.lights[0];
-    const float3 toLight = light.position - pos;
-    const float d = length(toLight);
-    const float3 lightDir = toLight / d;
-    const float3 halfwayDir = normalize(lightDir + viewDir);
-    const float3 F = Fresnel(viewDir, halfwayDir, f0);
-    const float3 kD = (1.0f - F) * (1.0f - metal);
-
-    const float3 specularBRDF = F * GSchlick(normal, viewDir, lightDir, roughness) * NormalDistributionGGX(halfwayDir, normal, roughness) / (4.0f * max(dot(normal, lightDir), 0.0f) * max(dot(normal, viewDir), 0.0f) + 0.001f);
-    const float3 diffuseBRDF = kD * DiffuseBRDF(1.0f); // Use 1.0f instead of actual albedo because we multiply in separate shader
-    
-    const float attenuation = 1.0f / (d * d + 0.1f);
-    const float3 incidentRadiance = attenuation * light.color * PI;
-    
-    const float3 factor = incidentRadiance * max(dot(normal, lightDir), 0.0f);
     
     RadiancePair result;
-    result.diffuse = diffuseBRDF * factor;
-    result.specular = specularBRDF * factor;
+    result.diffuse = 0.0f;
+    result.specular = 0.0f;
+    
+    for (uint i = 0; i < gFrame.numLights; i++)
+    {
+        const ShaderLight light = gFrame.lights[i];
+        const float3 toLight = light.position - pos;
+        const float d = length(toLight);
+        const float3 lightDir = toLight / d;
+        const float cosTheta = max(dot(-lightDir, light.direction), 0.0f);
+        if (light.type == LightType_Spot && cosTheta < light.cosOuter)
+            continue;
+        const float3 halfwayDir = normalize(lightDir + viewDir);
+        const float3 F = Fresnel(viewDir, halfwayDir, f0);
+        const float3 kD = (1.0f - F) * (1.0f - metal);
+
+        const float3 specularBRDF = F * GSchlick(normal, viewDir, lightDir, roughness) * NormalDistributionGGX(halfwayDir, normal, roughness) / (4.0f * max(dot(normal, lightDir), 0.0f) * max(dot(normal, viewDir), 0.0f) + 0.001f);
+        const float3 diffuseBRDF = kD * DiffuseBRDF(1.0f); // Use 1.0f instead of actual albedo because we multiply in separate shader
+    
+        float attenuation = 1.0f / max(d * d, 1e-4f);
+        if (light.type == LightType_Spot)
+        {
+            attenuation *= SpotlightFalloff(light.cosInner, light.cosOuter, cosTheta);
+        }
+        const float3 incidentRadiance = attenuation * light.color * PI;
+    
+        const float shadow = CalculateShadow(pos, light);
+        const float3 factor = incidentRadiance * shadow * max(dot(normal, lightDir), 0.0f);
+        
+        result.diffuse += diffuseBRDF * factor;
+        result.specular += specularBRDF * factor;
+    }
+   
     return result;
 }
 
@@ -192,14 +185,14 @@ PixelOut PS(VertexOut vout, bool isFront : SV_IsFrontFace)
     if (material.normalTex != INVALID_TEX_INDEX)
     {
         Texture2D<float2> normalTex = ResourceDescriptorHeap[material.normalTex];
-        const float2 xy = normalTex.Sample(gSamplerLinearWrap, vout.uv) * 2.0f - 1.0f;
+        float2 xy = normalTex.Sample(gSamplerLinearWrap, vout.uv) * 2.0f - 1.0f;
         const float z = sqrt(saturate(1.0f - dot(xy, xy)));
         const float3 scaledNormal = normalize(float3(xy, z) * float3(material.occRoughMetalNormalFactors.w, material.occRoughMetalNormalFactors.w, 1.0f));
         normal = normalize(mul(scaledNormal, tbn));
     }
 
-    if (isFront)
-        normal = normal;
+    if (!isFront)
+        normal = -normal;
  
     const float3 occRoughMetalSample = SampleOptional4(material.occRoughMetalTex, gSamplerAnisotropicWrap, vout.uv).xyz;
     const float occlusion = 1.0f + material.occRoughMetalNormalFactors.x * (occRoughMetalSample.x - 1.0f);
@@ -208,7 +201,6 @@ PixelOut PS(VertexOut vout, bool isFront : SV_IsFrontFace)
     const float3 viewDir = normalize(gCamera.eyePos.xyz - vout.posWorld);
     
     const RadiancePair radiance = CalculateOutRadiance(albedo.xyz, vout.posWorld, normal, viewDir, roughness, metal, material.f0);
-    const float shadow = CalculateShadow(vout.posWorld, geomNormal);
     
     const float3 f0 = lerp(material.f0.xxx, albedo.rgb, metal);
     const float nDotV = saturate(dot(normal, viewDir));
@@ -219,8 +211,13 @@ PixelOut PS(VertexOut vout, bool isFront : SV_IsFrontFace)
     const float3 ambient = kD * DiffuseBRDF(1.0f) * irradiance * occlusion;
     
     PixelOut pout;
-    pout.diffuse = float4(radiance.diffuse * shadow + ambient, material.sssStrength);
-    pout.specular = float4(radiance.specular * shadow, 1.0f);
+    #ifdef FORWARD_PASS
+    pout.color = float4((radiance.diffuse + ambient) * albedo.rgb + radiance.specular, albedo.a);
+    #else
+    pout.diffuse = float4(radiance.diffuse + ambient, material.sssStrength);
+    pout.specular = float4(radiance.specular, 1.0f);
     pout.albedo = albedo;
+    #endif
+
     return pout;
 }

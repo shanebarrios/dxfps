@@ -12,16 +12,16 @@
 
 enum class LightType
 {
-    Directional,
-    Point
+    Point,
+    Spot
 };
 
 #else
 
 enum LightType
 {
-    LightType_Directional,
-    LightType_Point
+    LightType_Point,
+    LightType_Spot
 };
 
 #endif
@@ -59,8 +59,8 @@ struct IndirectDrawArgs
     uint startInstanceLocation;
 };
 
-// TODO: This should be frame buffered and marked with the number of frames dirty,
-// in case material is updated after initialization.
+// TODO: This should be frame buffered and marked with the number of frames
+// dirty, in case material is updated after initialization.
 struct ShaderMaterial
 {
     float4 baseColorFactors;
@@ -75,14 +75,19 @@ struct ShaderMaterial
     float sssStrength;
 };
 
-struct Light
+struct ShaderLight
 {
     LightType type;
     float3 color;
+    float cosInner; // Used for spot light only
     float3 direction;
-    float pad1;
     float3 position;
-    float pad2;
+    float cosOuter; // Used for spot light only
+    uint depthTex;
+    uint pad0;
+    uint pad1;
+    uint pad2;
+    float4x4 matrix;
 };
 
 struct CameraConstants
@@ -108,9 +113,8 @@ struct FrameConstants
     uint numLights;
     uint materialBufferIndex;
     float deltaTime;
-    Light lights[MAX_LIGHTS];
+    ShaderLight lights[MAX_LIGHTS];
     uint objectBufferIndex;
-    uint shadowMapIndex;
     uint shIndex;
 };
 

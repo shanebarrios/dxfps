@@ -1,6 +1,8 @@
 #include "Core/Events.h"
 #include "Core/Engine.h"
 #include "Core/Logger.h"
+#include "Core/Window.h"
+#include "Graphics/Renderer.h"
 
 void EventSystem::Init() {}
 
@@ -11,14 +13,29 @@ void EventSystem::HandleEvents()
     Platform::PumpEvents();
 
     Event event;
+
+    // TODO: Hacky and bad architecture (debug UI integration), but works for
+    // now
+
     while ((event = GetEvent()).type != EventType::Empty)
     {
         switch (event.type)
         {
         case EventType::Key: {
-            Input::UpdateKeyState(event.key.code, event.key.state);
             if (event.key.code == KeyCode::Esc)
+            {
                 Engine::Quit();
+            }
+            if (event.key.state == KeyState::Pressed &&
+                event.key.code == KeyCode::T)
+            {
+                if (Engine::IsPaused())
+                    Engine::Unpause();
+                else
+                    Engine::Pause();
+            }
+            if (!Engine::IsPaused())
+                Input::UpdateKeyState(event.key.code, event.key.state);
         }
         break;
         case EventType::Quit: {
@@ -26,7 +43,8 @@ void EventSystem::HandleEvents()
         }
         break;
         case EventType::MouseMove: {
-            Input::UpdateMouseDelta(event.mouseMove.dx, event.mouseMove.dy);
+            if (!Engine::IsPaused())
+                Input::UpdateMouseDelta(event.mouseMove.dx, event.mouseMove.dy);
         }
         break;
         case EventType::Resize: {

@@ -6,6 +6,8 @@
 #include "Core/Memory.h"
 #include "Platform/Platform.h"
 #include "Platform/Win32/Win32Common.h"
+#include "imgui.h"
+#include "imgui_impl_win32.h"
 #include <Windowsx.h>
 
 struct PlatformWindow
@@ -13,7 +15,7 @@ struct PlatformWindow
     HWND hwnd;
     int clientWidth;
     int clientHeight;
-    bool shouldClose;
+    bool32 shouldClose;
     CursorMode cursorMode;
     Window* base;
 };
@@ -29,6 +31,13 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     LRESULT result = 0;
     PlatformWindow* window = reinterpret_cast<PlatformWindow*>(
         GetWindowLongPtrA(hwnd, GWLP_USERDATA));
+
+    extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(
+        HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+    if (ImGui_ImplWin32_WndProcHandler(hwnd, uMsg, wParam, lParam))
+        return true;
+
     switch (uMsg)
     {
     case WM_CREATE: {
@@ -118,7 +127,8 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     return result;
 }
 
-void Window::Init(const char* title, int width, int height)
+void Window::Init(const char* title, int width, int height,
+                  DisplayMode displayMode)
 {
     mImpl = new (AllocTag::Permanent) PlatformWindow;
     mImpl->cursorMode = CursorMode::Visible;
@@ -130,9 +140,24 @@ void Window::Init(const char* title, int width, int height)
 
     RegisterClassA(&wndClass);
 
-    mImpl->hwnd = CreateWindowExA(
-        0, "Basic Window Class", title, WS_OVERLAPPEDWINDOW | WS_VISIBLE, 0, 0,
-        width, height, nullptr, nullptr, gWin32.hInstance, mImpl);
+    DWORD style = WS_VISIBLE;
+    if (displayMode == DisplayMode::BorderlessFullscreen)
+    {
+        style |= WS_POPUP;
+    }
+    else if (displayMode == DisplayMode::Windowed)
+    {
+        style |= WS_OVERLAPPEDWINDOW;
+    }
+
+    RectInt displayRect{.x = 0, .y = 0, .width = width, .height = height};
+    if (width == 0 || height == 0)
+        displayRect = Platform::GetPreferredDisplayRect();
+
+    mImpl->hwnd =
+        CreateWindowExA(0, "Basic Window Class", title, style, displayRect.x,
+                        displayRect.y, displayRect.width, displayRect.height,
+                        nullptr, nullptr, gWin32.hInstance, mImpl);
 
     // Just mouse for now
     const RAWINPUTDEVICE devices[] = {{.usUsagePage = 0x01,

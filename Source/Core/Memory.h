@@ -86,10 +86,7 @@ class Arena
 class ArenaScope
 {
   public:
-    ArenaScope(Arena& alloc)
-        : mAlloc{alloc}, mMarker{alloc.GetMarker()}
-    {
-    }
+    ArenaScope(Arena& alloc) : mAlloc{alloc}, mMarker{alloc.GetMarker()} {}
 
     ~ArenaScope() { mAlloc.RestoreMarker(mMarker); }
 

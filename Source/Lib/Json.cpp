@@ -122,7 +122,8 @@ static Optional<bool> ParseBool(StringView& str)
         ConsumeSubstr(str, 4);
         return true;
     }
-    if (str.Substr(0, 5) == "false") {
+    if (str.Substr(0, 5) == "false")
+    {
         ConsumeSubstr(str, 5);
         return false;
     }
