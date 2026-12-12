@@ -3,6 +3,7 @@
 cbuffer Constants : register(b0)
 {
     uint skyboxTex;
+    float exposure;
 };
 
 struct VertexOut
@@ -21,5 +22,5 @@ float4 PS(VertexOut vout) : SV_Target
     const float3 dir = normalize(worldPos - gCamera.eyePos.xyz);
     
     TextureCube<float4> tex = ResourceDescriptorHeap[skyboxTex];
-    return float4(tex.Sample(gSamplerLinearWrap, dir).xyz, 1.0f);
+    return float4(tex.Sample(gSamplerLinearWrap, dir).xyz * exposure, 1.0f);
 }

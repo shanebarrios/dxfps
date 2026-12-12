@@ -218,6 +218,7 @@ void RenderWorld::AddSpotLight(Float3 color, Float3 position, Float3 dir,
     shadowPass.faceIndex = 0;
     shadowPass.frustum = Math::Frustum::FromViewProj(viewProj);
     shadowPass.depthTex = light.depthTex.dsvDescriptor;
+    shadowPass.viewProj = light.matrix;
     mShadowPasses.Append(shadowPass);
 }
 
@@ -323,10 +324,11 @@ void RenderWorld::InstantiatePrefab(StringID name,
     mPrefabInstances.Append(prefab);
 }
 
-void RenderWorld::SetRadianceCubemap(StringID name)
+void RenderWorld::SetRadianceCubemap(StringID name, float exposure)
 {
     gAssetManager.Release(mRadianceCubemap);
     mRadianceCubemap = gAssetManager.LoadOrGet<Texture>(name);
+    mEnvironmentExposure = exposure;
 }
 
 void RenderWorld::InitPass(MeshPass& pass)

@@ -618,9 +618,10 @@ void Renderer::DrawSkybox(RenderWorld& world, Graphics::GraphicsContext& ctx)
     struct Constants
     {
         u32 skyboxTex;
+        float exposure;
     };
     AssetHandle<Texture> cubeTex = world.mRadianceCubemap;
-    const Constants constants{.skyboxTex = cubeTex->GetSRVIndex()};
+    const Constants constants{.skyboxTex = cubeTex->GetSRVIndex(), .exposure = std::exp2f(world.mEnvironmentExposure)};
 
     ctx.SetPushConstants(constants);
     ctx.SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
@@ -710,11 +711,12 @@ void Renderer::LoadWorld(const RenderWorld& world)
     {
         u32 cubeTex;
         u32 outSH;
+        float exposure;
     };
 
     AssetHandle<Texture> cubeTex = world.mRadianceCubemap;
     const Constants constants{.cubeTex = cubeTex->GetSRVIndex(),
-                              .outSH = mSHBuffer.GetUAVIndex()};
+                              .outSH = mSHBuffer.GetUAVIndex(), .exposure = std::exp2f(world.mEnvironmentExposure)};
 
     mGraphicsContext.SetPushConstants(&constants, sizeof(constants), 0);
     mGraphicsContext.InsertBarrier(

@@ -43,7 +43,7 @@ static void PopulateScene()
         Math::Mat4::Scale(-0.01f, 0.01f, 0.01f) *
             Math::Mat4::RotateY(Math::DegsToRads(180.0f)) *
             Math::Mat4::Translate(0.0f, -1.6f, 0.0f));
-    gRenderWorld.SetRadianceCubemap("Textures/studio2/cubemap.dds");
+    gRenderWorld.SetRadianceCubemap("Textures/studio2/cubemap.dds", -1.0f);
 
     const Math::Point3 center{0.0f, 0.0f, 0.1f};
     const Math::Dir3 forward{0.0f, 0.0f, 1.0f};
@@ -81,7 +81,7 @@ static void PopulateScene()
     eyeMat->SetMetalFactor(0.0f);
 
     gAssetManager.Release(skinMat);
-    gAssetManager.Release(skinMat);
+    gAssetManager.Release(eyeMat);
 
     gRenderer.LoadWorld(gRenderWorld);
 }

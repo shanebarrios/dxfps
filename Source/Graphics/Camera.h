@@ -14,10 +14,10 @@ struct RenderView
 
 struct CameraSpec
 {
-    Math::Point3 pos = {0.0f, 0.1f, 0.5f};
-    Math::Point3 focus = {0.0f, 0.0f, 0.0f};
+    Math::Point3 pos = {0.0f, 0.1f, 1.0f};
+    Math::Point3 focus = {0.0f, 0.1f, 0.0f};
     Rect rect = {0.0f, 0.0f, 1.0f, 1.0f};
-    float verticalFov = 45.0f;
+    float verticalFov = 22.9f;
     float aspect = 16.0f / 9.0f;
     float nearPlane = 0.1f;
     float farPlane = 1000.0f;

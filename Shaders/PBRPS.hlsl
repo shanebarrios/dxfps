@@ -185,7 +185,7 @@ PixelOut PS(VertexOut vout, bool isFront : SV_IsFrontFace)
     if (material.normalTex != INVALID_TEX_INDEX)
     {
         Texture2D<float2> normalTex = ResourceDescriptorHeap[material.normalTex];
-        const float2 xy = normalTex.Sample(gSamplerLinearWrap, vout.uv) * 2.0f - 1.0f;
+        float2 xy = normalTex.Sample(gSamplerLinearWrap, vout.uv) * 2.0f - 1.0f;
         const float z = sqrt(saturate(1.0f - dot(xy, xy)));
         const float3 scaledNormal = normalize(float3(xy, z) * float3(material.occRoughMetalNormalFactors.w, material.occRoughMetalNormalFactors.w, 1.0f));
         normal = normalize(mul(scaledNormal, tbn));

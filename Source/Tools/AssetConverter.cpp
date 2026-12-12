@@ -102,7 +102,7 @@ static void GenerateTangents(Span<const Graphics::VertexPos32> positions,
         const Math::Dir3 T = Math::Normalized(u2);
         const Math::Dir3 B = Math::Normalized(u3);
         const float w =
-            Math::DotScalar(Math::Cross(N, T), B) < 0.0f ? -1.0f : 1.0f;
+            Math::DotScalar(Math::Cross(N, T), B) < 0.0f ? 1.0f : -1.0f;
 
         const Float3 storage = T;
         outTangents[i] = {storage.x, storage.y, storage.z, w};
@@ -538,7 +538,15 @@ bool ConvertTex(StringView inFile, StringView outFile, TexType type)
 
     if (type != TexType::HDR)
     {
-        hr = LoadFromWICFile(wInFile.Data(), WIC_FLAGS_NONE, nullptr, image);
+        const bool isColor =
+            type == TexType::BaseColor || type == TexType::Emissive;
+        hr = LoadFromWICFile(wInFile.Data(), WIC_FLAGS_IGNORE_SRGB, nullptr,
+                             image);
+        if (SUCCEEDED(hr) && isColor)
+        {
+            if (!image.OverrideFormat(MakeSRGB(image.GetMetadata().format)))
+                hr = E_FAIL;
+        }
     }
     else
     {

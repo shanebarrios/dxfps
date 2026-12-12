@@ -88,7 +88,7 @@ class RenderWorld
 
     void Build();
 
-    void SetRadianceCubemap(StringID name);
+    void SetRadianceCubemap(StringID name, float exposure);
 
     // TODO: Return handle, allowing ability to update these at run time. Maybe
     // integration with ECS.
@@ -125,6 +125,7 @@ class RenderWorld
 
     DynArray<AssetHandle<Prefab>> mPrefabInstances{};
     AssetHandle<Texture> mRadianceCubemap{};
+    float mEnvironmentExposure = 0.0f;
 };
 
 } // namespace Graphics
