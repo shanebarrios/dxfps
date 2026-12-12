@@ -50,15 +50,10 @@ void RenderWorld::Shutdown()
     {
         gGraphicsDevice.DestroyBuffer(buf);
     }
-    
+
     for (Light& light : mLights)
     {
         gGraphicsDevice.DestroyTexture(light.depthTex);
-    }
-
-    for (ShadowPass& shadowPass : mShadowPasses)
-    {
-        
     }
 
     for (auto& handle : mPrefabInstances)
@@ -108,10 +103,11 @@ void RenderWorld::Update(const Timer& timer)
     mCamera.SetPos(mCamera.GetPos() + translate);
     mCamera.Rotate(dYaw, dPitch);
 
-    //mLights[0].position = {4.0f * Math::Sin(timer.GetTotalTime() * 0.5f), 5.0f, 4.0f * Math::Cos(timer.GetTotalTime() * 0.5f)};
+    // mLights[0].position = {4.0f * Math::Sin(timer.GetTotalTime() *
+    // 0.5f), 5.0f, 4.0f * Math::Cos(timer.GetTotalTime() * 0.5f)};
 }
 
-void RenderWorld::AddPointLight(Float3 color, Float3 position) 
+void RenderWorld::AddPointLight(Float3 color, Float3 position)
 {
     static constexpr Array<Float3, 6> cubeDirs = {{{1.0f, 0.0f, 0.0f},
                                                    {-1.0f, 0.0f, 0.0f},
@@ -132,7 +128,7 @@ void RenderWorld::AddPointLight(Float3 color, Float3 position)
     light.type = LightType::Point;
     light.color = color;
     light.position = position;
-      
+
     const TextureDesc shadowMapDesc{
         .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
                          .Alignment = 0,
@@ -158,11 +154,10 @@ void RenderWorld::AddPointLight(Float3 color, Float3 position)
     const auto lightInd = static_cast<u32>(mLights.Size() - 1);
     for (u32 faceInd = 0; faceInd < 6; faceInd++)
     {
-        const auto view =
-            Math::Mat4::LookAt(Math::Point3{light.position},
-                                Math::Dir3{cubeDirs[faceInd]} +
-                                    Math::Point3{light.position},
-                                Math::Dir3{upDirs[faceInd]});
+        const auto view = Math::Mat4::LookAt(Math::Point3{light.position},
+                                             Math::Dir3{cubeDirs[faceInd]} +
+                                                 Math::Point3{light.position},
+                                             Math::Dir3{upDirs[faceInd]});
         const auto viewProj = view * lightProj;
 
         ShadowPass shadowPass{};
@@ -170,7 +165,7 @@ void RenderWorld::AddPointLight(Float3 color, Float3 position)
         shadowPass.lightIndex = lightInd;
         shadowPass.faceIndex = faceInd;
         shadowPass.viewProj = viewProj;
-        shadowPass.frustum = Math::Frustum::FromViewProj(viewProj); 
+        shadowPass.frustum = Math::Frustum::FromViewProj(viewProj);
         shadowPass.depthTex = gGraphicsDevice.CreateArrayDSV(
             light.depthTex, 0, faceInd, 1, DXGI_FORMAT_D32_FLOAT);
         mShadowPasses.Append(shadowPass);
@@ -209,11 +204,13 @@ void RenderWorld::AddSpotLight(Float3 color, Float3 position, Float3 dir,
     gGraphicsDevice.CreateTexture(shadowMapDesc, nullptr, light.depthTex);
 
     const auto proj = Math::Mat4::Projection(outerTheta, 0.1f, 100.0f, 1.0f);
-    const auto view = Math::Mat4::LookAt(Math::Point3{position}, Math::Dir3{dir} + Math::Point3{light.position}, Math::Dir3{0.0f, 1.0f, 0.0f});
+    const auto view = Math::Mat4::LookAt(
+        Math::Point3{position}, Math::Dir3{dir} + Math::Point3{light.position},
+        Math::Dir3{0.0f, 1.0f, 0.0f});
     const auto viewProj = view * proj;
 
     light.matrix = viewProj;
-    
+
     ShadowPass shadowPass{};
     shadowPass.type = PassType::Shadow;
     shadowPass.lightIndex = static_cast<u32>(mLights.Size() - 1);
@@ -232,7 +229,8 @@ void RenderWorld::Build()
         shadowPass.objects.Clear();
     }
 
-    const auto mainFrustum = Math::Frustum::FromViewProj(mCamera.GetWorldToProj());
+    const auto mainFrustum =
+        Math::Frustum::FromViewProj(mCamera.GetWorldToProj());
 
     for (RenderObjectIndex i = 0; i < mRenderObjects.Size(); i++)
     {
@@ -314,7 +312,7 @@ void RenderWorld::InstantiatePrefab(StringID name,
     mPrefabInstances.Append(prefab);
 }
 
-void RenderWorld::SetRadianceCubemap(StringID name) 
+void RenderWorld::SetRadianceCubemap(StringID name)
 {
     gAssetManager.Release(mRadianceCubemap);
     mRadianceCubemap = gAssetManager.LoadOrGet<Texture>(name);
@@ -442,8 +440,10 @@ void RenderWorld::InitPass(MeshPass& pass)
         i++;
     }
 
-    auto* mappedInstances = reinterpret_cast<InstanceData*>(
-        mInstanceBuffer[gGraphicsDevice.GetFrameIndex()].mapped) + mTotalInstanceCount;
+    auto* mappedInstances =
+        reinterpret_cast<InstanceData*>(
+            mInstanceBuffer[gGraphicsDevice.GetFrameIndex()].mapped) +
+        mTotalInstanceCount;
 
     for (i = 0; i < pass.sortedObjects.Size(); i++)
     {
@@ -454,7 +454,7 @@ void RenderWorld::InitPass(MeshPass& pass)
     mTotalInstanceCount += pass.sortedObjects.Size();
 }
 
-void RenderWorld::UpdateShaderMaterials() 
+void RenderWorld::UpdateShaderMaterials()
 {
     ShaderMaterial* mappedMaterials =
         reinterpret_cast<ShaderMaterial*>(mMaterialBuffer.mapped);

@@ -18,7 +18,8 @@ class Window
 {
   public:
     // Width and height of 0 makes the dimensions automatic to fit display
-    void Init(const char* title, int width, int height, DisplayMode displayMode);
+    void Init(const char* title, int width, int height,
+              DisplayMode displayMode);
 
     void Shutdown();
 

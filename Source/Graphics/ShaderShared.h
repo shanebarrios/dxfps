@@ -59,8 +59,8 @@ struct IndirectDrawArgs
     uint startInstanceLocation;
 };
 
-// TODO: This should be frame buffered and marked with the number of frames dirty,
-// in case material is updated after initialization.
+// TODO: This should be frame buffered and marked with the number of frames
+// dirty, in case material is updated after initialization.
 struct ShaderMaterial
 {
     float4 baseColorFactors;

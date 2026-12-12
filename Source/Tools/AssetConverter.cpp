@@ -538,8 +538,7 @@ bool ConvertTex(StringView inFile, StringView outFile, TexType type)
 
     if (type != TexType::HDR)
     {
-        hr =
-            LoadFromWICFile(wInFile.Data(), WIC_FLAGS_NONE, nullptr, image);
+        hr = LoadFromWICFile(wInFile.Data(), WIC_FLAGS_NONE, nullptr, image);
     }
     else
     {
@@ -553,7 +552,7 @@ bool ConvertTex(StringView inFile, StringView outFile, TexType type)
         LOG_ERROR("Failed to load file: {}", err);
         return false;
     }
- 
+
     ScratchImage tImage;
     hr = GenerateMipMaps(*image.GetImage(0, 0, 0), GetFilterForTex(type), 0,
                          tImage);
@@ -679,8 +678,8 @@ bool ConvertCubemap(StringView inFolder, StringView outFile)
     ScratchImage compressed;
     // Not ideal format, but the ideal compression format takes ages
     hr = Convert(mipped.GetImages(), mipped.GetImageCount(),
-                  mipped.GetMetadata(), DXGI_FORMAT_R11G11B10_FLOAT,
-                  TEX_FILTER_DEFAULT, TEX_THRESHOLD_DEFAULT, compressed);
+                 mipped.GetMetadata(), DXGI_FORMAT_R11G11B10_FLOAT,
+                 TEX_FILTER_DEFAULT, TEX_THRESHOLD_DEFAULT, compressed);
     if (FAILED(hr))
     {
         HRToStr(hr, err, 256);

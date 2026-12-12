@@ -1,11 +1,11 @@
 #pragma once
 
 #include "Core/ShaderStore.h"
+#include "Graphics/DebugUI.h"
 #include "Graphics/RenderCommon.h"
+#include "Graphics/SSSPass.h"
 #include "Lib/D3D12MemAlloc.h"
 #include "Lib/Utility.h"
-#include "Graphics/SSSPass.h"
-#include "Graphics/DebugUI.h"
 
 class Camera;
 namespace Graphics
@@ -36,19 +36,24 @@ class Renderer
 
     void DrawMainPass(RenderWorld& world, Graphics::GraphicsContext& ctx);
 
-    void DrawShadowPass(RenderWorld& world,
-                        Graphics::GraphicsContext& ctx);
+    void DrawShadowPass(RenderWorld& world, Graphics::GraphicsContext& ctx);
 
     void DrawMeshPass(RenderWorld& world, const MeshPass& pass,
                       Graphics::GraphicsContext& ctx);
 
     void DrawSkybox(RenderWorld& world, Graphics::GraphicsContext& ctx);
 
-    void DrawColoredCube(Graphics::GraphicsContext& ctx, Float3 color, const Math::Mat4& transform);
+    void DrawColoredCube(Graphics::GraphicsContext& ctx, Float3 color,
+                         const Math::Mat4& transform);
 
-    Graphics::Texture& Composite(Graphics::GraphicsContext& ctx, Graphics::Texture& diffuse, Graphics::Texture& specular, Graphics::Texture& albedo, Graphics::Texture& out);
+    Graphics::Texture& Composite(Graphics::GraphicsContext& ctx,
+                                 Graphics::Texture& diffuse,
+                                 Graphics::Texture& specular,
+                                 Graphics::Texture& albedo,
+                                 Graphics::Texture& out);
 
-    Graphics::Texture& Postprocess(Graphics::GraphicsContext& ctx, Graphics::Texture& image);
+    Graphics::Texture& Postprocess(Graphics::GraphicsContext& ctx,
+                                   Graphics::Texture& image);
 
     void LoadWorld(const RenderWorld& world);
 

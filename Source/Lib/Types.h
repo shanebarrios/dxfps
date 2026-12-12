@@ -58,7 +58,6 @@ template <typename T> struct Tuple<T, 2>
     }
 };
 
-
 template <typename T> struct Tuple<T, 3>
 {
     using ValueType = T;
@@ -99,18 +98,18 @@ template <typename T> struct Tuple<T, 4>
 
     constexpr const T& operator[](usize i) const
     {
-        constexpr T Tuple::* members[] = {&Tuple::x, &Tuple::y, &Tuple::z, &Tuple::w};
+        constexpr T Tuple::* members[] = {&Tuple::x, &Tuple::y, &Tuple::z,
+                                          &Tuple::w};
         return this->*members[i];
     }
 };
-
 
 template <typename T> using Tuple2 = Tuple<T, 2>;
 template <typename T> using Tuple3 = Tuple<T, 3>;
 template <typename T> using Tuple4 = Tuple<T, 4>;
 
 using Float2 = Tuple2<float>;
-using Float3 = Tuple3<float>; 
+using Float3 = Tuple3<float>;
 using Float4 = Tuple4<float>;
 
 using Int2 = Tuple2<int>;

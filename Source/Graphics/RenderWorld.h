@@ -71,8 +71,8 @@ struct ShadowPass : public MeshPass
 {
     Math::Mat4 viewProj;
     Math::Frustum frustum;
-    u32 lightIndex; 
-    u32 faceIndex;  
+    u32 lightIndex;
+    u32 faceIndex;
     Descriptor depthTex;
 };
 
@@ -87,9 +87,11 @@ class RenderWorld
 
     void Build();
 
-    void InstantiatePrefab(StringID name, const Math::Mat4& rootTransform);
-
     void SetRadianceCubemap(StringID name);
+
+    // TODO: Return handle, allowing ability to update these at run time. Maybe
+    // integration with ECS.
+    void InstantiatePrefab(StringID name, const Math::Mat4& rootTransform);
 
     void AddPointLight(Float3 color, Float3 position);
 
@@ -105,7 +107,7 @@ class RenderWorld
     void UpdateShaderMaterials();
 
   private:
-    MeshPass mMainPass{}; 
+    MeshPass mMainPass{};
     DynArray<ShadowPass> mShadowPasses{};
 
     DynArray<RenderObject> mRenderObjects{};

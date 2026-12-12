@@ -16,4 +16,4 @@ class DebugUI
 
   private:
 };
-}
+} // namespace Graphics

@@ -13,7 +13,7 @@ class SSSPass
 
     // Writes result to diffuse
     Texture& Record(GraphicsContext& ctx, Texture& diffuse, Texture& depth,
-                Texture& tmp) const;
+                    Texture& tmp) const;
 
   private:
     Pipeline mPipeline{};
@@ -22,4 +22,4 @@ class SSSPass
     Array<Float4, KernelWidth> mKernel{};
     GPUBuffer mKernelBuffer{};
 };
-}
+} // namespace Graphics

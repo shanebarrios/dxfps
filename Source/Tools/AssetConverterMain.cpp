@@ -15,18 +15,19 @@ static void Init()
 }
 
 // TODO: Make this so that there are more command line arguments, such as
-// force rebuild, only rebuild certain file(s), etc. 
+// force rebuild, only rebuild certain file(s), etc.
 // In force rebuild, it should rebuild every asset.
-// Otherwise, it should not rebuild if a converted asset already exists. 
+// Otherwise, it should not rebuild if a converted asset already exists.
 
 // TODO: There should be some metadata associated with different assets so
 // we convert them in the proper manner, instead of just guessing the best way.
-// E.g. right now we generate mipmaps for all textures, but maybe we don't always want that.
+// E.g. right now we generate mipmaps for all textures, but maybe we don't
+// always want that.
 
 // TODO: This is easily parallelizable (not sure if I spelled that right)
 
-// TODO: The paths are sometimes confusing, as sometimes a function will prefix an argument
-// with ../Assets or ../AssetsExport, and sometimes not. 
+// TODO: The paths are sometimes confusing, as sometimes a function will prefix
+// an argument with ../Assets or ../AssetsExport, and sometimes not.
 
 int main(int argc, char** argv)
 {

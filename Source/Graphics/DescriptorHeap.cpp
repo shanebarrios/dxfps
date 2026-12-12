@@ -130,19 +130,18 @@ void PassDescriptorHeap::FreeReservedDescriptor(Descriptor descriptor)
 }
 
 void PassDescriptorHeap::FreeReservedDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE cpu,
-                            D3D12_GPU_DESCRIPTOR_HANDLE gpu)
+                                                [[maybe_unused]] D3D12_GPU_DESCRIPTOR_HANDLE gpu)
 {
     ASSERT(cpu.ptr >= mHeapStart.handleCpu.ptr);
 
     const usize offset = cpu.ptr - mHeapStart.handleCpu.ptr;
     ASSERT(offset % mIncrementSize == 0);
-    const DescriptorIndex idx =
-        offset / mIncrementSize;
+    const DescriptorIndex idx = static_cast<u32>(offset) / mIncrementSize;
     ASSERT(idx < mReserveCount);
 
     const Descriptor descriptor = GetDescriptorForIndex(idx);
     ASSERT(descriptor.handleGpu.ptr == gpu.ptr);
-    
+
     FreeReservedDescriptor(descriptor);
 }
 

@@ -74,23 +74,23 @@ struct Material
     constexpr bool IsDirty() const { return flags & Flags::Dirty; }
     constexpr void ClearDirty() { flags &= ~Flags::Dirty; }
 
-    void SetIOR(float val) 
-    { 
+    void SetIOR(float val)
+    {
         ior = val;
         flags |= Flags::Dirty;
     }
 
-    void SetSSSStrength(float val) 
-    { 
+    void SetSSSStrength(float val)
+    {
         sssStrength = val;
         flags |= Flags::Dirty;
     }
 
-    void SetMetalFactor(float val) 
+    void SetMetalFactor(float val)
     {
         occRoughMetalNormalFactors.z = val;
         flags |= Flags::Dirty;
-    } 
+    }
 };
 
 struct Light

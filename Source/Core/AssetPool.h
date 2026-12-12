@@ -24,11 +24,8 @@ template <typename T> class AssetPool
     template <typename... Args>
     AssetHandle<T> Create(StringID id, Args&&... args);
 
-    template <typename F> 
-    requires requires(F f, u32 i, T& t)
-    {
-        f(i, t);
-    }
+    template <typename F>
+        requires requires(F f, u32 i, T& t) { f(i, t); }
     void ForEach(F&& f)
     {
         for (u32 i = 0; i < mCount; i++)

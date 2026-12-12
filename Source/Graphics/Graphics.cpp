@@ -118,7 +118,8 @@ void GraphicsContext::SetScissorRects(Span<const RectInt> rects)
 void GraphicsContext::SetRenderTargets(Span<Texture* const> targets,
                                        const Texture* depthStencil)
 {
-    SetRenderTargets(targets, depthStencil ? depthStencil->dsvDescriptor : Descriptor{});
+    SetRenderTargets(targets,
+                     depthStencil ? depthStencil->dsvDescriptor : Descriptor{});
 }
 
 void GraphicsContext::SetRenderTargets(Span<Texture* const> targets,
@@ -128,7 +129,7 @@ void GraphicsContext::SetRenderTargets(Span<Texture* const> targets,
               D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT>
         targetDescriptors;
     ASSERT(targets.Size() < targetDescriptors.Capacity());
-    
+
     for (const Texture* tex : targets)
     {
         ASSERT(tex->rtvDescriptor.handleCpu.ptr);
@@ -185,7 +186,8 @@ void GraphicsContext::SetConstantBuffer(u32 slot, const GPUBuffer* buf,
                                         usize offset)
 {
     if (type == ContextType::Graphics)
-        cmdList->SetGraphicsRootConstantBufferView(slot, buf->gpuAddress + offset);
+        cmdList->SetGraphicsRootConstantBufferView(slot,
+                                                   buf->gpuAddress + offset);
     cmdList->SetComputeRootConstantBufferView(slot, buf->gpuAddress + offset);
 }
 

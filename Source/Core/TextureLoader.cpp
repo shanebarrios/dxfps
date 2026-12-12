@@ -195,7 +195,7 @@ bool AssetLoader<Gfx::Texture>::Load(StringView path, Gfx::Texture& asset)
             gFileSystem.Close(file);
             return false;
         }
-        
+
         isCube = (header.dwCaps2 & DDSCAPS2_CUBEMAP) != 0;
     }
 
@@ -234,7 +234,8 @@ bool AssetLoader<Gfx::Texture>::Load(StringView path, Gfx::Texture& asset)
     file->Read(textureData, dataSize);
 
     const Gfx::TextureDesc desc = {.resourceDesc = resourceDesc,
-                                   .viewFlags = Gfx::TextureView_Srv, .cubeMap = isCube};
+                                   .viewFlags = Gfx::TextureView_Srv,
+                                   .cubeMap = isCube};
     const bool ret = gGraphicsDevice.CreateTexture(desc, textureData, asset);
     gFileSystem.Close(file);
     return ret;

@@ -1,14 +1,14 @@
 #include "DebugUI.h"
-#include "imgui.h"
-#include "imgui_impl_win32.h"
-#include "imgui_impl_dx12.h"
+#include "Core/Window.h"
 #include "Graphics/GraphicsDevice.h"
 #include "Platform/Win32/Win32Common.h"
-#include "Core/Window.h"
+#include "imgui.h"
+#include "imgui_impl_dx12.h"
+#include "imgui_impl_win32.h"
 
 namespace Graphics
 {
-void DebugUI::Init() 
+void DebugUI::Init()
 {
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
@@ -24,7 +24,7 @@ void DebugUI::Init()
     initInfo.NumFramesInFlight = FramesInFlight;
     initInfo.RTVFormat = DX12::BackBufferFormat;
     initInfo.SrvDescriptorHeap = device.GetPassDescriptorHeap().GetNativeHeap();
-    initInfo.SrvDescriptorAllocFn = 
+    initInfo.SrvDescriptorAllocFn =
         [](ImGui_ImplDX12_InitInfo* info,
            D3D12_CPU_DESCRIPTOR_HANDLE* outCpuHandle,
            D3D12_GPU_DESCRIPTOR_HANDLE* outGpuHandle) {
@@ -32,25 +32,24 @@ void DebugUI::Init()
         };
     initInfo.SrvDescriptorFreeFn = [](ImGui_ImplDX12_InitInfo* info,
                                       D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle,
-                                          D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle) {
+                                      D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle) {
         gGraphicsDevice.ImGuiFreeSrv(info, cpuHandle, gpuHandle);
-        };
+    };
 
     ImGui_ImplWin32_Init(gMainWindow.GetNativeHandle());
     ImGui_ImplDX12_Init(&initInfo);
 }
 
-void DebugUI::BeginFrame(GraphicsContext& ctx)
+void DebugUI::BeginFrame([[maybe_unused]] GraphicsContext& ctx)
 {
     ImGui_ImplDX12_NewFrame();
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
 
-
     ImGui::ShowDemoWindow();
 }
 
-void DebugUI::EndFrame(GraphicsContext& ctx) 
+void DebugUI::EndFrame(GraphicsContext& ctx)
 {
     ImGui::Render();
     ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), ctx.cmdList);
@@ -62,4 +61,4 @@ void DebugUI::Shutdown()
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
 }
-}
+} // namespace Graphics

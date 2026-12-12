@@ -18,7 +18,7 @@ class AssetManager
     template <> AssetPool<Gfx::Texture>& GetPool() { return mTextures; }
     template <> AssetPool<Gfx::Mesh>& GetPool() { return mMeshes; }
     template <> AssetPool<Material>& GetPool() { return mMaterials; }
-    template <> AssetPool<Prefab>& GetPool() { return mPrefabs;  }
+    template <> AssetPool<Prefab>& GetPool() { return mPrefabs; }
 
     template <typename T> AssetHandle<T> LoadOrGet(StringID id)
     {

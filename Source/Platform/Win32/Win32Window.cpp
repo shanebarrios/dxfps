@@ -6,9 +6,9 @@
 #include "Core/Memory.h"
 #include "Platform/Platform.h"
 #include "Platform/Win32/Win32Common.h"
-#include <Windowsx.h>
 #include "imgui.h"
 #include "imgui_impl_win32.h"
+#include <Windowsx.h>
 
 struct PlatformWindow
 {
@@ -127,7 +127,8 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     return result;
 }
 
-void Window::Init(const char* title, int width, int height, DisplayMode displayMode)
+void Window::Init(const char* title, int width, int height,
+                  DisplayMode displayMode)
 {
     mImpl = new (AllocTag::Permanent) PlatformWindow;
     mImpl->cursorMode = CursorMode::Visible;
@@ -153,9 +154,10 @@ void Window::Init(const char* title, int width, int height, DisplayMode displayM
     if (width == 0 || height == 0)
         displayRect = Platform::GetPreferredDisplayRect();
 
-    mImpl->hwnd = CreateWindowExA(
-        0, "Basic Window Class", title, style, displayRect.x, displayRect.y,
-        displayRect.width, displayRect.height, nullptr, nullptr, gWin32.hInstance, mImpl);
+    mImpl->hwnd =
+        CreateWindowExA(0, "Basic Window Class", title, style, displayRect.x,
+                        displayRect.y, displayRect.width, displayRect.height,
+                        nullptr, nullptr, gWin32.hInstance, mImpl);
 
     // Just mouse for now
     const RAWINPUTDEVICE devices[] = {{.usUsagePage = 0x01,

@@ -33,20 +33,26 @@ static void ResetFrameStats()
 
 static void PopulateScene()
 {
-   // gRenderWorld.InstantiatePrefab("Models/LeePerrySmith/head.pfab",
-            //                  Math::Mat4::Scale(0.1f, 0.1f, 0.1f) * Math::Mat4::RotateY(Math::DegsToRads(180.0f)));    
+    // gRenderWorld.InstantiatePrefab("Models/LeePerrySmith/head.pfab",
+    //                  Math::Mat4::Scale(0.1f, 0.1f, 0.1f) *
+    //                  Math::Mat4::RotateY(Math::DegsToRads(180.0f)));
 
     // TODO: This should return some sort of handle that can be modified later
-    gRenderWorld.InstantiatePrefab("Models/man_head_model/scene.pfab", Math::Mat4::Scale(-0.01f, 0.01f, 0.01f) * Math::Mat4::RotateY(Math::DegsToRads(180.0f)) * Math::Mat4::Translate(0.0f, -1.6f, 0.0f));
+    gRenderWorld.InstantiatePrefab(
+        "Models/man_head_model/scene.pfab",
+        Math::Mat4::Scale(-0.01f, 0.01f, 0.01f) *
+            Math::Mat4::RotateY(Math::DegsToRads(180.0f)) *
+            Math::Mat4::Translate(0.0f, -1.6f, 0.0f));
     gRenderWorld.SetRadianceCubemap("Textures/studio2/cubemap.dds");
 
     const Math::Point3 center{0.0f, 0.0f, 0.1f};
     const Math::Dir3 forward{0.0f, 0.0f, 1.0f};
-    const Math::Dir3 right {1.0f, 0.0f, 0.0f};
+    const Math::Dir3 right{1.0f, 0.0f, 0.0f};
     const Math::Dir3 up{0.0f, 1.0f, 0.0f};
 
     // Just some math to get some pretty looking lights
-    auto calcPos = [&](float dist, float elevation, float azimuth) -> Math::Point3 {
+    auto calcPos = [&](float dist, float elevation,
+                       float azimuth) -> Math::Point3 {
         const float a = dist * Math::Cos(elevation) * Math::Cos(azimuth);
         const float b = dist * Math::Cos(elevation) * Math::Sin(azimuth);
         const float c = dist * Math::Sin(elevation);
@@ -161,7 +167,7 @@ void Resize(int width, int height)
     gRenderer.OnResize(width, height);
 }
 
-void Unpause() 
+void Unpause()
 {
     sIsPaused = false;
     gRenderer.ToggleDebugUI(false);
@@ -169,7 +175,7 @@ void Unpause()
     sDeltaTimer.Resume();
 }
 
-void Pause() 
+void Pause()
 {
     sIsPaused = true;
     gRenderer.ToggleDebugUI(true);
@@ -182,6 +188,5 @@ bool32 IsPaused()
 {
     return sIsPaused;
 }
-
 
 } // namespace Engine

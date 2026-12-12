@@ -14,7 +14,8 @@ void EventSystem::HandleEvents()
 
     Event event;
 
-    // TODO: Hacky and bad architecture (debug UI integration), but works for now
+    // TODO: Hacky and bad architecture (debug UI integration), but works for
+    // now
 
     while ((event = GetEvent()).type != EventType::Empty)
     {
@@ -25,7 +26,8 @@ void EventSystem::HandleEvents()
             {
                 Engine::Quit();
             }
-            if (event.key.state == KeyState::Pressed && event.key.code == KeyCode::T)
+            if (event.key.state == KeyState::Pressed &&
+                event.key.code == KeyCode::T)
             {
                 if (Engine::IsPaused())
                     Engine::Unpause();
