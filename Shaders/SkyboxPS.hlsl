@@ -21,5 +21,5 @@ float4 PS(VertexOut vout) : SV_Target
     const float3 dir = normalize(worldPos - gCamera.eyePos.xyz);
     
     TextureCube<float4> tex = ResourceDescriptorHeap[skyboxTex];
-    return float4(tex.Sample(gSamplerLinearWrap, dir).xyz * 0.5f, 1.0f);
+    return float4(tex.Sample(gSamplerLinearWrap, dir).xyz, 1.0f);
 }

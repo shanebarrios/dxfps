@@ -15,7 +15,9 @@ cbuffer SSSSConstants : register(b0)
     uint gOutputTex;
     uint gKernelBuffer;
     float2 gDir;
-    // float3 gSigmaMax; // (meters)
+    uint gPad0;
+    uint gPad1;
+    float3 gSigmaMax;
 };
 
 float ProjToViewDepth(float projDepth)
@@ -56,7 +58,7 @@ void CS(uint3 dispatchID : SV_DispatchThreadID)
     float3 result = 0.0f;
     
     ConstantBuffer<SSSKernel> kernel = ResourceDescriptorHeap[gKernelBuffer];
-    static const float DEPTH_THRESHOLD = 0.1f; 
+    //static const float DEPTH_THRESHOLD = 0.01f; 
    
     for (uint i = 0; i < KERNEL_WIDTH; i++)
     {
@@ -65,12 +67,13 @@ void CS(uint3 dispatchID : SV_DispatchThreadID)
         const float projDepth = depthTex.SampleLevel(gSamplerPointClamp, uv, 0);
         const float viewDepth = ProjToViewDepth(projDepth);
         
-        const float t = saturate(abs(viewDepth - viewDepthCenter) / DEPTH_THRESHOLD);
-        const float3 corrected = lerp(irradiance.rgb, irradianceCenter.rgb, t);
+        const float d = viewDepth - viewDepthCenter;
+        const float3 x = d / (SQRT2 * gSigmaMax);
+        
+        const float3 depthScale = exp(-x * x);
+        const float3 corrected = lerp(irradianceCenter.rgb, irradiance.rgb, depthScale); 
         result += corrected * kernel.values[i].rgb;
-       
     }
 
-    //result /= max(weightSum, 1e-6f);
     outTex[dispatchID.xy] = float4(result, sssFactor);
 }

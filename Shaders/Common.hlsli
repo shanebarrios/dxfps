@@ -3,7 +3,8 @@
 
 #include "../Source/Graphics/ShaderShared.h"
 
-#define PI 3.14159265359f
+static const float PI = 3.14159265359f;
+static const float SQRT2 = 1.41421356237f;
 
 ConstantBuffer<CameraConstants> gCamera : register(b1);
 ConstantBuffer<FrameConstants> gFrame : register(b2);

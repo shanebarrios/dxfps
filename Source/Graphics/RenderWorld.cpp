@@ -113,8 +113,6 @@ void RenderWorld::Update(const Timer& timer)
 
 void RenderWorld::AddPointLight(Float3 color, Float3 position) 
 {
-    static const auto lightProj =
-        Math::Mat4::Projection(Math::DegsToRads(90.0f), 0.1f, 100.0f, 1.0f);
     static constexpr Array<Float3, 6> cubeDirs = {{{1.0f, 0.0f, 0.0f},
                                                    {-1.0f, 0.0f, 0.0f},
                                                    {0.0f, 1.0f, 0.0f},
@@ -154,7 +152,10 @@ void RenderWorld::AddPointLight(Float3 color, Float3 position)
         .cubeMap = true};
     gGraphicsDevice.CreateTexture(shadowMapDesc, nullptr, light.depthTex);
 
-    const usize lightInd = mLights.Size() - 1;
+    static const auto lightProj =
+        Math::Mat4::Projection(Math::DegsToRads(90.0f), 0.1f, 100.0f, 1.0f);
+
+    const auto lightInd = static_cast<u32>(mLights.Size() - 1);
     for (u32 faceInd = 0; faceInd < 6; faceInd++)
     {
         const auto view =
@@ -174,6 +175,52 @@ void RenderWorld::AddPointLight(Float3 color, Float3 position)
             light.depthTex, 0, faceInd, 1, DXGI_FORMAT_D32_FLOAT);
         mShadowPasses.Append(shadowPass);
     }
+}
+
+void RenderWorld::AddSpotLight(Float3 color, Float3 position, Float3 dir,
+                               float innerTheta, float outerTheta)
+{
+    mLights.Append({});
+    Light& light = mLights.Back();
+    light.color = color;
+    light.position = position;
+    light.direction = dir;
+    light.cosInner = Math::Cos(innerTheta);
+    light.cosOuter = Math::Cos(outerTheta);
+    light.type = LightType::Spot;
+
+    const TextureDesc shadowMapDesc{
+        .resourceDesc = {.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+                         .Alignment = 0,
+                         .Width = 1024,
+                         .Height = 1024,
+                         .DepthOrArraySize = 1,
+                         .MipLevels = 1,
+                         .Format = DXGI_FORMAT_R32_TYPELESS,
+                         .SampleDesc = {.Count = 1, .Quality = 0},
+                         .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
+                         .Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL},
+        .viewFlags = TextureView_Srv | TextureView_Dsv,
+        .optimizedClear = {ClearValue{
+            .type = ClearValue::DepthStencil,
+            .format = DXGI_FORMAT_D32_FLOAT,
+            .depthStencil = {.depth = 1.0f, .stencil = 0}}},
+        .cubeMap = false};
+    gGraphicsDevice.CreateTexture(shadowMapDesc, nullptr, light.depthTex);
+
+    const auto proj = Math::Mat4::Projection(outerTheta, 0.1f, 100.0f, 1.0f);
+    const auto view = Math::Mat4::LookAt(Math::Point3{position}, Math::Dir3{dir} + Math::Point3{light.position}, Math::Dir3{0.0f, 1.0f, 0.0f});
+    const auto viewProj = view * proj;
+
+    light.matrix = viewProj;
+    
+    ShadowPass shadowPass{};
+    shadowPass.type = PassType::Shadow;
+    shadowPass.lightIndex = static_cast<u32>(mLights.Size() - 1);
+    shadowPass.faceIndex = 0;
+    shadowPass.frustum = Math::Frustum::FromViewProj(viewProj);
+    shadowPass.depthTex = light.depthTex.dsvDescriptor;
+    mShadowPasses.Append(shadowPass);
 }
 
 void RenderWorld::Build()
@@ -347,7 +394,7 @@ void RenderWorld::InitPass(MeshPass& pass)
 
     Batch firstBatch{};
     firstBatch.pipeline = getPipelineKey(*firstObj.material);
-    firstBatch.first = mTotalInstanceCount;
+    firstBatch.first = static_cast<u32>(mTotalInstanceCount);
     firstBatch.count = 0;
     firstBatch.submesh = firstObj.submesh;
     firstBatch.material = firstObj.material;
@@ -368,7 +415,7 @@ void RenderWorld::InitPass(MeshPass& pass)
         {
             Batch batch{};
             batch.pipeline = getPipelineKey(*obj.material);
-            batch.first = i + mTotalInstanceCount;
+            batch.first = i + static_cast<u32>(mTotalInstanceCount);
             batch.count = 1;
             batch.submesh = obj.submesh;
             batch.material = obj.material;

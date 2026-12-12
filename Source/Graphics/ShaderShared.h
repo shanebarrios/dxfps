@@ -12,14 +12,16 @@
 
 enum class LightType
 {
-    Point
+    Point,
+    Spot
 };
 
 #else
 
 enum LightType
 {
-    LightType_Point
+    LightType_Point,
+    LightType_Spot
 };
 
 #endif
@@ -85,6 +87,7 @@ struct ShaderLight
     uint pad0;
     uint pad1;
     uint pad2;
+    float4x4 matrix;
 };
 
 struct CameraConstants

@@ -15,6 +15,11 @@ static constexpr Float3 SigmaF = {1.0f, 0.3f, 0.15f};
 static constexpr float W = 0.65f;
 static constexpr float KernelRadiusWorld = 30.0f;
 
+static constexpr float MMToMeters(float mm)
+{
+    return mm * 0.001f;
+}
+
 void SSSPass::Init() 
 {
     auto& shaderStore = GetShaderStore();
@@ -61,7 +66,7 @@ void SSSPass::Init()
        
         // The w component stores the sample offset, which has to be divided by 1000 to convert from mm to meters
         mKernel[i] = Float4{AiN.x * w1 + AiF.x * w2, AiN.y * w1 + AiF.y * w2,
-                            AiN.z * w1 + AiF.z * w2, xi * 0.001f};
+                            AiN.z * w1 + AiF.z * w2, MMToMeters(xi)};
         sum.x += mKernel[i].x;
         sum.y += mKernel[i].y;
         sum.z += mKernel[i].z;
@@ -100,13 +105,17 @@ Texture& SSSPass::Record(GraphicsContext& ctx, Texture& diffuse, Texture& depth,
         u32 outputTex;
         u32 kernelBuffer;
         Float2 dir;
+        u32 pad0;
+        u32 pad1;
+        Float3 sigmaMax;
     };
 
     Constants constants{.diffuseTex = diffuse.GetSRVIndex(),
                         .depthTex = depth.GetSRVIndex(),
                         .outputTex = tmp.GetUAVIndex(),
                         .kernelBuffer = mKernelBuffer.GetCBVIndex(),
-                        .dir = Float2(1.0f, 0.0f)};
+                        .dir = Float2(1.0f, 0.0f),
+                        .sigmaMax = {MMToMeters(SigmaF.x * S), MMToMeters(SigmaF.y * S), MMToMeters(SigmaF.z * S)}};
 
     ctx.SetPushConstants(&constants, sizeof(constants), 0);
 

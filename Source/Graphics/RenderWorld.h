@@ -93,6 +93,10 @@ class RenderWorld
 
     void AddPointLight(Float3 color, Float3 position);
 
+    // Radians
+    void AddSpotLight(Float3 color, Float3 position, Float3 dir,
+                      float innerTheta, float outerTheta);
+
     friend class Renderer;
 
   private:

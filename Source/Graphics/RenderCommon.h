@@ -102,6 +102,7 @@ struct Light
     float cosInner; // Used for spot light only
     float cosOuter; // Used for spot light only
     Gfx::Texture depthTex;
+    Math::Mat4 matrix;
 };
 
 union PipelineKey {

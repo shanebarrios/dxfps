@@ -6,6 +6,7 @@
 #include "Graphics/RenderWorld.h"
 #include "Lib/EnumMap.h"
 #include "Core/AssetManager.h"
+#include "Core/Engine.h"
 
 namespace Graphics
 {
@@ -423,29 +424,13 @@ void Renderer::DrawRenderWorld(RenderWorld& world)
     DrawShadowPass(world, ctx);
     DrawMainPass(world, ctx);
 
-    //ctx.SetPipeline(&mColoredCubePipeline);
-    //for (const auto& light : world.mLights)
-    //{
-    //    if (light.type == LightType::Point)
-    //    {
-    //        struct Constants
-    //        {
-    //            Math::Mat4 transform;
-    //            Float4 color;
-    //        };
-    //        const Constants constants{
-    //            .transform =
-    //                Math::Mat4::Scale(0.2f, 0.2f, 0.2f) *
-    //                Math::Mat4::Translate(light.position.x, light.position.y,
-    //                                      light.position.z),
-    //            .color = {light.color.x, light.color.y, light.color.z, 1.0f}};
-    //        ctx.SetPushConstants(constants);
-    //        ctx.DrawInstanced(36, 1, 0, 0);
-    //    }
-    //}
-
     Texture* specular[] = {&mGBuffer[GBufferSlot::Specular]};
     ctx.SetRenderTargets(specular, &mDepthBuffer);
+
+    DrawColoredCube(ctx, {1.0f, 0.0f, 0.0f},
+                    Math::Mat4::Scale(0.01f, 0.01f, 0.01f) *
+                        Math::Mat4::Translate(0.0f, 0.1f, 0.0f));
+
     DrawSkybox(world, ctx);
     Texture& diffuse = mSSSPass.Record(ctx, mGBuffer[GBufferSlot::Diffuse],
                                        mDepthBuffer, GetTmpScreenTex());
@@ -555,6 +540,8 @@ void Renderer::DrawMeshPass(RenderWorld& world,
             ctx.DrawIndexedInstanced(
                 submesh.indexCount, batch.count,
                 submesh.indexBegin + mesh.indexView.offset / sizeof(u32), 0, 0);
+            Engine::frameStats.drawCallCount++;
+            Engine::frameStats.triangleCount += batch.count * submesh.indexCount / 3;
         }
     }
 }
@@ -576,6 +563,23 @@ void Renderer::DrawSkybox(RenderWorld& world,
                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     ctx.FlushBarriers();
     ctx.DrawInstanced(4, 1, 0, 0);
+}
+
+void Renderer::DrawColoredCube(Graphics::GraphicsContext& ctx, Float3 color, const Math::Mat4& transform) 
+{
+    ctx.SetPipeline(&mColoredCubePipeline);
+
+    struct Constants
+    {
+        Math::Mat4 transform;
+        Float4 color;
+    };
+    const Constants constants{
+        .transform = transform,
+        .color = {color.x, color.y, color.z, 1.0f}};
+
+    ctx.SetPushConstants(constants);
+    ctx.DrawInstanced(36, 1, 0, 0);
 }
 
 Graphics::Texture& Renderer::Composite(Graphics::GraphicsContext& ctx,
@@ -720,6 +724,7 @@ void Renderer::SetFrameConstants(Graphics::GraphicsContext& ctx,
         shaderLight.cosInner = light.cosInner;
         shaderLight.cosOuter = light.cosOuter;
         shaderLight.depthTex = light.depthTex.GetSRVIndex();
+        shaderLight.matrix = light.matrix;
     }
 
     memcpy(mFrameConstantBuffers[gGraphicsDevice.GetFrameIndex()].mapped +

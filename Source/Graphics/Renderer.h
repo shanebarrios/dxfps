@@ -44,6 +44,8 @@ class Renderer
 
     void DrawSkybox(RenderWorld& world, Graphics::GraphicsContext& ctx);
 
+    void DrawColoredCube(Graphics::GraphicsContext& ctx, Float3 color, const Math::Mat4& transform);
+
     Graphics::Texture& Composite(Graphics::GraphicsContext& ctx, Graphics::Texture& diffuse, Graphics::Texture& specular, Graphics::Texture& albedo, Graphics::Texture& out);
 
     Graphics::Texture& Postprocess(Graphics::GraphicsContext& ctx, Graphics::Texture& image);
