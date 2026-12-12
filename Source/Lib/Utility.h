@@ -9,6 +9,11 @@ extern "C"
     void* memcpy(void* dst, const void* src, usize n);
 }
 
+template <typename To, typename From> constexpr To BitCast(const From& from) 
+{
+    return __builtin_bit_cast(To, from);
+}
+
 constexpr bool IsConstantEvaluated()
 {
     return __builtin_is_constant_evaluated();

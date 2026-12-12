@@ -34,6 +34,7 @@ struct PassObject
     SubmeshIndex submesh;
     AssetHandle<Material> material;
     RenderObjectIndex renderObject;
+    float depth;
 };
 
 struct ObjectSortKey
@@ -108,6 +109,7 @@ class RenderWorld
 
   private:
     MeshPass mMainPass{};
+    MeshPass mTransparentPass{};
     DynArray<ShadowPass> mShadowPasses{};
 
     DynArray<RenderObject> mRenderObjects{};

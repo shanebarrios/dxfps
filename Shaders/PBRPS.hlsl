@@ -10,12 +10,19 @@ struct VertexOut
     float2 uv : TEXCOORD;
 };
 
+#ifdef FORWARD_PASS
+struct PixelOut
+{
+    float4 color : SV_TARGET0;
+};
+#else
 struct PixelOut
 {
     float4 diffuse : SV_TARGET0; // .w encodes the sss strength
     float4 specular : SV_TARGET1;
     float4 albedo : SV_TARGET2;
 };
+#endif
 
 ConstantBuffer<DrawArgs> gDrawArgs : register(b0);
 
@@ -204,8 +211,13 @@ PixelOut PS(VertexOut vout, bool isFront : SV_IsFrontFace)
     const float3 ambient = kD * DiffuseBRDF(1.0f) * irradiance * occlusion;
     
     PixelOut pout;
+    #ifdef FORWARD_PASS
+    pout.color = float4((radiance.diffuse + ambient) * albedo.rgb + radiance.specular, albedo.a);
+    #else
     pout.diffuse = float4(radiance.diffuse + ambient, material.sssStrength);
     pout.specular = float4(radiance.specular, 1.0f);
     pout.albedo = albedo;
+    #endif
+
     return pout;
 }

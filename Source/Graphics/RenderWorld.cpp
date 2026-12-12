@@ -40,6 +40,7 @@ void RenderWorld::Init()
     }
 
     mMainPass.type = PassType::Main;
+    mTransparentPass.type = PassType::Transparent;
 }
 void RenderWorld::Shutdown()
 {
@@ -203,7 +204,7 @@ void RenderWorld::AddSpotLight(Float3 color, Float3 position, Float3 dir,
         .cubeMap = false};
     gGraphicsDevice.CreateTexture(shadowMapDesc, nullptr, light.depthTex);
 
-    const auto proj = Math::Mat4::Projection(outerTheta, 0.1f, 100.0f, 1.0f);
+    const auto proj = Math::Mat4::Projection(outerTheta * 2.0f, 0.1f, 100.0f, 1.0f);
     const auto view = Math::Mat4::LookAt(
         Math::Point3{position}, Math::Dir3{dir} + Math::Point3{light.position},
         Math::Dir3{0.0f, 1.0f, 0.0f});
@@ -224,6 +225,7 @@ void RenderWorld::Build()
 {
     mTotalInstanceCount = 0;
     mMainPass.objects.Clear();
+    mTransparentPass.objects.Clear();
     for (ShadowPass& shadowPass : mShadowPasses)
     {
         shadowPass.objects.Clear();
@@ -241,10 +243,18 @@ void RenderWorld::Build()
 
         if (Math::Intersects(mainFrustum, aabb))
         {
-            mMainPass.objects.Append({ro.submesh, ro.material, i});
+            const Math::Point3 center =
+                (Math::Vec4{aabb.min} + Math::Vec4{aabb.max}) * 0.5f;
+            const float depth =
+                Math::DotScalar(center - mCamera.GetPos(), mCamera.GetBasis().z);
+
+            if (ro.material->blendMode == BlendMode::Opaque)
+                mMainPass.objects.Append({ro.submesh, ro.material, i, depth});
+            else
+                mTransparentPass.objects.Append({ro.submesh, ro.material, i, depth});
         }
 
-        if (ro.material->flags & Material::CastsShadow)
+        if ((ro.material->flags & Material::CastsShadow) && ro.material->blendMode == BlendMode::Opaque)
         {
             for (ShadowPass& shadowPass : mShadowPasses)
             {
@@ -268,6 +278,7 @@ void RenderWorld::Build()
     UpdateShaderMaterials();
 
     InitPass(mMainPass);
+    InitPass(mTransparentPass);
     for (ShadowPass& shadowPass : mShadowPasses)
     {
         InitPass(shadowPass);
@@ -333,11 +344,11 @@ void RenderWorld::InitPass(MeshPass& pass)
             u64 submesh : 6;
             u64 mesh : 16;
             u64 material : 16;
-            u64 pipeline : 11;
-            u64 transparent : 1;
+            u64 pipeline : 12;
         } bits;
         u64 value;
     };
+
 
     pass.sortedObjects.Reserve(pass.objects.Size());
     u32 i = 0;
@@ -355,21 +366,29 @@ void RenderWorld::InitPass(MeshPass& pass)
     {
         const Material& mat = *obj.material;
 
-        const SortKey sortKey = {
-            .bits = {
-                .depth = 0,
-                .submesh = obj.submesh.submesh,
-                .mesh = obj.submesh.mesh.index,
-                .material = obj.material.index,
-                .pipeline = gRenderer.GetPipeline(getPipelineKey(mat)),
-                .transparent = mat.blendMode != BlendMode::Opaque,
-            }};
+        u64 sortKey = 0;
+        const u32 depthBits = BitCast<u32>(Math::Max(obj.depth, 0.0f));
 
-        ASSERT(sortKey.bits.pipeline != 0);
+        if (pass.type == PassType::Transparent)
+        {
+            sortKey = static_cast<u32>(~depthBits);
+        }
+        else
+        {
+            const SortKey opaqueKey = {
+                .bits = {
+                    .depth = depthBits >> 17,
+                    .submesh = obj.submesh.submesh,
+                    .mesh = obj.submesh.mesh.index,
+                    .material = obj.material.index,
+                    .pipeline = gRenderer.GetPipeline(getPipelineKey(mat)),
+                }};
+            ASSERT(opaqueKey.bits.pipeline != 0);
+        }
 
         ObjectSortKey objSort{};
         objSort.objectIndex = i;
-        objSort.sortKey = sortKey.value;
+        objSort.sortKey = sortKey;
         pass.sortedObjects.Append(objSort);
         i++;
     }

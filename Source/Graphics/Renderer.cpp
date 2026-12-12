@@ -238,7 +238,9 @@ void Renderer::InitPipelines()
     auto getVSForPass = [&](PassType type, bool alphaTested) -> Shader {
         switch (type)
         {
-        case PassType::Main: return getShader("MeshVS");
+        case PassType::Main: 
+        case PassType::Transparent:
+            return getShader("MeshVS");
         case PassType::Shadow:
             return alphaTested ? getShader("ShadowAlphaTestedVS")
                                : getShader("PassThroughVS");
@@ -257,6 +259,15 @@ void Renderer::InitPipelines()
                 return alphaTested ? getShader("PBRAlphaTestedPS")
                                    : getShader("PBRPS");
             default: ASSERT(false); return {};
+            }
+        case PassType::Transparent:
+            switch (shaderType) 
+            {
+            case ShaderType::PBR:
+                return alphaTested ? getShader("PBRAlphaTestedForwardPS")
+                                   : getShader("PBRForwardPS");
+            default:
+                ASSERT(false); return {};
             }
         case PassType::Shadow:
             if (alphaTested)
@@ -366,7 +377,7 @@ void Renderer::InitPipelines()
                             desc.depthStencilFormat = DXGI_FORMAT_D32_FLOAT;
                             desc.sampleDesc = {.Count = 1, .Quality = 0};
                         }
-                        else
+                        else if (passType == PassType::Main)
                         {
                             desc.sampleDesc = {.Count = 1, .Quality = 0};
                             desc.renderTargetFormats[GBufferSlot::Diffuse] =
@@ -377,6 +388,15 @@ void Renderer::InitPipelines()
                                 DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
                             desc.depthStencilFormat = DX12::DepthStencilFormat;
                             desc.numRenderTargets = GBufferSlot::Count;
+                        }
+                        else if (passType == PassType::Transparent)
+                        {
+                            desc.sampleDesc = {.Count = 1, .Quality = 0};
+                            desc.renderTargetFormats[0] = DX12::HDRFormat;
+                            desc.depthStencilFormat = DX12::DepthStencilFormat;
+                            desc.numRenderTargets = 1;
+                            desc.depthStencilDesc.DepthWriteMask =
+                                D3D12_DEPTH_WRITE_MASK_ZERO;
                         }
 
                         desc.topology = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
@@ -418,8 +438,20 @@ void Renderer::BeginFrame()
         mGraphicsContext.InsertBarrier(&tex,
                                        D3D12_RESOURCE_STATE_RENDER_TARGET);
     }
+    for (auto& tex : mTmpScreenTextures)
+    {
+        mGraphicsContext.InsertBarrier(&tex,
+                                       D3D12_RESOURCE_STATE_RENDER_TARGET);
+    }
     mGraphicsContext.InsertBarrier(&mDepthBuffer,
                                    D3D12_RESOURCE_STATE_DEPTH_WRITE);
+    mGraphicsContext.FlushBarriers();
+
+    for (auto& tex : mTmpScreenTextures)
+    {
+        mGraphicsContext.ClearRenderTarget(&tex, RGBA32F{});
+    }
+
     mGraphicsContext.FlushBarriers();
 }
 
@@ -445,6 +477,8 @@ void Renderer::DrawRenderWorld(RenderWorld& world)
     mColorTex = &Composite(
         ctx, diffuse, *specular[0], mGBuffer[GBufferSlot::Albedo],
         GetTmpScreenTex(diffuse, *specular[0], mGBuffer[GBufferSlot::Albedo]));
+    
+    DrawTransparentPass(world, ctx);
 }
 
 void Renderer::DrawShadowPass(RenderWorld& world, GraphicsContext& ctx)
@@ -515,6 +549,30 @@ void Renderer::DrawMainPass(RenderWorld& world, GraphicsContext& ctx)
 
     SetCameraConstants(ctx, world.mCamera);
     DrawMeshPass(world, world.mMainPass, ctx);
+}
+
+void Renderer::DrawTransparentPass(RenderWorld& world, GraphicsContext& ctx) 
+{
+    Texture* targets[] = {mColorTex};
+    ctx.SetRenderTargets(targets, &mDepthBuffer);
+    const Viewport viewport{
+        .rect = {0.0f, 0.0f,
+                 static_cast<float>(gGraphicsDevice.GetDisplayWidth()),
+                 static_cast<float>(gGraphicsDevice.GetDisplayHeight())},
+        .minDepth = 0.0f,
+        .maxDepth = 1.0f};
+    ctx.SetViewports({&viewport, 1});
+    const RectInt scissors{
+        .x = 0,
+        .y = 0,
+        .width = static_cast<int>(gGraphicsDevice.GetDisplayWidth()),
+        .height = static_cast<int>(gGraphicsDevice.GetDisplayHeight())};
+    ctx.SetScissorRects({&scissors, 1});
+    ctx.InsertBarrier(mColorTex, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    ctx.InsertBarrier(&mDepthBuffer, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+    ctx.FlushBarriers();
+    ctx.SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    DrawMeshPass(world, world.mTransparentPass, ctx);
 }
 
 void Renderer::DrawMeshPass(RenderWorld& world, const MeshPass& pass,
@@ -830,9 +888,9 @@ void Renderer::RecreateScreenTextures()
     albedoTexDesc.optimizedClear->format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
     TextureDesc tmpScreenTexDesc = diffuseSpecularTexDesc;
-    tmpScreenTexDesc.viewFlags = TextureView_Srv | TextureView_Uav;
+    tmpScreenTexDesc.viewFlags = TextureView_Rtv | TextureView_Srv | TextureView_Uav;
     tmpScreenTexDesc.resourceDesc.Flags |=
-        D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+        D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS | D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
 
     TextureDesc ldrTexDesc = diffuseSpecularTexDesc;
     ldrTexDesc.optimizedClear = {};

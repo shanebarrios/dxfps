@@ -38,6 +38,9 @@ class Renderer
 
     void DrawShadowPass(RenderWorld& world, Graphics::GraphicsContext& ctx);
 
+    void DrawTransparentPass(RenderWorld& world,
+                             Graphics::GraphicsContext& ctx);
+
     void DrawMeshPass(RenderWorld& world, const MeshPass& pass,
                       Graphics::GraphicsContext& ctx);
 

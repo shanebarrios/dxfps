@@ -13,6 +13,7 @@ using MeshIndex = u32;
 enum class PassType : u32
 {
     Main,
+    Transparent,
     Shadow,
     Count
 };
