@@ -42,6 +42,12 @@ void RenderWorld::Init()
     mMainPass.type = PassType::Main;
     mTransparentPass.type = PassType::Transparent;
 }
+
+void RenderWorld::InitCamera(const CameraSpec& spec) 
+{
+    mCamera.Init(spec);
+}
+
 void RenderWorld::Shutdown()
 {
     gGraphicsDevice.DestroyBuffer(mObjectBuffer);
@@ -204,7 +210,8 @@ void RenderWorld::AddSpotLight(Float3 color, Float3 position, Float3 dir,
         .cubeMap = false};
     gGraphicsDevice.CreateTexture(shadowMapDesc, nullptr, light.depthTex);
 
-    const auto proj = Math::Mat4::Projection(outerTheta * 2.0f, 0.1f, 100.0f, 1.0f);
+    const auto proj =
+        Math::Mat4::Projection(outerTheta * 2.0f, 0.1f, 100.0f, 1.0f);
     const auto view = Math::Mat4::LookAt(
         Math::Point3{position}, Math::Dir3{dir} + Math::Point3{light.position},
         Math::Dir3{0.0f, 1.0f, 0.0f});
@@ -246,16 +253,18 @@ void RenderWorld::Build()
         {
             const Math::Point3 center =
                 (Math::Vec4{aabb.min} + Math::Vec4{aabb.max}) * 0.5f;
-            const float depth =
-                Math::DotScalar(center - mCamera.GetPos(), mCamera.GetBasis().z);
+            const float depth = Math::DotScalar(center - mCamera.GetPos(),
+                                                mCamera.GetBasis().z);
 
             if (ro.material->blendMode == BlendMode::Opaque)
                 mMainPass.objects.Append({ro.submesh, ro.material, i, depth});
             else
-                mTransparentPass.objects.Append({ro.submesh, ro.material, i, depth});
+                mTransparentPass.objects.Append(
+                    {ro.submesh, ro.material, i, depth});
         }
 
-        if ((ro.material->flags & Material::CastsShadow) && ro.material->blendMode == BlendMode::Opaque)
+        if ((ro.material->flags & Material::CastsShadow) &&
+            ro.material->blendMode == BlendMode::Opaque)
         {
             for (ShadowPass& shadowPass : mShadowPasses)
             {
@@ -350,7 +359,6 @@ void RenderWorld::InitPass(MeshPass& pass)
         } bits;
         u64 value;
     };
-
 
     pass.sortedObjects.Reserve(pass.objects.Size());
     u32 i = 0;

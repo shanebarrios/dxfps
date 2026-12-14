@@ -1,4 +1,5 @@
 #include "Common.hlsli" //
+#include "../Source/Graphics/SSSShared.h"
 
 static const uint N = 16;
 static const uint KERNEL_WIDTH = 25;
@@ -8,17 +9,7 @@ struct SSSKernel
     float4 values[KERNEL_WIDTH];
 };
 
-cbuffer SSSSConstants : register(b0)
-{
-    uint gDiffuseTex;
-    uint gDepthTex;
-    uint gOutputTex;
-    uint gKernelBuffer;
-    float2 gDir;
-    uint gPad0;
-    uint gPad1;
-    float3 gSigmaMax;
-};
+ConstantBuffer<SSS::Constants> gConstants : register(b0);
 
 float ProjToViewDepth(float projDepth)
 {
@@ -28,9 +19,9 @@ float ProjToViewDepth(float projDepth)
 [numthreads(N, N, 1)]
 void CS(uint3 dispatchID : SV_DispatchThreadID)
 {
-    Texture2D<float4> diffuseTex = ResourceDescriptorHeap[gDiffuseTex];
-    Texture2D<float> depthTex = ResourceDescriptorHeap[gDepthTex];
-    RWTexture2D<float4> outTex = ResourceDescriptorHeap[gOutputTex];
+    Texture2D<float4> diffuseTex = ResourceDescriptorHeap[gConstants.diffuseTex];
+    Texture2D<float> depthTex = ResourceDescriptorHeap[gConstants.depthTex];
+    RWTexture2D<float4> outTex = ResourceDescriptorHeap[gConstants.outputTex];
     
     uint width, height;
     diffuseTex.GetDimensions(width, height);
@@ -53,11 +44,11 @@ void CS(uint3 dispatchID : SV_DispatchThreadID)
     const float uStepPerWorld = gCamera.proj._11 / (2.0f * viewDepthCenter);
     const float vStepPerWorld = gCamera.proj._22 / (2.0f * viewDepthCenter);
     
-    const float2 stepUV = gDir * sssFactor * float2(uStepPerWorld, vStepPerWorld);
+    const float2 stepUV = gConstants.dir * sssFactor * float2(uStepPerWorld, vStepPerWorld);
     
     float3 result = 0.0f;
     
-    ConstantBuffer<SSSKernel> kernel = ResourceDescriptorHeap[gKernelBuffer];
+    ConstantBuffer<SSSKernel> kernel = ResourceDescriptorHeap[gConstants.kernelBuffer];
     //static const float DEPTH_THRESHOLD = 0.01f; 
    
     for (uint i = 0; i < KERNEL_WIDTH; i++)
@@ -68,7 +59,7 @@ void CS(uint3 dispatchID : SV_DispatchThreadID)
         const float viewDepth = ProjToViewDepth(projDepth);
         
         const float d = viewDepth - viewDepthCenter;
-        const float3 x = d / (SQRT2 * gSigmaMax);
+        const float3 x = d / (SQRT2 * gConstants.sigmaMax);
         
         const float3 depthScale = exp(-x * x);
         const float3 corrected = lerp(irradianceCenter.rgb, irradiance.rgb, depthScale); 

@@ -1,5 +1,5 @@
-#ifdef __cplusplus
 #pragma once
+#ifdef __cplusplus
 #include "Lib/Math.h"
 #include "Lib/Types.h"
 

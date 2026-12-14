@@ -19,10 +19,11 @@ static Timer sDeltaTimer{};
 static void DisplayFrameStats()
 {
     char buf[1024];
+    auto pos = gRenderWorld.GetCamera().GetPos();
     const int fps = static_cast<int>(1000 / frameStats.frameTime);
-    FormatTo<"Frame time: {} ms, FPS: {}, draw count: {}, triangle count: {}">(
-        buf, sizeof(buf), frameStats.frameTime, fps, frameStats.drawCallCount,
-        frameStats.triangleCount);
+    FormatTo<"Frame time: {} ms, FPS: {}, draw count: {}, triangle count: {}, pos: ({}, {}, {})">(
+        buf, sizeof(buf), frameStats.frameTime, fps, frameStats.drawCallCount, 
+        frameStats.triangleCount, pos.GetX(), pos.GetY(), pos.GetZ());
     gMainWindow.SetCaption(buf);
 }
 
@@ -33,6 +34,10 @@ static void ResetFrameStats()
 
 static void PopulateScene()
 {
+    CameraSpec camSpec{};
+    camSpec.aspect = static_cast<float>(gMainWindow.GetClientWidth()) /
+                     static_cast<float>(gMainWindow.GetClientHeight());
+    gRenderWorld.InitCamera(camSpec);
     // gRenderWorld.InstantiatePrefab("Models/LeePerrySmith/head.pfab",
     //                  Math::Mat4::Scale(0.1f, 0.1f, 0.1f) *
     //                  Math::Mat4::RotateY(Math::DegsToRads(180.0f)));
@@ -70,7 +75,7 @@ static void PopulateScene()
                               Math::DegsToRads(11.0f), Math::DegsToRads(18.0f));
     gRenderWorld.AddSpotLight({0.5f, 0.55f, 0.57f}, fillPos,
                               Math::Normalized(center - fillPos),
-                              Math::DegsToRads(10.0f), Math::DegsToRads(16.0f));
+                              Math::DegsToRads(11.0f), Math::DegsToRads(18.0f));
     auto skinMat = gAssetManager.LoadOrGet<Material>(
         "Models/man_head_model/Std_Skin_Head_1.matl");
     skinMat->SetIOR(1.4f);

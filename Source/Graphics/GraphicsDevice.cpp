@@ -1085,9 +1085,9 @@ Queue& Device::GetQueue(QueueType type)
     }
 }
 
-void Device::ImGuiAllocSrv([[maybe_unused]] struct ImGui_ImplDX12_InitInfo* info,
-                           D3D12_CPU_DESCRIPTOR_HANDLE* outCpu,
-                           D3D12_GPU_DESCRIPTOR_HANDLE* outGpu)
+void Device::ImGuiAllocSrv(
+    [[maybe_unused]] struct ImGui_ImplDX12_InitInfo* info,
+    D3D12_CPU_DESCRIPTOR_HANDLE* outCpu, D3D12_GPU_DESCRIPTOR_HANDLE* outGpu)
 {
     const Descriptor descriptor = mPassDescriptorHeap.AllocReservedDescriptor();
     *outCpu = descriptor.handleCpu;

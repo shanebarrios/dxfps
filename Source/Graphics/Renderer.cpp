@@ -238,9 +238,8 @@ void Renderer::InitPipelines()
     auto getVSForPass = [&](PassType type, bool alphaTested) -> Shader {
         switch (type)
         {
-        case PassType::Main: 
-        case PassType::Transparent:
-            return getShader("MeshVS");
+        case PassType::Main:
+        case PassType::Transparent: return getShader("MeshVS");
         case PassType::Shadow:
             return alphaTested ? getShader("ShadowAlphaTestedVS")
                                : getShader("PassThroughVS");
@@ -261,13 +260,12 @@ void Renderer::InitPipelines()
             default: ASSERT(false); return {};
             }
         case PassType::Transparent:
-            switch (shaderType) 
+            switch (shaderType)
             {
             case ShaderType::PBR:
                 return alphaTested ? getShader("PBRAlphaTestedForwardPS")
                                    : getShader("PBRForwardPS");
-            default:
-                ASSERT(false); return {};
+            default: ASSERT(false); return {};
             }
         case PassType::Shadow:
             if (alphaTested)
@@ -358,11 +356,6 @@ void Renderer::InitPipelines()
                             .ForcedSampleCount = 0,
                             .ConservativeRaster =
                                 D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF};
-                        if (passType == PassType::Shadow && !doubleSided)
-                        {
-                            desc.rasterizerDesc.CullMode =
-                                D3D12_CULL_MODE_FRONT;
-                        }
 
                         desc.blendDesc = blendDesc;
                         desc.depthStencilDesc = {
@@ -477,7 +470,7 @@ void Renderer::DrawRenderWorld(RenderWorld& world)
     mColorTex = &Composite(
         ctx, diffuse, *specular[0], mGBuffer[GBufferSlot::Albedo],
         GetTmpScreenTex(diffuse, *specular[0], mGBuffer[GBufferSlot::Albedo]));
-    
+
     DrawTransparentPass(world, ctx);
 }
 
@@ -551,7 +544,7 @@ void Renderer::DrawMainPass(RenderWorld& world, GraphicsContext& ctx)
     DrawMeshPass(world, world.mMainPass, ctx);
 }
 
-void Renderer::DrawTransparentPass(RenderWorld& world, GraphicsContext& ctx) 
+void Renderer::DrawTransparentPass(RenderWorld& world, GraphicsContext& ctx)
 {
     Texture* targets[] = {mColorTex};
     ctx.SetRenderTargets(targets, &mDepthBuffer);
@@ -621,7 +614,9 @@ void Renderer::DrawSkybox(RenderWorld& world, Graphics::GraphicsContext& ctx)
         float exposure;
     };
     AssetHandle<Texture> cubeTex = world.mRadianceCubemap;
-    const Constants constants{.skyboxTex = cubeTex->GetSRVIndex(), .exposure = std::exp2f(world.mEnvironmentExposure)};
+    const Constants constants{.skyboxTex = cubeTex->GetSRVIndex(),
+                              .exposure =
+                                  std::exp2f(world.mEnvironmentExposure)};
 
     ctx.SetPushConstants(constants);
     ctx.SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
@@ -716,7 +711,9 @@ void Renderer::LoadWorld(const RenderWorld& world)
 
     AssetHandle<Texture> cubeTex = world.mRadianceCubemap;
     const Constants constants{.cubeTex = cubeTex->GetSRVIndex(),
-                              .outSH = mSHBuffer.GetUAVIndex(), .exposure = std::exp2f(world.mEnvironmentExposure)};
+                              .outSH = mSHBuffer.GetUAVIndex(),
+                              .exposure =
+                                  std::exp2f(world.mEnvironmentExposure)};
 
     mGraphicsContext.SetPushConstants(&constants, sizeof(constants), 0);
     mGraphicsContext.InsertBarrier(
@@ -890,9 +887,11 @@ void Renderer::RecreateScreenTextures()
     albedoTexDesc.optimizedClear->format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
     TextureDesc tmpScreenTexDesc = diffuseSpecularTexDesc;
-    tmpScreenTexDesc.viewFlags = TextureView_Rtv | TextureView_Srv | TextureView_Uav;
+    tmpScreenTexDesc.viewFlags =
+        TextureView_Rtv | TextureView_Srv | TextureView_Uav;
     tmpScreenTexDesc.resourceDesc.Flags |=
-        D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS | D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+        D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS |
+        D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
 
     TextureDesc ldrTexDesc = diffuseSpecularTexDesc;
     ldrTexDesc.optimizedClear = {};

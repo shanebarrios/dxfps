@@ -94,11 +94,15 @@ class RenderWorld
     // integration with ECS.
     void InstantiatePrefab(StringID name, const Math::Mat4& rootTransform);
 
+    void InitCamera(const CameraSpec& spec);
+
     void AddPointLight(Float3 color, Float3 position);
 
     // Radians
     void AddSpotLight(Float3 color, Float3 position, Float3 dir,
                       float innerTheta, float outerTheta);
+
+    Camera& GetCamera() { return mCamera; }
 
     friend class Renderer;
 

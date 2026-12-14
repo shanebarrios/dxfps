@@ -14,11 +14,11 @@ struct RenderView
 
 struct CameraSpec
 {
-    Math::Point3 pos = {0.0f, 0.1f, 1.0f};
+    Math::Point3 pos = {0.0f, 0.1f, 0.65f};
     Math::Point3 focus = {0.0f, 0.1f, 0.0f};
     Rect rect = {0.0f, 0.0f, 1.0f, 1.0f};
     float verticalFov = 22.9f;
-    float aspect = 16.0f / 9.0f;
+    float aspect = 1.0f;
     float nearPlane = 0.1f;
     float farPlane = 1000.0f;
 };
@@ -28,6 +28,8 @@ class Camera
 {
   public:
     explicit Camera(const CameraSpec& spec = {});
+
+    void Init(const CameraSpec& spec);
 
     const Math::Mat4& GetWorldToView() const { return mWorldToView; }
     const Math::Mat4& GetViewToProj() const { return mViewToProj; }

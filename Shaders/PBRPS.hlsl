@@ -1,4 +1,5 @@
-#include "Common.hlsli" //
+#include "Common.hlsli"
+#include "../Source/Graphics/SSSShared.h"
 
 struct VertexOut
 {
@@ -35,6 +36,49 @@ float SpotlightFalloff(float cosInner, float cosOuter, float cosDir)
 float3 DiffuseBRDF(float3 cDiff)
 {
     return cDiff / PI;
+}
+
+float3 Transmittance(float d)
+{
+    const float d2 = d * d;
+    // Compiler should optimize this and I don't feel like writing a static const version
+    // because my C++ Float3 doesn't support multiplication
+    const float3 sN = SSS::SigmaN * SSS::S;
+    const float3 sF = SSS::SigmaF * SSS::S;
+    return SSS::W1 * exp(-d2 / (2.0f * sN * sN)) + SSS::W2 * exp(-d2 / (2.0f * sF * sF));
+}
+
+float Thickness(float3 p, ShaderLight light)
+{
+    const float3 v = p - light.position;
+    const float nearZ = 0.1f, farZ = 100.0f;
+
+    float closestProjZ, viewZ;
+    switch (light.type)
+    {
+        case LightType_Point:
+        {
+            TextureCube<float> tex = ResourceDescriptorHeap[light.depthTex];
+            const float3 a = abs(v);
+            viewZ = max(a.x, max(a.y, a.z));
+            closestProjZ = tex.SampleLevel(gSamplerLinearWrap, v, 0);
+        }
+        break;
+        case LightType_Spot:
+        {
+            Texture2D<float> tex = ResourceDescriptorHeap[light.depthTex];
+            const float4 clipPos = mul(float4(p, 1.0f), light.matrix);
+            const float2 uv = float2(0.5f, -0.5f) * clipPos.xy / clipPos.w + 0.5f;
+            viewZ = clipPos.w;
+            closestProjZ = tex.SampleLevel(gSamplerLinearWrap, uv, 0);
+        }
+        break;
+        default:
+            return 1e6f; 
+    }
+    const float closestViewZ = nearZ * farZ / (farZ - closestProjZ * (farZ - nearZ));
+
+    return max(viewZ - closestViewZ, 0.0f);
 }
 
 float NormalDistributionGGX(float3 halfwayVector, float3 normal, float roughness)
@@ -124,7 +168,7 @@ struct RadiancePair
     float3 specular;
 };
 
-RadiancePair CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, float3 viewDir, float roughness, float metal, float matF0)
+RadiancePair CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, float3 viewDir, float roughness, float metal, float matF0, float sssStrength, float3 geomNormal)
 {
     const float3 f0 = lerp(matF0.xxx, albedo.xyz, metal);
     
@@ -138,6 +182,8 @@ RadiancePair CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, floa
         const float3 toLight = light.position - pos;
         const float d = length(toLight);
         const float3 lightDir = toLight / d;
+        const float nDotL = max(dot(normal, lightDir), 0.0f);
+    
         const float cosTheta = max(dot(-lightDir, light.direction), 0.0f);
         if (light.type == LightType_Spot && cosTheta < light.cosOuter)
             continue;
@@ -156,11 +202,22 @@ RadiancePair CalculateOutRadiance(float3 albedo, float3 pos, float3 normal, floa
         const float3 incidentRadiance = attenuation * light.color * PI;
     
         const float shadow = CalculateShadow(pos, light);
-        const float3 factor = incidentRadiance * shadow * max(dot(normal, lightDir), 0.0f);
+        const float3 factor = incidentRadiance * shadow * nDotL;
         
         result.diffuse += diffuseBRDF * factor;
         result.specular += specularBRDF * factor;
+        
+        if (sssStrength > 0.0f)
+        {
+            const float thickness = Thickness(pos - 0.005f * geomNormal, light);
+            const float3 t = Transmittance(thickness * 1000.0f);
+            const float back = saturate(-dot(geomNormal, lightDir));
+
+            result.diffuse += (1.0f - metal) * DiffuseBRDF(1.0f) * incidentRadiance
+                  * t * back * sssStrength;
+        }
     }
+
    
     return result;
 }
@@ -192,7 +249,10 @@ PixelOut PS(VertexOut vout, bool isFront : SV_IsFrontFace)
     }
 
     if (!isFront)
+    {
         normal = -normal;
+        geomNormal = -geomNormal;
+    }
  
     const float3 occRoughMetalSample = SampleOptional4(material.occRoughMetalTex, gSamplerAnisotropicWrap, vout.uv).xyz;
     const float occlusion = 1.0f + material.occRoughMetalNormalFactors.x * (occRoughMetalSample.x - 1.0f);
@@ -200,7 +260,7 @@ PixelOut PS(VertexOut vout, bool isFront : SV_IsFrontFace)
     const float metal = material.occRoughMetalNormalFactors.z * occRoughMetalSample.z;
     const float3 viewDir = normalize(gCamera.eyePos.xyz - vout.posWorld);
     
-    const RadiancePair radiance = CalculateOutRadiance(albedo.xyz, vout.posWorld, normal, viewDir, roughness, metal, material.f0);
+    const RadiancePair radiance = CalculateOutRadiance(albedo.xyz, vout.posWorld, normal, viewDir, roughness, metal, material.f0, material.sssStrength, geomNormal);
     
     const float3 f0 = lerp(material.f0.xxx, albedo.rgb, metal);
     const float nDotV = saturate(dot(normal, viewDir));
@@ -214,6 +274,7 @@ PixelOut PS(VertexOut vout, bool isFront : SV_IsFrontFace)
     #ifdef FORWARD_PASS
     pout.color = float4((radiance.diffuse + ambient) * albedo.rgb + radiance.specular, albedo.a);
     #else
+    
     pout.diffuse = float4(radiance.diffuse + ambient, material.sssStrength);
     pout.specular = float4(radiance.specular, 1.0f);
     pout.albedo = albedo;

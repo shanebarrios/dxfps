@@ -1,9 +1,18 @@
 #include "Graphics/Camera.h"
 
 Camera::Camera(const CameraSpec& spec)
-    : mPos{spec.pos}, mRect{spec.rect}, mVerticalFov{spec.verticalFov},
-      mAspect{spec.aspect}, mNear{spec.nearPlane}, mFar{spec.farPlane}
 {
+    Init(spec);
+}
+
+void Camera::Init(const CameraSpec& spec) 
+{
+    mPos = spec.pos;
+    mRect = spec.rect;
+    mVerticalFov = spec.verticalFov;
+    mAspect = spec.aspect;
+    mNear = spec.nearPlane;
+    mFar = spec.farPlane;
     const Math::Dir3 worldUp{0.0f, 1.0f, 0.0f};
     const Math::Dir3 forward = Math::Normalized(spec.focus - spec.pos);
 
@@ -12,7 +21,8 @@ Camera::Camera(const CameraSpec& spec)
         forward.GetY(), Math::Sqrt(forward.GetZ() * forward.GetZ() +
                                    forward.GetX() * forward.GetX())));
     mWorldToView = Math::Mat4::LookAt(mPos, spec.focus, worldUp);
-    mViewToProj = Math::Mat4::Projection(Math::DegsToRads(mVerticalFov), mNear, mFar, mAspect);
+    mViewToProj = Math::Mat4::Projection(Math::DegsToRads(mVerticalFov), mNear,
+                                         mFar, mAspect);
     mWorldToProj = mWorldToView * mViewToProj;
 }
 

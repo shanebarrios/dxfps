@@ -129,8 +129,9 @@ void PassDescriptorHeap::FreeReservedDescriptor(Descriptor descriptor)
     mFreeList[mFreeCount++] = descriptor.index;
 }
 
-void PassDescriptorHeap::FreeReservedDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE cpu,
-                                                [[maybe_unused]] D3D12_GPU_DESCRIPTOR_HANDLE gpu)
+void PassDescriptorHeap::FreeReservedDescriptor(
+    D3D12_CPU_DESCRIPTOR_HANDLE cpu,
+    [[maybe_unused]] D3D12_GPU_DESCRIPTOR_HANDLE gpu)
 {
     ASSERT(cpu.ptr >= mHeapStart.handleCpu.ptr);
 

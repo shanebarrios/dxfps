@@ -2,6 +2,7 @@
 #include "Graphics/GraphicsDevice.h"
 #include "Graphics/Renderer.h"
 #include "Lib/Math.h"
+#include "SSSShared.h"
 #include <cmath>
 
 namespace Graphics
@@ -10,11 +11,6 @@ namespace Graphics
 // Values taken from
 // https://www.activision.com/cdn/research/Separable_Subsurface_Scattering_Expanded_Technical_Report_NEW.pdf
 // All in units of mm
-static constexpr float S = 9.9f;
-static constexpr Float3 SigmaN = {0.22f, 0.07f, 0.07f};
-static constexpr Float3 SigmaF = {1.0f, 0.3f, 0.15f};
-static constexpr float W = 0.65f;
-static constexpr float KernelRadiusWorld = 30.0f;
 
 static constexpr float MMToMeters(float mm)
 {
@@ -37,16 +33,16 @@ void SSSPass::Init()
 
     auto getXi = [](int i) {
         if (i < 0)
-            return -KernelRadiusWorld;
+            return -SSS::KernelRadiusWorld;
         if (i >= KernelWidth)
-            return KernelRadiusWorld;
+            return SSS::KernelRadiusWorld;
         float t = -1.0f + i / ((KernelWidth - 1.0f) * 0.5f);
         t = t * Math::Abs(t);
-        return t * KernelRadiusWorld;
+        return t * SSS::KernelRadiusWorld;
     };
 
-    const float w1 = W;
-    const float w2 = 1.0f - W;
+    const float w1 = SSS::W;
+    const float w2 = 1.0f - SSS::W;
     Float3 sum{};
 
     for (int i = 0; i < KernelWidth; i++)
@@ -64,10 +60,12 @@ void SSSPass::Init()
         for (usize j = 0; j < 3; j++)
         {
             // Integral of Gaussian from a to b for SigmaN and SigmaF
-            AiN[j] = 0.5f * (std::erff(b / (Math::Sqrt2 * SigmaN[j] * S)) -
-                             std::erff(a / (Math::Sqrt2 * SigmaN[j] * S)));
-            AiF[j] = 0.5f * (std::erff(b / (Math::Sqrt2 * SigmaF[j] * S)) -
-                             std::erff(a / (Math::Sqrt2 * SigmaF[j] * S)));
+            AiN[j] =
+                0.5f * (std::erff(b / (Math::Sqrt2 * SSS::SigmaN[j] * SSS::S)) -
+                        std::erff(a / (Math::Sqrt2 * SSS::SigmaN[j] * SSS::S)));
+            AiF[j] =
+                0.5f * (std::erff(b / (Math::Sqrt2 * SSS::SigmaF[j] * SSS::S)) -
+                        std::erff(a / (Math::Sqrt2 * SSS::SigmaF[j] * SSS::S)));
         }
 
         // The w component stores the sample offset, which has to be divided by
@@ -105,26 +103,14 @@ Texture& SSSPass::Record(GraphicsContext& ctx, Texture& diffuse, Texture& depth,
     ctx.FlushBarriers();
     ctx.SetPipeline(&mPipeline);
 
-    struct Constants
-    {
-        u32 diffuseTex;
-        u32 depthTex;
-        u32 outputTex;
-        u32 kernelBuffer;
-        Float2 dir;
-        u32 pad0;
-        u32 pad1;
-        Float3 sigmaMax;
-    };
-
-    Constants constants{.diffuseTex = diffuse.GetSRVIndex(),
-                        .depthTex = depth.GetSRVIndex(),
-                        .outputTex = tmp.GetUAVIndex(),
-                        .kernelBuffer = mKernelBuffer.GetCBVIndex(),
-                        .dir = Float2(1.0f, 0.0f),
-                        .sigmaMax = {MMToMeters(SigmaF.x * S),
-                                     MMToMeters(SigmaF.y * S),
-                                     MMToMeters(SigmaF.z * S)}};
+    SSS::Constants constants{.diffuseTex = diffuse.GetSRVIndex(),
+                             .depthTex = depth.GetSRVIndex(),
+                             .outputTex = tmp.GetUAVIndex(),
+                             .kernelBuffer = mKernelBuffer.GetCBVIndex(),
+                             .dir = Float2(1.0f, 0.0f),
+                             .sigmaMax = {MMToMeters(SSS::SigmaF.x * SSS::S),
+                                          MMToMeters(SSS::SigmaF.y * SSS::S),
+                                          MMToMeters(SSS::SigmaF.z * SSS::S)}};
 
     ctx.SetPushConstants(&constants, sizeof(constants), 0);
 
