@@ -96,7 +96,7 @@ void Init()
     gMemorySystem.Init();
     gFileSystem.Init();
     gLogger.Init();
-    gMainWindow.Init("Demo", 1080, 1080, DisplayMode::Windowed);
+    gMainWindow.Init("Demo", 0, 0, DisplayMode::Windowed);
     gMainWindow.SetCursorMode(CursorMode::Hidden);
     gEventSystem.Init();
     gRenderer.Init();
