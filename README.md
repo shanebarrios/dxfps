@@ -18,22 +18,22 @@ You will need:
 3. Go to the repository root.
 
 4. Run
-```
-cmake --preset Release
-cmake --build Build
-```
+   ```
+   cmake --preset Release
+   cmake --build Build
+   ```
 
 5. Run the asset converter, populating the `AssetsExport/` folder.
-```
-cd Build
-AssetConverter.exe
-```
-Make sure you are in the `Build` directory! This won't work otherwise (should probably change this in the future).
+   ```
+   cd Build
+   AssetConverter.exe
+   ```
+   Make sure you are in the `Build` directory! This won't work otherwise (should probably change this in the future).
 
 6. Run the demo.
-```
-Build\App.exe
-```
+   ```
+   App.exe
+   ```
 
 ## Relevant Code
 
