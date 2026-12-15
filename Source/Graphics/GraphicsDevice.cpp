@@ -298,7 +298,7 @@ void Device::InitRootSignature()
 {
     constexpr usize RootSigParamCount = 3;
 
-    static constexpr Array StaticSamplers = {
+    static constexpr Array<D3D12_STATIC_SAMPLER_DESC1, 6> StaticSamplers = {
         {D3D12_STATIC_SAMPLER_DESC1{.Filter = D3D12_FILTER_MIN_MAG_MIP_POINT,
                                     .AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
                                     .AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
