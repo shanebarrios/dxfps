@@ -38,10 +38,6 @@ static void PopulateScene()
     camSpec.aspect = static_cast<float>(gMainWindow.GetClientWidth()) /
                      static_cast<float>(gMainWindow.GetClientHeight());
     gRenderWorld.InitCamera(camSpec);
-    // gRenderWorld.InstantiatePrefab("Models/LeePerrySmith/head.pfab",
-    //                  Math::Mat4::Scale(0.1f, 0.1f, 0.1f) *
-    //                  Math::Mat4::RotateY(Math::DegsToRads(180.0f)));
-
     // TODO: This should return some sort of handle that can be modified later
     gRenderWorld.InstantiatePrefab(
         "Models/man_head_model/scene.pfab",
@@ -76,6 +72,7 @@ static void PopulateScene()
     gRenderWorld.AddSpotLight({0.5f, 0.55f, 0.57f}, fillPos,
                               Math::Normalized(center - fillPos),
                               Math::DegsToRads(11.0f), Math::DegsToRads(18.0f));
+
     auto skinMat = gAssetManager.LoadOrGet<Material>(
         "Models/man_head_model/Std_Skin_Head_1.matl");
     skinMat->SetIOR(1.4f);
@@ -83,7 +80,7 @@ static void PopulateScene()
 
     auto eyeMat = gAssetManager.LoadOrGet<Material>(
         "Models/man_head_model/Std_Tongue_0.matl");
-    eyeMat->SetMetalFactor(0.0f);
+   eyeMat->SetMetalFactor(0.0f);
 
     gAssetManager.Release(skinMat);
     gAssetManager.Release(eyeMat);
@@ -99,7 +96,7 @@ void Init()
     gMemorySystem.Init();
     gFileSystem.Init();
     gLogger.Init();
-    gMainWindow.Init("Demo", 0, 0, DisplayMode::Windowed);
+    gMainWindow.Init("Demo", 1080, 1080, DisplayMode::Windowed);
     gMainWindow.SetCursorMode(CursorMode::Hidden);
     gEventSystem.Init();
     gRenderer.Init();

@@ -464,13 +464,20 @@ void Renderer::DrawRenderWorld(RenderWorld& world)
                     Math::Mat4::Scale(0.01f, 0.01f, 0.01f) *
                         Math::Mat4::Translate(0.0f, 0.1f, 0.0f));
 
-    DrawSkybox(world, ctx);
     Texture& diffuse = mSSSPass.Record(ctx, mGBuffer[GBufferSlot::Diffuse],
                                        mDepthBuffer, GetTmpScreenTex());
     mColorTex = &Composite(
         ctx, diffuse, *specular[0], mGBuffer[GBufferSlot::Albedo],
         GetTmpScreenTex(diffuse, *specular[0], mGBuffer[GBufferSlot::Albedo]));
 
+    ctx.InsertBarrier(mColorTex, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    ctx.InsertBarrier(&mDepthBuffer, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+    ctx.FlushBarriers();
+
+    Texture* color[] = {mColorTex};
+    ctx.SetRenderTargets(color, &mDepthBuffer);
+
+    DrawSkybox(world, ctx);
     DrawTransparentPass(world, ctx);
 }
 
@@ -546,24 +553,6 @@ void Renderer::DrawMainPass(RenderWorld& world, GraphicsContext& ctx)
 
 void Renderer::DrawTransparentPass(RenderWorld& world, GraphicsContext& ctx)
 {
-    Texture* targets[] = {mColorTex};
-    ctx.SetRenderTargets(targets, &mDepthBuffer);
-    const Viewport viewport{
-        .rect = {0.0f, 0.0f,
-                 static_cast<float>(gGraphicsDevice.GetDisplayWidth()),
-                 static_cast<float>(gGraphicsDevice.GetDisplayHeight())},
-        .minDepth = 0.0f,
-        .maxDepth = 1.0f};
-    ctx.SetViewports({&viewport, 1});
-    const RectInt scissors{
-        .x = 0,
-        .y = 0,
-        .width = static_cast<int>(gGraphicsDevice.GetDisplayWidth()),
-        .height = static_cast<int>(gGraphicsDevice.GetDisplayHeight())};
-    ctx.SetScissorRects({&scissors, 1});
-    ctx.InsertBarrier(mColorTex, D3D12_RESOURCE_STATE_RENDER_TARGET);
-    ctx.InsertBarrier(&mDepthBuffer, D3D12_RESOURCE_STATE_DEPTH_WRITE);
-    ctx.FlushBarriers();
     ctx.SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     DrawMeshPass(world, world.mTransparentPass, ctx);
 }
