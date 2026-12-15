@@ -35,7 +35,7 @@ Build\App.exe
 
 ## Relevant Code
 
-For this project, the relevant additions are in `Source\Graphics\Renderer.*`, `Source\Graphics\SSSPass.*`, `Shaders\PBRPS.hlsl`, `Shaders\SSSCS.hlsl`, and `CompositeCS.hlsl`. 
+For this project, the relevant additions are in `Source\Graphics\Renderer.*`, `Source\Graphics\SSSPass.*`, `Source\Graphics\SSSShared.h`, `Shaders\PBRPS.hlsl`, `Shaders\SSSCS.hlsl`, and `CompositeCS.hlsl`. 
 
 ## Controls
 Use W, A, S, D to move around, and the mouse to control the camera. Press Esc to quit.
