@@ -25,8 +25,10 @@ cmake --build Build
 
 5. Run the asset converter, populating the `AssetsExport/` folder.
 ```
-Build\AssetConverter.exe
+cd Build
+AssetConverter.exe
 ```
+Make sure you are in the `Build` directory! This won't work otherwise (should probably change this in the future).
 
 6. Run the demo.
 ```
@@ -35,7 +37,7 @@ Build\App.exe
 
 ## Relevant Code
 
-For this project, the relevant additions are in `Source\Graphics\Renderer.*`, `Source\Graphics\SSSPass.*`, `Source\Graphics\SSSShared.h`, `Shaders\PBRPS.hlsl`, `Shaders\SSSCS.hlsl`, and `CompositeCS.hlsl`. 
+For this project, the relevant additions are in `Source\Graphics\Renderer.*`, `Source\Graphics\SSSPass.*`, `Source\Graphics\SSSShared.h`, `Shaders\PBRPS.hlsl`, `Shaders\SSSSCS.hlsl`, and `CompositeCS.hlsl`. 
 
 ## Controls
 Use W, A, S, D to move around, and the mouse to control the camera. Press Esc to quit.
